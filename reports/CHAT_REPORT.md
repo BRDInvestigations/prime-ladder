@@ -6,6 +6,7 @@
 ## 0. Interactive User Decrypt Box Results (Public-Key-Only Execution)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Solver Method & Probes | Recovered `m` (Decoded) | Derived Private `d` | Vault Unsealed After (`d_true`, `m_true`) | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `e=11, n=899, c=179` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | External (`pow(m,e,n)==c`) | **GUARD/FAIL** |
 | #1 | `INPUT_GUARD` | HI | `e=0, n=0, c=0` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |
 
 ## 1. Multi-Cycle Progression (Strictly Sealed Test Vault)
