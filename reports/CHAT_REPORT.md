@@ -2,13 +2,13 @@
 - **Unlocked AI Stage:** **`40-bit` RSA** (`n <= 1,099,511,627,775`, ~`13` digits) | **Interactive Decrypt Limit:** `7 char(s) (A-Z/0-9)` OR integer `<= 549,755,813,887`
 - **Active Stage Blind Score:** `81.2%` accuracy | `724.4` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `1778` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.639, "b2": 0.444, "b3": 0.417, "b4": 0.472, "b5": 0.472, "b6": 0.5, "b7": 0.514, "b8": 0.361, "b9": 0.542, "b10": 0.514, "b11": 0.403, "b12": 0.514, "b13": 0.431}`
-- **Open Cost & Budget Ledger:** This run: **`£0.2895`** (cap `£1.50`, rem `£1.21`) | Lifetime: **`£0.9539` / `$1.2229`** (cap `£15.00`, rem `£14.05`) | `7` API calls vs `30` £0.00 local cycles | Tokens: `214391` (`94848` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `37` cycles | `7` user tests | `3756` Mod-210 wheel rules (`4128` hits) | `1260` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`
-- **Latest £0.00 Algebraic Simulation Sandbox (`80` hard keys):** `(p+1)` Lucas (`fixed_P5_P7`): `33.8%` | `(p-1)` Smooth Power: `33.8%` | Fair Orbit: `28.7%` | Top Empirical `k`: `[60, 15, 14, 40, 42, 72, 1, 4]`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£1.50`, rem `£1.50`) | Lifetime: **`£0.9539` / `$1.2229`** (cap `£15.00`, rem `£14.05`) | `7` API calls vs `30` £0.00 local cycles | Tokens: `214391` (`94848` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `37` cycles | `8` user tests | `3997` Mod-210 wheel rules (`4416` hits) | `1261` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #8 | `DECRYPT_BLIND_VAULT` | text_base42: 'LEGEND' | `(7, 772245228739, 95158805628)` | `pollard_p_minus_1` (92p) | 1718260115 (`'LEGEND'`) | `110320492463` | Seal e967ea8b -> d=110320492463, m=1718260115 | **PASS** |
 | #7 | `DECRYPT_PUBLIC_KEY` | key=(3,655828759), c=445749591 | `(3, 655828759, 445749591)` | `pollard_rho` (85p) | 28473286 (`'HELLO'`) | `437168811` | External (pow(m,e,n)==c) | **PASS** |
 | #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | da2050985bd53ca8 | **PASS** |
 | #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | NONE (External Key) | **PASS** |
@@ -47,9 +47,9 @@
 | `19` | `257` | `1` | `(7, 7)` | 95.0% | 39 | `(638440516009, 575082560241) -> 534637*1194157` |
 | `19` | `5` | `1` | `(7, 7)` | 97.2% | 39 | `(845253810949, 686881771665) -> 57367*14734147` |
 | `17` | `13` | `-1` | `(11, 7)` | 97.2% | 39 | `(1088474846087, 486238944332) -> 806381*1349827` |
-| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 35 | `(680292096947, 107681948244) -> 36277*18752711` |
+| `23` | `5` | `-1` | `(7, 29)` | 98.1% | 37 | `(1005265579343, 716511159621) -> 129277*7776059` |
+| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 36 | `(971979399047, 228188427920) -> 246637*3940931` |
 | `17` | `29` | `1` | `(7, 11)` | 96.9% | 35 | `(969605179427, 529127824866) -> 340297*2849291` |
-| `23` | `5` | `-1` | `(7, 29)` | 98.1% | 35 | `(367729437653, 44869970551) -> 464587*791519` |
 | `17` | `257` | `-1` | `(7, 11)` | 96.7% | 35 | `(140650517327, 110323892271) -> 56767*2477681` |
 | `17` | `13` | `-1` | `(7, 11)` | 97.2% | 34 | `(1092477642497, 206674207508) -> 595057*1835921` |
 | `23` | `7` | `1` | `(7, 29)` | 97.7% | 34 | `(1087285029503, 638404401210) -> 179917*6043259` |
