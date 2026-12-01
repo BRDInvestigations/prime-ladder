@@ -1,9 +1,10 @@
 # Prime Ladder v3 — Complete Permanent History (Never Truncated)
-- Total Cycles: `13` | Total User Decrypt Runs: `5` | Prime Elimination Rules: `1101`
+- Total Cycles: `16` | Total User Decrypt Runs: `6` | Prime Elimination Rules: `1196`
 
 ## All Interactive User Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault Unsealed After | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | Seal `da205098` -> `d=261473, m=7161` | **PASS** |
 | #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | External (`pow(m,e,n)==c`) | **PASS** |
 | #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | External (`pow(m,e,n)==c`) | **PASS** |
 | #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | Seal `a79e9d0f` -> `d=2459, m=388` | **PASS** |
@@ -13,6 +14,9 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #16 | **20b** | 67 | 0.642 | 97.2% | 65.7% | **86.6%** | `+20.9%` | `54.6->36.7` | `48973 k/s` | Saved | - | `{"primorial_gcd": 25, "ml_lehman_warp": 10, "budget_exhausted": 9, "ml_residue_fermat": 6, "ml_cipher_lap_root": 2, "ml_prime_pair_sieve": 14, "ml_bit_beam": 1}` |
+| #15 | **19b** | 69 | 0.666 | 96.9% | 78.3% | **95.7%** | `+17.4%` | `37.2->24.0` | `66370 k/s` | Saved | UP! | `{"primorial_gcd": 34, "ml_residue_fermat": 8, "ml_prime_pair_sieve": 12, "ml_lehman_warp": 8, "ml_bit_beam": 2, "budget_exhausted": 3, "ml_cipher_lap_root": 2}` |
+| #14 | **18b** | 68 | 0.728 | 97.2% | 25.0% | **100.0%** | `+75.0%` | `102.9->19.4` | `73916 k/s` | Yes | UP! | `{"ml_prime_pair_sieve": 18, "ml_lehman_warp": 9, "ml_residue_fermat": 6, "primorial_gcd": 34, "ml_cipher_lap_root": 1}` |
 | #13 | **17b** | 64 | 0.785 | 97.3% | 25.0% | **95.3%** | `+70.3%` | `100.5->31.3` | `85505 k/s` | Saved | UP! | `{"budget_exhausted": 3, "ml_residue_fermat": 6, "ml_bit_beam": 24, "ml_prime_pair_sieve": 21, "ml_lehman_warp": 9, "ml_cipher_lap_root": 1}` |
 | #12 | **16b** | 67 | 0.766 | 97.0% | 22.4% | **94.0%** | `+71.6%` | `106.9->24.6` | `98048 k/s` | Saved | UP! | `{"ml_cipher_lap_root": 2, "ml_prime_pair_sieve": 9, "ml_bit_beam": 40, "ml_residue_fermat": 2, "ml_lehman_warp": 9, "budget_exhausted": 4, "ml_totient_jump": 1}` |
 | #11 | **15b** | 69 | 0.883 | 97.4% | 27.5% | **98.6%** | `+71.0%` | `104.8->18.5` | `117404 k/s` | Saved | UP! | `{"ml_bit_beam": 46, "ml_totient_jump": 2, "ml_prime_pair_sieve": 11, "ml_lehman_warp": 6, "ml_cipher_lap_root": 1, "ml_residue_fermat": 2, "budget_exhausted": 1}` |
