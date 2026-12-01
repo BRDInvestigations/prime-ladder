@@ -1,9 +1,10 @@
 # Prime Ladder v3 — Complete Permanent History (Never Truncated)
-- Total Cycles: `7` | Total User Decrypt Runs: `3` | Prime Elimination Rules: `607`
+- Total Cycles: `7` | Total User Decrypt Runs: `4` | Prime Elimination Rules: `607`
 
 ## All Interactive User Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault Unsealed After | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | External (`pow(m,e,n)==c`) | **PASS** |
 | #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | Seal `a79e9d0f` -> `d=2459, m=388` | **PASS** |
 | #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | External (`pow(m,e,n)==c`) | **GUARD/FAIL** |
 | #1 | `INPUT_GUARD` | HI | `(0, 0, 0)` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |

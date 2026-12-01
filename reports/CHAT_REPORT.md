@@ -2,12 +2,13 @@
 - **Unlocked AI Stage:** **`12-bit` RSA** (`n <= 4,095`, ~`4` digits) | **Interactive Decrypt Limit:** `2 char(s) (A-Z/0-9)` OR integer `<= 2,047`
 - **Active Stage Blind Score:** `100.0%` accuracy | `6.7` avg probes (Cap: `128`) | `97375` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.875, "b2": 0.781, "b3": 0.844, "b4": 0.781, "b5": 0.938}`
-- **Permanent DB Memory (`data/rsa_lab.db`):** `7` cycles | `3` user tests | `607` unique remainder->prime rules (`1046` observations) | Full archive: `reports/FULL_HISTORY.md`
+- **Permanent DB Memory (`data/rsa_lab.db`):** `7` cycles | `4` user tests | `607` unique remainder->prime rules (`1303` observations) | Full archive: `reports/FULL_HISTORY.md`
 - **Cost Optimization Ledger:** `1` Gemini calls vs. `6` local **$0.00** cycles | Tokens: `26796` (`24576` thinking)
 
 ## 0. Interactive User Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault Unsealed After | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | External (`pow(m,e,n)==c`) | **PASS** |
 | #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | Seal `a79e9d0f` -> `d=2459, m=388` | **PASS** |
 | #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | External (`pow(m,e,n)==c`) | **GUARD/FAIL** |
 | #1 | `INPUT_GUARD` | HI | `(0, 0, 0)` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |
@@ -26,16 +27,16 @@
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
+| `17` | `13` | `-1` | `(7, 11)` | 97.2% | 8 | `(2177, 521) -> 7*311` |
+| `5` | `257` | `1` | `(5, 7)` | 99.5% | 7 | `(3035, 2297) -> 5*607` |
 | `17` | `13` | `1` | `(7, 11)` | 97.2% | 7 | `(3227, 2197) -> 7*461` |
+| `25` | `11` | `-1` | `(5, 11)` | 99.5% | 7 | `(3505, 1873) -> 5*701` |
+| `23` | `7` | `1` | `(7, 29)` | 97.7% | 7 | `(2183, 189) -> 37*59` |
+| `19` | `5` | `1` | `(7, 7)` | 97.2% | 7 | `(2779, 1130) -> 7*397` |
+| `19` | `257` | `-1` | `(29, 11)` | 95.0% | 7 | `(3799, 154) -> 29*131` |
 | `17` | `23` | `1` | `(7, 11)` | 97.0% | 7 | `(1967, 1528) -> 7*281` |
-| `5` | `257` | `1` | `(5, 7)` | 99.5% | 6 | `(3035, 2297) -> 5*607` |
-| `5` | `257` | `-1` | `(5, 13)` | 99.5% | 6 | `(1415, 154) -> 5*283` |
-| `9` | `257` | `1` | `(3, 13)` | 99.5% | 6 | `(849, 125) -> 3*283` |
-| `3` | `13` | `-1` | `(3, 11)` | 99.5% | 5 | `(3093, 1510) -> 3*1031` |
-| `29` | `257` | `-1` | `(7, 17)` | 96.7% | 5 | `(3959, 1747) -> 37*107` |
-| `17` | `13` | `-1` | `(7, 11)` | 97.2% | 5 | `(2177, 521) -> 7*311` |
-| `1` | `23` | `1` | `(7, 13)` | 95.4% | 5 | `(3811, 683) -> 37*103` |
-| `21` | `29` | `1` | `(3, 7)` | 99.5% | 5 | `(2811, 188) -> 3*937` |
+| `25` | `17` | `-1` | `(5, 11)` | 99.5% | 6 | `(3505, 3388) -> 5*701` |
+| `21` | `29` | `1` | `(3, 7)` | 99.5% | 6 | `(2811, 188) -> 3*937` |
 
 ## 3. Out-of-the-Box Evolved Equations (Genetic Discovery — $0 API)
 | Bits | Source | Target | Discovered Public-Only Equation | Train Corr | Unseen Val Corr | Status |
