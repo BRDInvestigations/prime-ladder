@@ -8,12 +8,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sympy import isprime, jacobi_symbol
+from sympy import jacobi_symbol
 
+from algebra_sim import run_algebraic_simulations
 from bit_codec import (
     encode_user_message,
     get_bit_capacity,
-    parse_public_bundle,
     sync_workflow_and_readme_capacity,
     try_decode_base42,
 )
@@ -23,6 +23,7 @@ from db import (
     get_state,
     get_top_evolved_equations,
     init_db,
+    record_mod210_batch,
     record_prime_elimination_batch,
     update_state,
 )
@@ -46,16 +47,17 @@ from gemini_evolver import (
     estimate_cost_usd_gbp,
     propose_upgrade,
 )
+from prime_atlas import legal_prime_pairs_mod210, prime_to_sequence_index, safe_log_ratio
 
 SOLVER_PATH = Path("src/active_solver.py")
 STRATEGY_PATH = Path("src/ml_strategies.py")
 REPORT_PATH = Path("reports/CHAT_REPORT.md")
 FULL_HISTORY_PATH = Path("reports/FULL_HISTORY.md")
-PROBE_LIMIT = 128
+PROBE_LIMIT = 2048
+MAX_API_CALLS_PER_RUN = 2
 
 
-def _init_v4_extensions() -> None:
-    """Adds spend-tracking and thinking-level columns cleanly to existing SQLite tables."""
+def _init_v6_extensions() -> None:
     init_db()
     with get_conn() as conn:
         _ensure_columns(conn, "lab_state", {
@@ -70,7 +72,6 @@ def _init_v4_extensions() -> None:
 
 
 def _backfill_historical_spend() -> None:
-    """Ensures prior api_ledger token counts are reflected in total_spend_usd / total_spend_gbp."""
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT call_id, model, input_tokens, thought_tokens, cached_tokens, output_tokens, total_tokens, cost_usd, cost_gbp FROM api_ledger"
@@ -97,7 +98,9 @@ def _backfill_historical_spend() -> None:
         update_state(total_spend_usd=round(float(sums["u_sum"]), 6), total_spend_gbp=round(float(sums["g_sum"]), 6))
 
 
-def _can_spend_gemini(run_spent_gbp: float) -> tuple[bool, str]:
+def _can_spend_gemini(run_spent_gbp: float, run_api_calls: int) -> tuple[bool, str]:
+    if run_api_calls >= MAX_API_CALLS_PER_RUN:
+        return False, f"per-run call limit ({MAX_API_CALLS_PER_RUN}) reached"
     state = get_state()
     proj_spent_gbp = float(state.get("total_spend_gbp", 0.0))
     proj_rem = MAX_PROJECT_BUDGET_GBP - PRE_CALL_BUFFER_GBP - proj_spent_gbp
@@ -110,7 +113,7 @@ def _can_spend_gemini(run_spent_gbp: float) -> tuple[bool, str]:
 
 
 def _pick_thinking_level(bits: int) -> str:
-    """Auto-escalates from medium to high thinking if a bit level remains <90% after a medium call."""
+    """Starts at medium thinking; auto-escalates to high thinking if a medium call at `bits` didn't clear 90%."""
     with get_conn() as conn:
         prior = conn.execute(
             "SELECT thinking_level FROM api_ledger WHERE bits = ? ORDER BY call_id DESC LIMIT 1",
@@ -119,6 +122,24 @@ def _pick_thinking_level(bits: int) -> str:
     if prior and str(prior["thinking_level"]) == "medium":
         return "high"
     return "medium"
+
+
+def _attach_sim_priors(hints: list[dict], sim_report: dict | None) -> list[dict]:
+    """Merges leak-free empirical multipliers from local algebraic simulation into public hints."""
+    if not sim_report:
+        return hints
+    emp_ks = [int(k) for k in sim_report.get("empirical_lehman_top_k", []) if int(k) > 0]
+    if not emp_ks:
+        return hints
+    for h in hints:
+        cur = list(h.get("lehman_multipliers", []))
+        seen = set(cur)
+        for k in emp_ks:
+            if k not in seen:
+                cur.append(k)
+                seen.add(k)
+        h["lehman_multipliers"] = cur[:24]
+    return hints
 
 
 def load_hard_replay_samples(bits: int, excluded_moduli: set[int], limit: int = 80) -> list[dict]:
@@ -130,22 +151,37 @@ def load_hard_replay_samples(bits: int, excluded_moduli: set[int], limit: int = 
         ).fetchall()
 
     for r in rows:
-        n, e, c, p, q = int(r["n"]), int(r["e"]), int(r["c"]), int(r["true_p"]), int(r["true_q"])
+        try:
+            n, e, c = int(r["n"]), int(r["e"]), int(r["c"])
+            p, q = int(r["true_p"]), int(r["true_q"])
+        except (TypeError, ValueError):
+            continue
         if n in excluded_moduli or p <= 2 or q <= 2 or p * q != n:
             continue
+        p, q = min(p, q), max(p, q)
         phi = (p - 1) * (q - 1)
         if math.gcd(e, phi) != 1:
             continue
         d = pow(e, -1, phi)
         m = pow(c, d, n)
-        _, elim_pct = legal_prime_pairs_mod30(n, e)
+        _, elim_pct = legal_prime_pairs_mod210(n, e)
+        low_lap = 0
+        if e <= 7 and (m.bit_length() * e) <= (n.bit_length() + 5):
+            if (m ** e) // n < 16:
+                low_lap = 1
+        root = math.isqrt(n)
+        p_seq_idx = prime_to_sequence_index(p)
+        max_seq_idx = max(1, prime_to_sequence_index(root))
+        p_idx_frac = math.log(p_seq_idx + 1.0) / max(1.0, math.log(max_seq_idx + 2.0))
+
         replayed.append({
             "n": n, "e": e, "c": c,
-            "p": min(p, q), "q": max(p, q), "phi": phi, "d": d, "m": m,
-            "log_ratio": math.log(max(p, q) / min(p, q)),
+            "p": p, "q": q, "phi": phi, "d": d, "m": m,
+            "log_ratio": safe_log_ratio(q, p),
+            "p_idx_frac": min(1.0, max(0.0, p_idx_frac)),
             "a_mod12": ((p + q) // 2) % 12,
             "kd_wrap": (e * d - 1) // phi,
-            "low_lap": 1 if (e <= 7 and (m ** e) // n < 16) else 0,
+            "low_lap": low_lap,
             "crossed_off_pct": elim_pct,
         })
     return replayed
@@ -161,7 +197,6 @@ def load_past_patterns(limit: int = 12) -> list[dict]:
 
 
 def _parse_public_key_pair(public_key_str: str, max_bits: int) -> tuple[int, int]:
-    """Parses 'e, n' (or 'e, n, c' if someone pastes a 3-tuple) and checks bit capacity."""
     parts = [p.strip() for p in re.split(r"[,;\s]+", public_key_str.strip()) if p.strip()]
     if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
         raise ValueError("Public key must be 'e, n' (two integers, e.g. '7, 77').")
@@ -174,12 +209,7 @@ def _parse_public_key_pair(public_key_str: str, max_bits: int) -> tuple[int, int
 
 
 def _resolve_expected_m(expected_str: str, n: int, e: int, c: int) -> tuple[int, str, bool]:
-    """
-    Parses optional expected_answer (plain text/int OR prime factor p/q) and checks whether
-    it matches ciphertext c under (e, n). Returns (expected_m, label, matches_cipher).
-    """
     cleaned = expected_str.strip()
-    # Check if user entered two factors like "7 * 11" or "7, 11"
     fac_parts = [x.strip() for x in re.split(r"[*,;\s]+", cleaned) if x.strip()]
     if len(fac_parts) == 2 and all(x.isdigit() for x in fac_parts):
         p, q = int(fac_parts[0]), int(fac_parts[1])
@@ -195,14 +225,12 @@ def _resolve_expected_m(expected_str: str, n: int, e: int, c: int) -> tuple[int,
 
 
 def _learn_from_verified_decrypt(e: int, n: int, c: int, known_m: int, label: str, bits: int) -> None:
-    """Records a verified user-supplied answer into permanent DB memory for £0.00."""
-    # Check if known_m shares a factor with n or derives factors via small search
     found_p = None
     g = math.gcd(known_m, n)
     if 1 < g < n:
         found_p = g
     else:
-        lim = min(math.isqrt(n), 5000)
+        lim = min(math.isqrt(n), 10000)
         for cand in range(3, lim + 1, 2):
             if n % cand == 0:
                 found_p = cand
@@ -211,20 +239,19 @@ def _learn_from_verified_decrypt(e: int, n: int, c: int, known_m: int, label: st
     if found_p is not None:
         p = min(found_p, n // found_p)
         q = max(found_p, n // found_p)
-        _, elim_pct = legal_prime_pairs_mod30(n, e)
+        _, elim30 = legal_prime_pairs_mod30(n, e)
+        _, elim210 = legal_prime_pairs_mod210(n, e)
         c_jac = int(jacobi_symbol(c, n)) if (n & 1) == 1 else 0
         record_prime_elimination_batch([{
-            "n_mod_30": n % 30,
-            "e_val": e,
-            "c_jacobi": c_jac,
-            "p_mod_30": p % 30,
-            "q_mod_30": q % 30,
-            "sample_n": n,
-            "sample_c": c,
-            "sample_p": p,
-            "sample_q": q,
-            "crossed_off_pct": elim_pct,
-            "last_bits": bits,
+            "n_mod_30": n % 30, "e_val": e, "c_jacobi": c_jac,
+            "p_mod_30": p % 30, "q_mod_30": q % 30,
+            "sample_n": n, "sample_c": c, "sample_p": p, "sample_q": q,
+            "crossed_off_pct": elim30, "last_bits": bits,
+        }])
+        record_mod210_batch([{
+            "n_mod_210": n % 210, "e_val": e, "c_jacobi": c_jac,
+            "p_mod_210": p % 210, "q_mod_210": q % 210,
+            "crossed_off_pct": elim210, "last_bits": bits,
         }])
 
     with get_conn() as conn:
@@ -248,20 +275,13 @@ def execute_decrypt_request(
     message_input: str,
     expected_answer_input: str = "",
 ) -> None:
-    """
-    Handles `decrypt` mode for £0.00 API cost:
-      - If public_key (`e, n`) + ciphertext `c` are given, blind-cracks `c` using only public data.
-      - If only `message` (plain text/number) is given without public_key, generates a fresh B-bit keypair
-        and blind-cracks it through the Sealed Blind Vault.
-      - If `expected_answer` is provided, verifies it and permanently records it in DB memory.
-    """
     cap = get_bit_capacity(bits)
     pub_raw = public_key_input.strip()
     msg_raw = message_input.strip()
     exp_raw = expected_answer_input.strip()
 
     try:
-        print(f"[DECRYPT] Preparing {bits}-bit AI blind brain (£0.00 API)...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit Path-B blind brain (£0.00 API, {PROBE_LIMIT} fair probes)...", flush=True)
         train_records, _, _ = generate_bit_splits(bits=bits, target_unique_n=240, seed=777)
         models = train_open_book_brain(bits, train_records, record_db=True)
         solver_code = SOLVER_PATH.read_text()
@@ -303,7 +323,7 @@ def execute_decrypt_request(
                     verified_flag = 0
 
             h = hints[0]
-            hint_str = f"elim={h['crossed_off_pct']:.1f}%, beam_p={h['p_beam_candidates'][:3]}"
+            hint_str = f"elim={h['crossed_off_pct']:.1f}%, sq_k={h.get('squfof_multipliers', [])[:3]}"
             with get_conn() as conn:
                 conn.execute(
                     """
@@ -319,7 +339,7 @@ def execute_decrypt_request(
                         m_rec, decoded, d_rec, note, None, None, verified_flag,
                     ),
                 )
-            print(f"[DECRYPT] Result -> m={m_rec} ('{decoded}'), verified={verified_flag} ({note})", flush=True)
+            print(f"[DECRYPT] Result -> m={m_rec} ('{decoded}'), method={out['tag']} ({out['probes']}p), verified={verified_flag}", flush=True)
 
         elif msg_raw and not pub_raw:
             enc = encode_user_message(msg_raw, bits)
@@ -359,7 +379,7 @@ def execute_decrypt_request(
                         tr["unsealed_d"], tr["unsealed_m"], verified_flag,
                     ),
                 )
-            print(f"[DECRYPT] Vault crack -> recovered='{decoded}', verified={verified_flag}", flush=True)
+            print(f"[DECRYPT] Vault crack -> recovered='{decoded}', method={tr['method_used']} ({tr['probes_used']}p), verified={verified_flag}", flush=True)
         else:
             raise ValueError("Provide `message` (or both `public_key` 'e, n' and ciphertext `message` 'c').")
     except Exception as exc:
@@ -382,12 +402,11 @@ def execute_decrypt_request(
 
 
 def _record_optional_learn_seed(public_key_input: str, message_input: str, expected_answer_input: str, bits: int) -> None:
-    """If user fills inputs while running `learn_and_evolve`, records verified examples cleanly."""
     if not expected_answer_input.strip():
         return
     try:
         if public_key_input.strip() and message_input.strip().isdigit():
-            e, n = _parse_public_key_pair(public_key_input, max(bits, 32))
+            e, n = _parse_public_key_pair(public_key_input, max(bits, 64))
             c = int(message_input.strip())
             exp_m, exp_label, ok = _resolve_expected_m(expected_answer_input, n, e, c)
             if ok:
@@ -397,10 +416,15 @@ def _record_optional_learn_seed(public_key_input: str, message_input: str, expec
         print(f"[LEARN SEED SKIP] {exc}", flush=True)
 
 
-def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[int, bool, float]:
+def run_single_cycle(
+    bits: int,
+    cycle_seed: int,
+    run_spent_gbp: float,
+    run_api_calls: int,
+) -> tuple[int, bool, float, int, dict]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) cycle (seed={cycle_seed}) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) Path-B cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
@@ -408,6 +432,17 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     if replay_rows:
         train_records = train_records + replay_rows
         print(f"[CYCLE] Replayed {len(replay_rows)} hard keys into Open-Book training.", flush=True)
+
+    # £0.00 Local Algebraic Loop-Around Simulation Sandbox
+    sim_report = run_algebraic_simulations(bits, train_records, held_out_n)
+    if sim_report.get("corpus_size", 0) > 0:
+        print(
+            f"[SIMDBOX] Tested {sim_report['corpus_size']} hard keys -> "
+            f"(p+1) Lucas={sim_report['lucas_p_plus_1_best']['hit_rate']*100:.1f}%, "
+            f"(p-1)={sim_report['pollard_p_minus_1_best']['hit_rate']*100:.1f}%, "
+            f"Lehman peak={sim_report['empirical_lehman_peak_rate']*100:.1f}%",
+            flush=True,
+        )
 
     evolved_eqs = evolve_public_equations(bits, train_records, prac_records, seed=cycle_seed)
     print(f"[GENETIC] Best equation: {evolved_eqs[0]['expression']} (val_corr={evolved_eqs[0]['test_score']})", flush=True)
@@ -419,6 +454,8 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     test_vault = SealedChallengeVault(test_records)
     prac_hints, _ = predict_hints_from_public_only(models, prac_vault.public_challenges)
     test_hints, test_pred_log_r = predict_hints_from_public_only(models, test_vault.public_challenges)
+    _attach_sim_priors(prac_hints, sim_report)
+    _attach_sim_priors(test_hints, sim_report)
 
     y_true_r = np.array([r["log_ratio"] for r in test_records])
     ss_res = float(np.sum((y_true_r - test_pred_log_r) ** 2))
@@ -434,7 +471,7 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     test_ml = evaluate_blind_vault(current_solver, test_vault, test_hints, PROBE_LIMIT)
 
     print(
-        f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Blind={test_blind['accuracy']*100:.1f}% "
+        f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Blind={test_blind['accuracy']*100:.1f}% ({test_blind['avg_probes']:.1f}p) "
         f"-> AI={test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p, {test_ml['keys_per_sec']} k/s)",
         flush=True,
     )
@@ -442,7 +479,7 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     prac_lift = prac_ml["accuracy"] - prac_blind["accuracy"]
     test_lift = test_ml["accuracy"] - test_blind["accuracy"]
     probe_saving = test_blind["avg_probes"] - test_ml["avg_probes"]
-    ml_verified = 1 if (prac_lift > 0.01 or probe_saving > 2.5) and (test_lift >= 0.0 or probe_saving > 2.5) else 0
+    ml_verified = 1 if (prac_lift > 0.01 or probe_saving > 5.0) and (test_lift >= 0.0 or probe_saving > 5.0) else 0
 
     with get_conn() as conn:
         top_f = top_feats[0]
@@ -453,8 +490,8 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
             """,
             (
                 bits, approx_digits, "python_ml",
-                f"Bit-Beam + Prime Elimination (`{top_f['name']}`)",
-                f"Eliminated {test_ml['avg_eliminated_pct']:.1f}% prime pairs; trained {len(train_records)} keys; saved {probe_saving:.1f} probes",
+                f"SQUFOF + Lucas + Atlas (`{top_f['name']}`)",
+                f"Eliminated {test_ml['avg_eliminated_pct']:.1f}% Mod-210 pairs; trained {len(train_records)} keys; saved {probe_saving:.1f} probes",
                 prac_lift, test_lift, ml_verified,
             ),
         )
@@ -464,92 +501,124 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     summary = f"AI blind test {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p, {test_ml['keys_per_sec']} k/s)"
 
     if not prac_ml["ok"]:
-        summary = f"Baseline error (API skipped): {prac_ml.get('error', '')[:80]}"
-        print(f"[COST GUARD] {summary}", flush=True)
-        update_state(api_calls_saved=int(state["api_calls_saved"]) + 1)
-    elif test_ml["accuracy"] < 0.90:
-        allowed, guard_reason = _can_spend_gemini(run_spent_gbp)
+        summary = f"Baseline AST/runtime guard: {prac_ml.get('error', '')[:80]}"
+        print(f"[SOLVER GUARD] {summary}", flush=True)
+
+    if (not prac_ml["ok"]) or (test_ml["accuracy"] < 0.90):
+        allowed, guard_reason = _can_spend_gemini(run_spent_gbp, run_api_calls)
         if not allowed:
-            summary = f"Local Python only (budget guard: {guard_reason})"
+            summary = f"Local Python only ({guard_reason})"
             print(f"[BUDGET GUARD] {summary}", flush=True)
             update_state(api_calls_saved=int(state["api_calls_saved"]) + 1)
         else:
             used_gemini = 1
+            run_api_calls += 1
             level = _pick_thinking_level(bits)
-            print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking) for {bits}-bit...", flush=True)
+            print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking) with Simulation Scorecard for {bits}-bit...", flush=True)
             try:
                 past_pats = load_past_patterns()
                 proposal, tok = propose_upgrade(
                     bits, current_solver, current_strategy, prac_ml, top_feats,
-                    prac_ml["failures"], evolved_eqs, past_pats, thinking_level=level,
+                    prac_ml["failures"], evolved_eqs, past_pats,
+                    sim_report=sim_report, thinking_level=level,
                 )
                 run_spent_gbp += float(tok["cost_gbp"])
 
                 cand_strategy = proposal.get("candidate_strategy_code")
-                cand_solver = proposal.get("candidate_solver_code")
+                solver_a = proposal.get("candidate_solver_code")
+                solver_b = proposal.get("alt_solver_code")
 
+                # 1. Validate optional ML strategy upgrade
+                strategy_changed = False
                 eff_strategy = current_strategy
-                strategy_ok = True
-                if cand_strategy:
+                cand_prac_hints, cand_test_hints = prac_hints, test_hints
+                if cand_strategy and cand_strategy != current_strategy:
                     try:
                         load_strategy_functions(cand_strategy)
-                        eff_strategy = cand_strategy
-                    except Exception as s_exc:
-                        strategy_ok = False
-                        print(f"[GEMINI STRATEGY REJECTED] {s_exc}", flush=True)
-
-                eff_solver = cand_solver if cand_solver else current_solver
-                solver_safe, solver_reason = validate_code_safety(eff_solver)
-
-                if solver_safe and strategy_ok:
-                    if cand_strategy and cand_strategy != current_strategy:
-                        cand_models = train_open_book_brain(bits, train_records, strategy_code=eff_strategy, record_db=False)
+                        cand_models = train_open_book_brain(bits, train_records, strategy_code=cand_strategy, record_db=False)
                         cand_prac_hints, _ = predict_hints_from_public_only(cand_models, prac_vault.public_challenges)
                         cand_test_hints, _ = predict_hints_from_public_only(cand_models, test_vault.public_challenges)
-                    else:
-                        cand_prac_hints, cand_test_hints = prac_hints, test_hints
+                        _attach_sim_priors(cand_prac_hints, sim_report)
+                        _attach_sim_priors(cand_test_hints, sim_report)
+                        eff_strategy = cand_strategy
+                        strategy_changed = True
+                    except Exception as s_exc:
+                        print(f"[GEMINI STRATEGY SKIPPED] {s_exc}", flush=True)
 
-                    cand_prac = evaluate_blind_vault(eff_solver, prac_vault, cand_prac_hints, PROBE_LIMIT)
-                    cand_test = evaluate_blind_vault(eff_solver, test_vault, cand_test_hints, PROBE_LIMIT)
+                # 2. Build Head-to-Head Solver Tournament Bracket
+                raw_variants: list[tuple[str, str, str]] = []
+                if solver_a:
+                    raw_variants.append(("Variant-A", solver_a, proposal["rationale"]))
+                if solver_b and solver_b != solver_a:
+                    raw_variants.append(("Variant-B", solver_b, proposal.get("alt_rationale") or proposal["rationale"]))
+                if not raw_variants and strategy_changed:
+                    raw_variants.append(("Strategy-Only", current_solver, proposal["rationale"]))
 
-                    improves_prac = cand_prac["ok"] and (
+                tournament_entries = []
+                reject_reasons = []
+                for v_label, v_solver, v_rat in raw_variants:
+                    safe, reason = validate_code_safety(v_solver)
+                    if not safe:
+                        reject_reasons.append(f"{v_label}: {reason}")
+                        print(f"[TOURNAMENT AST REJECT] {v_label} -> {reason}", flush=True)
+                        continue
+                    p_eval = evaluate_blind_vault(v_solver, prac_vault, cand_prac_hints, PROBE_LIMIT)
+                    if p_eval["ok"]:
+                        tournament_entries.append((v_label, v_solver, eff_strategy, cand_prac_hints, cand_test_hints, p_eval, v_rat))
+                    # If strategy also changed, test solver with baseline hints too so a noisy feature edit never sinks a winning solver
+                    if strategy_changed and v_solver != current_solver:
+                        p_eval_base = evaluate_blind_vault(v_solver, prac_vault, prac_hints, PROBE_LIMIT)
+                        if p_eval_base["ok"]:
+                            tournament_entries.append((f"{v_label}(base-ML)", v_solver, current_strategy, prac_hints, test_hints, p_eval_base, v_rat))
+
+                if tournament_entries:
+                    tournament_entries.sort(key=lambda item: (item[5]["accuracy"], -item[5]["avg_probes"]), reverse=True)
+                    win_label, win_solver, win_strategy, _, win_test_hints, cand_prac, win_rat = tournament_entries[0]
+                    cand_test = evaluate_blind_vault(win_solver, test_vault, win_test_hints, PROBE_LIMIT)
+                    print(
+                        f"[TOURNAMENT] Winner={win_label} -> prac={cand_prac['accuracy']*100:.1f}% ({cand_prac['avg_probes']:.1f}p), "
+                        f"test={cand_test['accuracy']*100:.1f}% ({cand_test['avg_probes']:.1f}p)",
+                        flush=True,
+                    )
+
+                    improves_prac = (not prac_ml["ok"]) or (
                         cand_prac["accuracy"] > prac_ml["accuracy"] + 0.01
                         or (cand_prac["accuracy"] >= prac_ml["accuracy"] and cand_prac["avg_probes"] < prac_ml["avg_probes"] * 0.90)
                     )
-                    improves_test = cand_test["ok"] and (
+                    improves_test = (not test_ml["ok"]) or (
                         cand_test["accuracy"] > test_ml["accuracy"]
                         or (cand_test["accuracy"] >= test_ml["accuracy"] and cand_test["avg_probes"] < test_ml["avg_probes"] * 0.92)
                     )
 
                     diff_chunks = []
-                    if cand_strategy and cand_strategy != current_strategy and improves_prac and improves_test:
-                        diff_chunks.append("".join(difflib.unified_diff(
-                            current_strategy.splitlines(keepends=True), eff_strategy.splitlines(keepends=True),
-                            fromfile="a/src/ml_strategies.py", tofile="b/src/ml_strategies.py",
-                        )))
-                    if cand_solver and cand_solver != current_solver and improves_prac and improves_test:
-                        diff_chunks.append("".join(difflib.unified_diff(
-                            current_solver.splitlines(keepends=True), eff_solver.splitlines(keepends=True),
-                            fromfile="a/src/active_solver.py", tofile="b/src/active_solver.py",
-                        )))
-                    diff_text = "".join(diff_chunks)
-                    prac_gain = cand_prac["accuracy"] - prac_ml["accuracy"]
-                    test_gain = cand_test["accuracy"] - test_ml["accuracy"]
-
                     if improves_prac and improves_test:
-                        if cand_strategy and cand_strategy != current_strategy:
-                            STRATEGY_PATH.write_text(eff_strategy)
-                        if cand_solver and cand_solver != current_solver:
-                            SOLVER_PATH.write_text(eff_solver)
+                        if win_strategy != current_strategy:
+                            diff_chunks.append("".join(difflib.unified_diff(
+                                current_strategy.splitlines(keepends=True), win_strategy.splitlines(keepends=True),
+                                fromfile="a/src/ml_strategies.py", tofile="b/src/ml_strategies.py",
+                            )))
+                            STRATEGY_PATH.write_text(win_strategy)
+                        if win_solver != current_solver:
+                            diff_chunks.append("".join(difflib.unified_diff(
+                                current_solver.splitlines(keepends=True), win_solver.splitlines(keepends=True),
+                                fromfile="a/src/active_solver.py", tofile="b/src/active_solver.py",
+                            )))
+                            SOLVER_PATH.write_text(win_solver)
                         promoted = 1
                         prac_ml, test_ml = cand_prac, cand_test
-                        summary = f"Promoted ({level}): {proposal['rationale'][:60]}"
+                        summary = f"Promoted {win_label} ({level}): {win_rat[:55]}"
                     else:
-                        err = cand_prac.get("error") or f"prac={cand_prac['accuracy']*100:.1f}%, test={cand_test['accuracy']*100:.1f}%"
-                        summary = f"Kept current ({level} unverified: {err[:55]})"
+                        summary = (
+                            f"Kept current ({win_label} [{level}] prac={cand_prac['accuracy']*100:.1f}%, "
+                            f"test={cand_test['accuracy']*100:.1f}%)"
+                        )
+                    diff_text = "".join(diff_chunks)
+                    prac_gain = cand_prac["accuracy"] - (prac_ml["accuracy"] if not promoted else prac_blind["accuracy"])
+                    test_gain = cand_test["accuracy"] - (test_ml["accuracy"] if not promoted else test_blind["accuracy"])
                 else:
                     diff_text, prac_gain, test_gain = "", 0.0, 0.0
-                    summary = f"Rejected unsafe proposal ({solver_reason})"
+                    rej_str = "; ".join(reject_reasons)[:90] or "No valid variant"
+                    summary = f"Rejected by Path-B AST gate ({rej_str})"
 
                 print(f"[GEMINI] Done ({level}) -> promoted={promoted}, cost=£{tok['cost_gbp']:.4f} (${tok['cost_usd']:.4f})", flush=True)
 
@@ -568,13 +637,14 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
                         ),
                     )
                     for pat in proposal.get("discovered_patterns", []):
-                        conn.execute(
-                            """
-                            INSERT INTO hypothesis_ledger (bits, digits, source, title, formula_or_rule, practice_gain, test_gain, verified)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                            """,
-                            (bits, approx_digits, "gemini_hydrogen", pat["title"], pat["formula_or_rule"], prac_gain, test_gain, promoted),
-                        )
+                        if isinstance(pat, dict) and pat.get("title") and pat.get("formula_or_rule"):
+                            conn.execute(
+                                """
+                                INSERT INTO hypothesis_ledger (bits, digits, source, title, formula_or_rule, practice_gain, test_gain, verified)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                """,
+                                (bits, approx_digits, "gemini_hydrogen", str(pat["title"]), str(pat["formula_or_rule"]), prac_gain, test_gain, promoted),
+                            )
             except Exception as exc:
                 tok = getattr(exc, "token_stats", None) or {
                     "model": "gemini-4-hydrogen", "thinking_level": level, "input_tokens": 0,
@@ -614,7 +684,7 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
     next_bits = bits + 1 if escalated else bits
     next_digits = get_bit_capacity(next_bits)["approx_digits"]
     if escalated:
-        print(f"[LEVEL UP] {bits}-bit cleared >= 90%! Advancing to {next_bits}-bit RSA!", flush=True)
+        print(f"[LEVEL UP] {bits}-bit cleared >= 90% honestly! Advancing to {next_bits}-bit RSA!", flush=True)
 
     with get_conn() as conn:
         cur = conn.execute(
@@ -645,7 +715,7 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
             """,
             (
                 cycle_id, "OPEN_BOOK_TRAIN", bits, approx_digits, tr0["e"], tr0["n"], tr0["c"],
-                f"Learned: p%30={tr0['p']%30}, q%30={tr0['q']%30}, q/p={tr0['q']/tr0['p']:.2f}",
+                f"Learned: p%210={tr0['p']%210}, q%210={tr0['q']%210}, ln(q/p)={tr0['log_ratio']:.2f}",
                 "open_book_fit", 0, tr0["m"], tr0["d"], "OPEN (Train Phase)",
                 tr0["p"], tr0["q"], tr0["d"], tr0["m"], 1,
             ),
@@ -692,10 +762,10 @@ def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[
         best_keys_per_sec=test_ml["keys_per_sec"],
         total_cycles=int(latest_state["total_cycles"]) + 1,
     )
-    return next_bits, bool(used_gemini), run_spent_gbp
+    return next_bits, bool(used_gemini), run_spent_gbp, run_api_calls, sim_report
 
 
-def build_reports(run_spent_gbp: float = 0.0) -> str:
+def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) -> str:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     state = get_state()
     cur_bits = int(state["current_bits"])
@@ -713,7 +783,8 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
             "SELECT * FROM prime_elimination_table ORDER BY hits DESC, last_bits DESC LIMIT 10"
         ).fetchall()
         elim_total = conn.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(hits),0) AS tot FROM prime_elimination_table").fetchone()
-        eq_rows = get_top_evolved_equations(8)
+        atlas210_total = conn.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(hits),0) AS tot FROM prime_atlas_mod210").fetchone()
+        eq_rows = get_top_evolved_equations(10)
         audits = conn.execute("SELECT * FROM blind_audit_logs ORDER BY audit_id DESC LIMIT 10").fetchall()
         hyps = conn.execute("SELECT * FROM hypothesis_ledger ORDER BY hyp_id DESC LIMIT 12").fetchall()
         fails = conn.execute("SELECT * FROM failure_forensics ORDER BY fail_id DESC LIMIT 6").fetchall()
@@ -734,7 +805,7 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
             if u["mode"] == "INPUT_GUARD":
                 vault_after = u["ml_hint_summary"]
             elif u["unsealed_m"] is not None:
-                vault_after = u["vault_hash"] or f"Seal `{u['vault_hash'][:8]}` -> `d={u['unsealed_d']}, m={u['unsealed_m']}`"
+                vault_after = u["vault_hash"] or f"Seal `{str(u['vault_hash'])[:8]}` -> `d={u['unsealed_d']}, m={u['unsealed_m']}`"
             else:
                 vault_after = u["vault_hash"] or "External (`pow(m,e,n)==c`)"
             out.append(
@@ -761,14 +832,22 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v4 — Autonomous Bit-by-Bit AI & Equation Report",
+        "# Prime Ladder v6 (Path B) — Fair Algebraic, SQUFOF & Lucas AI Report",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
-        f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg probes (Cap: `{PROBE_LIMIT}`) | `{state['best_keys_per_sec']:.0f}` keys/sec",
+        f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg fair probes (Cap: `{PROBE_LIMIT}`, anti-unroll & anti-primorial enforced) | `{state['best_keys_per_sec']:.0f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
         f"- **Open Cost & Budget Ledger:** This run: **`£{run_spent_gbp:.4f}`** (cap `£{MAX_RUN_BUDGET_GBP:.2f}`, rem `£{run_rem:.2f}`) | Lifetime: **`£{proj_gbp:.4f}` / `${proj_usd:.4f}`** (cap `£{MAX_PROJECT_BUDGET_GBP:.2f}`, rem `£{proj_rem:.2f}`) | `{int(state['api_calls_made'])}` API calls vs `{int(state['api_calls_saved'])}` £0.00 local cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
-        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{elim_total['cnt']}` remainder->prime rules (`{elim_total['tot']}` hits) | Full archive: `reports/FULL_HISTORY.md`",
-        "",
+        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{atlas210_total['cnt']}` Mod-210 wheel rules (`{atlas210_total['tot']}` hits) | `{elim_total['cnt']}` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`",
     ]
+    if latest_sim and latest_sim.get("corpus_size", 0) > 0:
+        lines.append(
+            f"- **Latest £0.00 Algebraic Simulation Sandbox (`{latest_sim['corpus_size']}` hard keys):** "
+            f"`(p+1)` Lucas (`{latest_sim['lucas_p_plus_1_best']['rule']}`): `{latest_sim['lucas_p_plus_1_best']['hit_rate']*100:.1f}%` | "
+            f"`(p-1)` Smooth Power: `{latest_sim['pollard_p_minus_1_best']['hit_rate']*100:.1f}%` | "
+            f"Fair Orbit: `{latest_sim['fair_twisted_orbit_best']['hit_rate']*100:.1f}%` | "
+            f"Top Empirical `k`: `{latest_sim['empirical_lehman_top_k'][:8]}`"
+        )
+    lines.append("")
 
     if all_user_runs:
         lines += ["## 0. Interactive Decrypt Box Results (Latest 15)"] + render_user_table(all_user_runs[:15]) + [""]
@@ -791,8 +870,8 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
     if eq_rows:
         lines += [
             "",
-            "## 3. Out-of-the-Box Evolved Equations (Genetic Discovery — £0.00 API)",
-            "| Bits | Source | Target | Discovered Public-Only Equation | Train Corr | Unseen Val Corr | Status |",
+            "## 3. Evolved Equations & Simulated Loop-Around Formulas (£0.00 Local Discovery)",
+            "| Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |",
             "|---:|---|---|---|---:|---:|:---:|",
         ]
         for eq in eq_rows:
@@ -811,7 +890,7 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
         lines.append(
             f"| #{a['cycle_id']} | `{a['phase']}` | `({a['e']}, {a['n']}, {a['c']})` | {a['ml_hint_summary']} | "
             f"`{a['method_used']}` ({a['probes_used']}p) | `m={a['recovered_m']}, d={a['recovered_d']}` | "
-            f"`[{a['vault_hash'][:8]}]` `{a['unsealed_p']}*{a['unsealed_q']}, d={a['unsealed_d']}, m={a['unsealed_m']}` | "
+            f"`[{str(a['vault_hash'])[:8]}]` `{a['unsealed_p']}*{a['unsealed_q']}, d={a['unsealed_d']}, m={a['unsealed_m']}` | "
             f"**{'OK' if a['verified_match'] else 'MISS'}** |"
         )
 
@@ -830,7 +909,7 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
     if fails:
         lines += [
             "",
-            "## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training)",
+            "## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training & Simulator)",
             "| Cycle | Bits | Public `(e, n, c)` | Unsealed `q/p` | AI Pred `q/p` | Probes | Stop Reason |",
             "|---:|---:|---|---:|---:|---:|---|",
         ]
@@ -846,7 +925,7 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
         c_gbp = float(ap["cost_gbp"] or 0.0) if "cost_gbp" in ap.keys() else 0.0
         lines += [
             "",
-            f"## 7. Latest Gemini Self-Edit Audit (Call #{ap['call_id']} [{lvl}] — {'PROMOTED' if ap['promoted'] else 'KEPT CURRENT'})",
+            f"## 7. Latest Gemini Tournament Self-Edit Audit (Call #{ap['call_id']} [{lvl}] — {'PROMOTED' if ap['promoted'] else 'KEPT CURRENT'})",
             f"- **Rationale & Cost:** {ap['rationale']} (`{ap['total_tokens']}` tokens, `{ap['thought_tokens']}` thinking, **`£{c_gbp:.4f}`**)",
         ]
         if ap["diff_text"]:
@@ -857,7 +936,7 @@ def build_reports(run_spent_gbp: float = 0.0) -> str:
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v4 — Complete Permanent History (Never Truncated)",
+        "# Prime Ladder v6 — Complete Permanent History (Never Truncated)",
         f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
         "## All Interactive Decrypt Runs",
@@ -880,12 +959,14 @@ def main():
     parser.add_argument("--expected-answer", type=str, default="")
     args = parser.parse_args()
 
-    _init_v4_extensions()
+    _init_v6_extensions()
     _backfill_historical_spend()
 
     state = get_state()
     bits = max(6, int(state["current_bits"]))
     run_spent_gbp = 0.0
+    run_api_calls = 0
+    latest_sim: dict | None = None
 
     if args.mode == "learn_and_evolve":
         _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
@@ -895,8 +976,8 @@ def main():
                 print(f"[LOOP] Reached {args.time_budget_sec}s time budget after {step} cycles.", flush=True)
                 break
             prev = bits
-            bits, used_api, run_spent_gbp = run_single_cycle(
-                bits, 5000 + int(get_state()["total_cycles"]) + step, run_spent_gbp
+            bits, used_api, run_spent_gbp, run_api_calls, latest_sim = run_single_cycle(
+                bits, 6000 + int(get_state()["total_cycles"]) + step, run_spent_gbp, run_api_calls
             )
             if bits == prev and not used_api:
                 break
@@ -919,7 +1000,7 @@ def main():
         execute_decrypt_request(active_bits, args.public_key, args.message, args.expected_answer)
 
     sync_workflow_and_readme_capacity(active_bits)
-    build_reports(run_spent_gbp=run_spent_gbp)
+    build_reports(run_spent_gbp=run_spent_gbp, latest_sim=latest_sim)
     print(f"[DONE] Unlocked AI stage: {active_bits}-bit RSA | Run spend: £{run_spent_gbp:.4f}", flush=True)
 
 
