@@ -2,9 +2,9 @@
 
 <!-- CAPACITY_START -->
 ### Live Blind Decryptor Capacity (Auto-Updated Bit-by-Bit)
-- **Verified AI Stage:** Up to **`12-bit` RSA** (`n <= 4,095`, ~`4` digits)
-- **Max Secret Text:** **`2 char(s) (A-Z/0-9)`**
-- **Max Raw Integer Message:** **`<= 2,047`**
+- **Verified AI Stage:** Up to **`18-bit` RSA** (`n <= 262,143`, ~`6` digits)
+- **Max Secret Text:** **`3 char(s) (A-Z/0-9)`**
+- **Max Raw Integer Message:** **`<= 131,071`**
 <!-- CAPACITY_END -->
 
 ## How to Run in GitHub Actions
