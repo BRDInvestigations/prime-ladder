@@ -32,7 +32,6 @@ def init_db() -> None:
             api_calls_made INTEGER NOT NULL DEFAULT 0,
             api_calls_saved INTEGER NOT NULL DEFAULT 0
         );
-        INSERT OR IGNORE INTO lab_state (id, current_bits, current_digits) VALUES (1, 6, 2);
 
         CREATE TABLE IF NOT EXISTS cycle_runs (
             cycle_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,9 +177,11 @@ def init_db() -> None:
         );
         """)
 
-        # Seamless migration for existing rsa_lab.db tables from earlier runs
+        # 1. Run migrations FIRST so older rsa_lab.db tables gain all v3 columns
         _ensure_columns(conn, "lab_state", {
             "current_bits": "INTEGER NOT NULL DEFAULT 6",
+            "current_digits": "INTEGER NOT NULL DEFAULT 2",
+            "best_accuracy": "REAL NOT NULL DEFAULT 0.0",
             "best_avg_probes": "REAL NOT NULL DEFAULT 128.0",
             "best_keys_per_sec": "REAL NOT NULL DEFAULT 0.0",
             "total_cycles": "INTEGER NOT NULL DEFAULT 0",
@@ -198,6 +199,11 @@ def init_db() -> None:
         _ensure_columns(conn, "hypothesis_ledger", {"bits": "INTEGER DEFAULT 6"})
         _ensure_columns(conn, "api_ledger", {"bits": "INTEGER DEFAULT 6"})
         _ensure_columns(conn, "failure_forensics", {"bits": "INTEGER DEFAULT 6"})
+
+        # 2. Seed initial state row ONLY AFTER columns are guaranteed to exist
+        conn.execute(
+            "INSERT OR IGNORE INTO lab_state (id, current_bits, current_digits) VALUES (1, 6, 2)"
+        )
 
 
 def get_state() -> dict:
