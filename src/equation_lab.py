@@ -33,10 +33,17 @@ from prime_atlas import (
 
 COPRIME_30 = (1, 7, 11, 13, 17, 19, 23, 29)
 EXPONENTS = (3, 5, 7, 11, 13, 17, 23, 29, 257)
+SQUAREFREE_K_CANDIDATES = (
+    1, 3, 5, 7, 11, 13, 15, 17, 19, 21, 23, 29,
+    33, 35, 39, 43, 51, 55, 57, 65, 77, 85, 91, 105,
+)
 ALLOWED_SOLVER_IMPORTS = {"math", "probe_budget"}
 ALLOWED_STRATEGY_IMPORTS = {"math"}
+METERED_BUDGET_METHODS = {"step", "gcd", "powmod", "lucas_v"}
+MAX_UNMETERED_OPS_PER_LOOP_STEP = 10
 FORBIDDEN_SECRET_KEYS = {"p", "q", "d", "phi", "m", "k_laps", "kd_wrap"}
 STRATEGY_PATH = Path("src/ml_strategies.py")
+FAIR_PROBE_LIMIT = 2048
 
 
 def _safe_math_import(name, globals=None, locals=None, fromlist=(), level=0):
@@ -129,7 +136,6 @@ def load_strategy_functions(strategy_code: str | None = None):
 
 
 def legal_prime_pairs_mod30(n: int, e: int) -> tuple[list[tuple[int, int]], float]:
-    """Mod-30 Reverse Remainder Eliminator (kept alongside Mod-210 Atlas for full report continuity)."""
     n, e = int(n), int(e)
     n30 = n % 30
     if n % 3 == 0:
@@ -237,8 +243,8 @@ class SealedChallengeVault:
                     "e": pub["e"], "n": pub["n"], "c": pub["c"],
                     "ml_hint_summary": (
                         f"elim={hint.get('crossed_off_pct', 0.0):.1f}%, "
-                        f"atlas_p={hint.get('atlas_prime_candidates', [])[:3]}, "
-                        f"q/p={hint.get('pred_ratio_q50', 1.0):.2f}"
+                        f"sq_k={hint.get('squfof_multipliers', [])[:3]}, "
+                        f"lucas_P={hint.get('lucas_seeds', [])[:2]}"
                     ),
                     "method_used": tag,
                     "probes_used": used,
@@ -268,7 +274,6 @@ class SealedChallengeVault:
 
 
 def _pick_prime_in_range(rng: random.Random, lo: int, hi: int) -> int | None:
-    """Finds a real prime in [lo, hi] fast at ANY bit length (6-bit to 2048-bit+)."""
     lo = max(3, int(lo))
     hi = int(hi)
     if lo > hi:
@@ -293,7 +298,7 @@ def generate_single_keypair_for_message(bits: int, m_val: int, seed: int | None 
     half_lo = max(3, 1 << max(1, (bits // 2) - 3))
 
     for attempt in range(4000):
-        lo_p = half_lo if (attempt < 2000 and half_lo < sqrt_high) else 3
+        lo_p = half_lo if (attempt < 2800 and half_lo < sqrt_high) else 3
         p = _pick_prime_in_range(rng, lo_p, sqrt_high)
         if p is None:
             continue
@@ -329,8 +334,7 @@ def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
     e = rng.choice(valid_es)
     d = pow(e, -1, phi)
 
-    # Low-lap sample generation (2048-bit safe via math.log)
-    if rng.random() < 0.15 and e <= 7:
+    if rng.random() < 0.12 and e <= 7:
         log_cap = (math.log(18) + math.log(n)) / float(e)
         if log_cap < 50.0:
             max_m = max(3, int(math.exp(log_cap)))
@@ -369,9 +373,9 @@ def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
 
 def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
     """
-    Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA
-    (works smoothly from 6-bit all the way to 2048-bit+ with zero float overflow).
-    Blends 50% balanced primes (tough real-RSA regime) with 50% log-bit-uniform primes.
+    Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA.
+    Scales prime bit-lengths proportionally with `bits` so solvers must discover real
+    algebraic structure rather than relying on tiny 2-digit prime factors.
     """
     rng = random.Random(seed + bits * 1009)
     low_n, high_n = 1 << (bits - 1), (1 << bits) - 1
@@ -393,14 +397,16 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
                         unique_pairs[n] = (p, q)
     else:
         max_p_bits = max(3, bits // 2)
+        min_balanced_bits = max(2, max_p_bits - 4)
+        min_semi_bits = max(2, max_p_bits - 7)
         attempts = 0
         while len(unique_pairs) < target_unique_n and attempts < target_unique_n * 30:
             attempts += 1
-            if (attempts & 1) == 0:
-                # 50% Balanced Real-RSA regime (both p and q near half the bit length)
-                p_bits = rng.randint(max(2, max_p_bits - 3), max_p_bits)
+            if bits >= 18 and (attempts % 4) != 0:
+                p_bits = rng.randint(min_balanced_bits, max_p_bits)
+            elif bits >= 18:
+                p_bits = rng.randint(min_semi_bits, max_p_bits)
             else:
-                # 50% Full-spectrum bit-uniform regime (teaches Prime Atlas across all scales)
                 p_bits = rng.randint(2, max_p_bits)
 
             p_lo = max(3, 1 << (p_bits - 1))
@@ -453,7 +459,6 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
 
 
 def extract_public_features(pub_packet: dict, extract_fn) -> list[float]:
-    """Calls the evolvable ml_strategies feature extractor on strictly public (e, n, c) ONLY."""
     leaked = FORBIDDEN_SECRET_KEYS.intersection(pub_packet.keys())
     if leaked:
         raise AssertionError(f"SECURITY VIOLATION: Secret field(s) {leaked} leaked into public feature extractor!")
@@ -463,7 +468,6 @@ def extract_public_features(pub_packet: dict, extract_fn) -> list[float]:
 
 
 def _public_terminals(pub: dict) -> dict[str, float]:
-    """2048-bit-safe public feature terminals for Genetic Equation Discovery."""
     n, e, c = int(pub["n"]), int(pub["e"]), int(pub["c"])
     r = max(1, math.isqrt(n))
     rem_sq = n - r * r
@@ -575,6 +579,42 @@ def _ratio_quantiles_to_multipliers(q15: float, q50: float, q85: float, count: i
     return multipliers[:count]
 
 
+def _rank_squfof_multipliers(n: int, ratio_est: float) -> list[int]:
+    """
+    Ranks squarefree Shrink-and-Restore (SQUFOF) multipliers `k` from public `n` + ML `q/p`:
+    prefers `k * n == 1 (mod 4)` (richer quadratic form period) and small `k` near ML's ratio.
+    """
+    scored: list[tuple[float, int]] = []
+    for k in SQUAREFREE_K_CANDIDATES:
+        if math.gcd(k, n) != 1:
+            continue
+        kn_mod4_bonus = 2.0 if ((k * n) & 3) == 1 else 0.0
+        ratio_align = 1.5 / (1.0 + abs(math.log(max(1.0, float(k))) - math.log(max(1.0, min(ratio_est, 90.0)))))
+        size_penalty = 0.03 * math.sqrt(float(k))
+        scored.append((kn_mod4_bonus + ratio_align - size_penalty, k))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [k for _, k in scored[:12]]
+
+
+def _select_lucas_seeds(n: int, c: int, count: int = 3) -> list[int]:
+    """
+    Selects Williams (p+1) Lucas seeds `P` strictly from public (n, c) where Jacobi(P^2 - 4, n) == -1.
+    Guarantees one prime factor lies on the (p+1) Lucas twist and the other on (p-1).
+    """
+    if (n & 1) == 0 or n < 15:
+        return [5, 7]
+    seeds: list[int] = []
+    start_p = ((c % 19) + 3)
+    for offset in range(60):
+        cand_p = start_p + offset
+        disc = (cand_p * cand_p - 4) % n
+        if disc > 0 and math.gcd(disc, n) == 1 and int(jacobi_symbol(disc, n)) == -1:
+            seeds.append(cand_p)
+            if len(seeds) >= count:
+                break
+    return seeds if seeds else [5, 7, 9]
+
+
 def _exact_algebraic_a_mod12(n: int) -> list[int]:
     squares_mod24 = {0, 1, 4, 9, 12, 16}
     return [a for a in range(12) if ((a * a - n) % 24) in squares_mod24]
@@ -614,7 +654,6 @@ def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int =
 
 
 def _frac_to_seq_index(pred_frac: float, max_seq_idx: int) -> int:
-    """2048-bit-safe inverse log-scaling from [0, 1] prime-sequence fraction to integer prime index."""
     frac_clamped = min(1.0, max(0.0, float(pred_frac)))
     log2_target = frac_clamped * math.log2(max(2, int(max_seq_idx)) + 2)
     int_bits = int(log2_target)
@@ -628,12 +667,6 @@ def train_open_book_brain(
     strategy_code: str | None = None,
     record_db: bool = True,
 ) -> dict:
-    """
-    ROOM 1 (OPEN BOOK): Records Mod-30 & Mod-210 Times-Table patterns to SQLite and trains:
-      - Prime-Sequence Index Regressor (`reg_p_idx`) -> predicts exact position in the prime sequence
-      - Ratio Quantile Regressors (`reg_q15/q50/q85`)
-      - Mod-210, Mod-30, Mod-12, Low-Lap, and Bit-by-Bit Prime Classifiers
-    """
     extract_fn, refine_fn, feat_names = load_strategy_functions(strategy_code)
 
     if record_db:
@@ -723,8 +756,8 @@ def train_open_book_brain(
 
 def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) -> tuple[list[dict], np.ndarray]:
     """
-    ROOM 2 (BLIND, 2048-bit safe): Uses ONLY public (e, n, c) + SQLite Mod-210/Mod-30 priors
-    + Prime Atlas to generate real times-table-filtered prime candidates and ML solver hints.
+    ROOM 2 (BLIND, 2048-bit safe): Produces strictly public AI hints including Prime Atlas
+    windows, Shrink-and-Restore SQUFOF multipliers, and (p+1) Lucas non-residue seeds.
     """
     extract_fn = models["extract_fn"]
     refine_fn = models["refine_fn"]
@@ -758,7 +791,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         root = math.isqrt(n)
         c_jac = int(jacobi_symbol(c, n)) if (n & 1) == 1 else 0
 
-        # Mod-30 priors
         legal_pairs_30, _ = legal_prime_pairs_mod30(n, e)
         db30 = get_prime_elimination_priors(n % 30, e, c_jac)
         hits30 = {row["p_mod_30"]: int(row["hits"]) for row in db30}
@@ -772,7 +804,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             reverse=True,
         )
 
-        # Upgraded Mod-210 Times-Table priors
         legal_pairs_210, elim_pct_210 = legal_prime_pairs_mod210(n, e)
         db210 = get_mod210_priors(n % 210, e, c_jac)
         hits210 = {row["p_mod_210"]: int(row["hits"]) for row in db210}
@@ -786,7 +817,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             reverse=True,
         )
 
-        # 2048-bit-safe prime position predictions (Prime-Index ML + Ratio ML)
         lr = min(max(0.0, float(p50[i])), 40.0)
         r_est = math.exp(min(lr, 20.0))
         p_est_ratio = max(3, min(root, scale_big_int(root, math.exp(-0.5 * lr))))
@@ -796,7 +826,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         pred_seq_idx = _frac_to_seq_index(float(p_idx_fracs[i]), max_seq_idx)
         p_est_atlas = max(3, min(root, sequence_index_to_prime_est(pred_seq_idx)))
 
-        # Extract strictly REAL times-table-filtered primes around BOTH ML position estimates
         atlas_cands = get_prime_candidates_near(
             p_est_atlas, n, e, ranked_mod210=ranked_p_mod210, max_candidates=14
         )
@@ -814,6 +843,8 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         p_bit_probs = {str(b_idx): round(float(bit_prob_matrices[b_idx][i]), 4) for b_idx in models["bit_clfs"]}
         p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=14)
         mults = _ratio_quantiles_to_multipliers(float(p15[i]), float(p50[i]), float(p85[i]))
+        squfof_mults = _rank_squfof_multipliers(n, r_est)
+        lucas_seeds = _select_lucas_seeds(n, c, count=3)
 
         alg_valid_a = set(_exact_algebraic_a_mod12(n))
         ranked_a_mod12 = sorted(
@@ -833,6 +864,8 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             "pred_ratio_q50": r_est,
             "pred_a_center": a_center,
             "lehman_multipliers": mults,
+            "squfof_multipliers": squfof_mults,
+            "lucas_seeds": lucas_seeds,
             "valid_a_mod12": ranked_a_mod12 if ranked_a_mod12 else list(alg_valid_a),
             "cand_laps": [0, 1, 2, 3] if float(lap_probs[i]) > 0.25 else [0],
         }
@@ -846,18 +879,85 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
     return hints, p50
 
 
-def _loop_calls_budget_step(loop_node: ast.AST) -> bool:
-    for child in ast.walk(loop_node):
-        if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr == "step":
-            return True
+def _count_mult_constants(node: ast.AST) -> int:
+    """Counts integer constants multiplied together in a static `a * b * c * ...` chain."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
+        return 1
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+        return _count_mult_constants(node.left) + _count_mult_constants(node.right)
+    return 0
+
+
+def _direct_loop_calls_budget(loop_node: ast.AST) -> bool:
+    """Checks that the loop's own body (excluding nested loops) invokes a metered ProbeBudget method."""
+    stack = list(getattr(loop_node, "body", []))
+    while stack:
+        curr = stack.pop()
+        if isinstance(curr, (ast.For, ast.While)):
+            continue
+        if isinstance(curr, ast.Call) and isinstance(curr.func, ast.Attribute):
+            if curr.func.attr in METERED_BUDGET_METHODS:
+                return True
+        stack.extend(ast.iter_child_nodes(curr))
     return False
 
 
+def _count_unmetered_ops(
+    nodes: list[ast.AST],
+    func_defs: dict[str, ast.FunctionDef],
+    visited_funcs: frozenset[str] = frozenset(),
+) -> int:
+    """
+    Counts heavy unmetered arithmetic operations (non-constant `%` / `//`, `gcd`, `isqrt`, `pow`)
+    inside a single loop iteration, following calls to local helper functions so loop-unrolling
+    cannot be hidden inside helpers.
+    """
+    ops = 0
+    stack = list(nodes)
+    while stack:
+        curr = stack.pop()
+        if isinstance(curr, (ast.For, ast.While)):
+            continue
+        if isinstance(curr, ast.BinOp) and isinstance(curr.op, (ast.Mod, ast.FloorDiv)):
+            if not isinstance(curr.right, ast.Constant):
+                ops += 1
+        elif isinstance(curr, ast.Call):
+            if isinstance(curr.func, ast.Attribute):
+                attr = curr.func.attr
+                if attr in METERED_BUDGET_METHODS:
+                    pass
+                elif attr in {"gcd", "isqrt", "pow"}:
+                    ops += 1
+            elif isinstance(curr.func, ast.Name):
+                fname = curr.func.id
+                if fname == "pow":
+                    ops += 1
+                elif (
+                    fname in func_defs
+                    and fname != "_derive_private_and_decrypt"
+                    and fname not in visited_funcs
+                ):
+                    ops += _count_unmetered_ops(
+                        func_defs[fname].body, func_defs, visited_funcs | {fname}
+                    )
+        stack.extend(ast.iter_child_nodes(curr))
+    return ops
+
+
 def validate_code_safety(code: str) -> tuple[bool, str]:
+    """
+    Strict Path B Anti-Cheat AST Validator for `src/active_solver.py`:
+      1) Restricts imports strictly to `math` and `probe_budget`.
+      2) Blocks >64-bit hardcoded primorial integers and static primorial multiplication chains.
+      3) Requires every `for`/`while` loop to call a metered `budget` method directly.
+      4) Blocks loop-unrolling (>10 unmetered modular/root/GCD ops inside any single loop iteration).
+    """
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
         return False, f"SyntaxError: {exc}"
+
+    func_defs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -867,11 +967,30 @@ def validate_code_safety(code: str) -> tuple[bool, str]:
         elif isinstance(node, ast.ImportFrom):
             if node.module not in ALLOWED_SOLVER_IMPORTS:
                 return False, f"Blocked import-from: {node.module}"
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            return False, f"Blocked dunder attribute: {node.attr}"
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in {"open", "eval", "exec", "__import__", "compile"}:
+            if node.func.id in {"open", "eval", "exec", "__import__", "compile", "getattr", "setattr"}:
                 return False, f"Blocked builtin: {node.func.id}"
-        elif isinstance(node, (ast.For, ast.While)) and not _loop_calls_budget_step(node):
-            return False, f"Loop at line {node.lineno} missing required `budget.step()` call"
+        elif isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
+            if abs(node.value) > (1 << 64):
+                return False, f"Blocked >64-bit hardcoded constant at line {node.lineno} (no giant primorials)"
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            if _count_mult_constants(node) >= 6:
+                return False, f"Blocked primorial multiplication chain at line {node.lineno} (no hardcoded primorials)"
+        elif isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) > 48:
+            if all(isinstance(el, ast.Constant) and isinstance(el.value, int) for el in node.elts):
+                return False, f"Blocked large hardcoded integer table ({len(node.elts)} items) at line {node.lineno}"
+        elif isinstance(node, (ast.For, ast.While)):
+            if not _direct_loop_calls_budget(node):
+                return False, f"Loop at line {node.lineno} missing direct metered `budget` call"
+            heavy_ops = _count_unmetered_ops(node.body, func_defs)
+            if heavy_ops > MAX_UNMETERED_OPS_PER_LOOP_STEP:
+                return (
+                    False,
+                    f"Loop unrolling blocked at line {node.lineno}: {heavy_ops} heavy ops per step "
+                    f"(max {MAX_UNMETERED_OPS_PER_LOOP_STEP}; keep 1 honest step per probe)",
+                )
     return True, "OK"
 
 
@@ -879,8 +998,8 @@ def run_blind_subprocess(
     code: str,
     public_challenges: list[dict],
     hints: list[dict],
-    probe_limit: int = 128,
-    timeout_s: int = 15,
+    probe_limit: int = FAIR_PROBE_LIMIT,
+    timeout_s: int = 20,
 ) -> dict:
     """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public AI hints."""
     safe, reason = validate_code_safety(code)
@@ -936,7 +1055,12 @@ print(json.dumps({{"ok": True, "outputs": outputs, "elapsed_s": elapsed_s}}))
             return {"ok": False, "error": f"Timeout > {timeout_s}s", "outputs": [], "elapsed_s": float(timeout_s)}
 
 
-def evaluate_blind_vault(code: str, vault: SealedChallengeVault, hints: list[dict] | None, probe_limit: int = 128) -> dict:
+def evaluate_blind_vault(
+    code: str,
+    vault: SealedChallengeVault,
+    hints: list[dict] | None,
+    probe_limit: int = FAIR_PROBE_LIMIT,
+) -> dict:
     eff_hints = hints if hints is not None else [{} for _ in vault.public_challenges]
     sub = run_blind_subprocess(code, vault.public_challenges, eff_hints, probe_limit=probe_limit)
     if not sub["ok"]:
