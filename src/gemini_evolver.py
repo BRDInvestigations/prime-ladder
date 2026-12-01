@@ -6,42 +6,61 @@ from google import genai
 # Hard cost-protection ceilings (enforced automatically by src/run_cycle.py)
 MAX_PROJECT_BUDGET_GBP = 15.00
 MAX_RUN_BUDGET_GBP = 1.50
-PRE_CALL_BUFFER_GBP = 0.25  # Stop calling API once within 25p of either ceiling
+PRE_CALL_BUFFER_GBP = 0.25
 USD_TO_GBP = 0.78
+FAIR_PROBE_LIMIT = 2048
 
-# Standard per-1M-token USD rates (input, cached_input, output_incl_thinking)
 MODEL_PRICING_USD_PER_1M = {
     "gemini-4-hydrogen": (1.50, 0.075, 7.50),
     "gemini-3.5-flash-lite": (0.30, 0.030, 2.50),
 }
 
 STATIC_SYSTEM_PREFIX = """
-You are an autonomous cryptanalysis & ML researcher evolving a strictly blind, probe-budgeted Python RSA lab.
-In ONE call, you may evolve `src/active_solver.py`, `src/ml_strategies.py`, or BOTH. Leave any unchanged file as null to save tokens.
+You are an autonomous cryptanalysis & computational number-theory researcher evolving a strictly blind, fair-metered Python RSA lab (Path B: genuine algebraic & ML discovery).
+In ONE API call, you may propose:
+  - `candidate_solver_code` (Variant A for `src/active_solver.py`)
+  - `alt_solver_code` (Optional Variant B competing algorithm for `src/active_solver.py` to race head-to-head in the blind tournament)
+  - `candidate_strategy_code` (Optional ML feature/hint upgrade for `src/ml_strategies.py`)
+Leave any unchanged field as null to save output tokens. Keep solver files concise (< 230 lines).
 
-STRICT SANDBOX & AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
-A) For `candidate_solver_code` (`src/active_solver.py`):
+STRICT PATH B ANTI-CHEAT & AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
+A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
    1. Allowed imports ONLY: `import math` and `from probe_budget import ProbeBudget`.
    2. Exact signature:
       def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
       returning `(recovered_m, derived_private_d_or_None, method_tag)`.
-   3. EVERY single `for` and `while` loop (including nested loops) MUST directly call `budget.step()` inside its body. Max probes = 128.
-   4. Strictly blind: receives ONLY public `(e, n, c)` and public `ml_hints`.
+   3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 and chained `*` multiplications (> 5 terms) are AST-blocked. Do NOT use precomputed primorials.
+   4. NO LOOP UNROLLING: Every `for` and `while` loop MUST directly call one of `budget.step()`, `budget.gcd()`, `budget.powmod()`, or `budget.lucas_v()` inside its body, AND each loop iteration (including helper functions it calls) MUST NOT execute > 6 unmetered modular/gcd/isqrt/pow operations. 1 loop turn = 1 honest algebraic step.
+   5. Metered `ProbeBudget` primitives (`budget.limit == 2048` fair probes):
+      - `budget.step(count=1)` -> 1 probe
+      - `budget.gcd(a, b)` -> 1 probe, returns `math.gcd(a, b)`
+      - `budget.powmod(base, exp, mod)` -> charges 1 probe per 16 bits of `exp`, returns `pow(base, exp, mod)`
+      - `budget.lucas_v(P, k, n)` -> charges 1 probe per 16 bits of `k`, returns Lucas `V_k(P, 1) mod n` (Williams p+1 loop: `gcd(V_k - 2, n)` reveals `p` when `(p+1) | k` and `Jacobi(P^2 - 4, p) == -1`)
+   6. Available strictly-public `ml_hints` keys:
+      `squfof_multipliers`, `lucas_seeds`, `atlas_prime_candidates`, `lehman_multipliers`,
+      `pred_p_est`, `pred_p_atlas`, `pred_ratio_q50`, `pred_a_center`,
+      `ranked_p_mod210`, `ranked_p_mod30`, `valid_a_mod12`, `p_beam_candidates`, `cand_laps`.
 
-B) For `candidate_strategy_code` (`src/ml_strategies.py`):
-   1. Allowed imports ONLY: `import math`. No dunder attributes (`__...__`), no `open/eval/exec/getattr`.
+B) For `src/ml_strategies.py` (`candidate_strategy_code`):
+   1. Allowed imports ONLY: `import math`. No dunders (`__...__`), no `open/eval/exec/getattr`, and avoid giant >64-bit primorial constants; use 2048-bit-safe bit shifts instead of `float(n)`.
    2. Must define BOTH functions using strictly public `(e, n, c)` ONLY:
-      - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]` (matching finite float values & feature names)
+      - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]`
       - `refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict`
 
-OPTIMIZATION GOALS:
-- Focus on real ML + algebraic breakthroughs: stronger public features (mod-210/wheel residues, quadratic/Jacobi patterns, Euler resonance, regime separation for larger primes), better `p` bit-beam & `q/p` calibration, and tighter probe-budget search (Lehman parity, mod-6/mod-30/mod-210 sieving, Pollard/Fermat hybrids inside 128 probes).
-- Never repeat rejected ideas listed in `past_patterns_history`.
+MATHEMATICAL DISCOVERY GOALS:
+- Use `algebra_simulation_scorecard` and `sample_failures` to invent smarter fair-step algorithms for large balanced/semi-balanced primes:
+  * Shanks' SQUFOF (Shrink-and-Restore quadratic forms in `2*sqrt(k*n)` tiny-integer space, interleaved multiplier racing, queue/ambiguous-form handling)
+  * Williams `(p + 1)` Lucas loops & Stage-2 baby-step/giant-step differences `gcd(V_m - V_l, n)` across twisted seeds `P`
+  * Pollard `(p - 1)` Stage-1/Stage-2 smooth power differences
+  * Hart's one-line / ML-guided Farey rational congruences & quadratic-residue sieves
+  * Brent cycle-finding or Montgomery/twisted polynomial group walks (strictly 1 step per probe)
 - Return ONLY valid JSON with keys:
-  - "rationale": concise explanation of the upgrade
+  - "rationale": concise explanation of the mathematical upgrade
+  - "alt_rationale": short explanation of Variant B (or "" if `alt_solver_code` is null)
   - "discovered_patterns": list of {"title": str, "formula_or_rule": str}
-  - "candidate_solver_code": complete 4-space Python code for src/active_solver.py OR null if unchanged
-  - "candidate_strategy_code": complete 4-space Python code for src/ml_strategies.py OR null if unchanged
+  - "candidate_solver_code": complete 4-space Python code for `src/active_solver.py` OR null
+  - "alt_solver_code": optional 2nd complete 4-space Python code for `src/active_solver.py` OR null
+  - "candidate_strategy_code": complete 4-space Python code for `src/ml_strategies.py` OR null
 """
 
 
@@ -102,6 +121,13 @@ def _extract_interaction_text(interaction) -> str:
     return "\n".join(chunks).strip()
 
 
+def _clean_code_field(val) -> str | None:
+    if not isinstance(val, str):
+        return None
+    cleaned = re.sub(r"^```(?:python)?\s*|\s*```$", "", val.strip(), flags=re.DOTALL).strip()
+    return cleaned if cleaned else None
+
+
 def _parse_json_payload(raw_text: str) -> dict:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.DOTALL).strip()
     if not cleaned:
@@ -119,22 +145,23 @@ def _parse_json_payload(raw_text: str) -> dict:
     if not isinstance(parsed, dict):
         raise ValueError("Parsed JSON payload is not an object.")
 
-    # Support both new dual keys and legacy `candidate_code`
-    solver_code = parsed.get("candidate_solver_code")
-    if solver_code is None and "candidate_code" in parsed:
-        solver_code = parsed.get("candidate_code")
-    strategy_code = parsed.get("candidate_strategy_code")
+    solver_a = _clean_code_field(parsed.get("candidate_solver_code") or parsed.get("candidate_code"))
+    solver_b = _clean_code_field(parsed.get("alt_solver_code"))
+    strategy_code = _clean_code_field(parsed.get("candidate_strategy_code"))
 
-    solver_code = solver_code.strip() if isinstance(solver_code, str) and solver_code.strip() else None
-    strategy_code = strategy_code.strip() if isinstance(strategy_code, str) and strategy_code.strip() else None
-
-    if not solver_code and not strategy_code:
-        raise ValueError("JSON parsed, but both `candidate_solver_code` and `candidate_strategy_code` were empty.")
+    if not solver_a and not solver_b and not strategy_code:
+        raise ValueError("JSON parsed, but no candidate solver or strategy code was provided.")
 
     return {
-        "rationale": str(parsed.get("rationale") or "Autonomous dual ML/Solver upgrade"),
-        "discovered_patterns": parsed.get("discovered_patterns") if isinstance(parsed.get("discovered_patterns"), list) else [],
-        "candidate_solver_code": solver_code,
+        "rationale": str(parsed.get("rationale") or "Autonomous Path-B algebraic upgrade"),
+        "alt_rationale": str(parsed.get("alt_rationale") or ""),
+        "discovered_patterns": (
+            parsed.get("discovered_patterns")
+            if isinstance(parsed.get("discovered_patterns"), list)
+            else []
+        ),
+        "candidate_solver_code": solver_a,
+        "alt_solver_code": solver_b,
         "candidate_strategy_code": strategy_code,
     }
 
@@ -148,6 +175,7 @@ def propose_upgrade(
     failures: list,
     evolved_equations: list | None = None,
     past_patterns: list | None = None,
+    sim_report: dict | None = None,
     thinking_level: str = "medium",
 ) -> tuple[dict, dict]:
     api_key = os.getenv("GEMINI_API_KEY")
@@ -158,10 +186,9 @@ def propose_upgrade(
     level = thinking_level if thinking_level in ("low", "medium", "high") else "medium"
     client = genai.Client(api_key=api_key)
 
-    # Compact JSON (no extra indentation whitespace) minimizes input token spend
     payload = json.dumps({
         "target_bits": bits,
-        "probe_limit": 128,
+        "fair_probe_limit": FAIR_PROBE_LIMIT,
         "thinking_mode": level,
         "practice_accuracy": round(practice_stats["accuracy"], 4),
         "practice_avg_probes": round(practice_stats["avg_probes"], 2),
@@ -170,9 +197,10 @@ def propose_upgrade(
         "bit_accuracy_map": practice_stats.get("bit_accuracy_map", {}),
         "practice_error": practice_stats.get("error", ""),
         "method_breakdown": practice_stats["methods"],
+        "algebra_simulation_scorecard": sim_report or {},
         "sample_failures": failures[:5],
         "top_ml_features": top_features[:6],
-        "top_evolved_equations": (evolved_equations or [])[:4],
+        "top_evolved_equations": (evolved_equations or [])[:5],
         "past_patterns_history": (past_patterns or [])[-8:],
         "current_strategy_code": current_strategy_code,
         "current_solver_code": current_solver_code,
