@@ -19,15 +19,104 @@ from db import get_prime_elimination_priors, record_prime_elimination_batch, sav
 SMALL_ODD_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43)
 COPRIME_30 = (1, 7, 11, 13, 17, 19, 23, 29)
 EXPONENTS = (3, 5, 7, 11, 13, 17, 23, 29, 257)
-ALLOWED_IMPORTS = {"math", "probe_budget"}
+ALLOWED_SOLVER_IMPORTS = {"math", "probe_budget"}
+ALLOWED_STRATEGY_IMPORTS = {"math"}
 FORBIDDEN_SECRET_KEYS = {"p", "q", "d", "phi", "m", "k_laps", "kd_wrap"}
+STRATEGY_PATH = Path("src/ml_strategies.py")
+
+
+def _safe_math_import(name, globals=None, locals=None, fromlist=(), level=0):
+    if name == "math":
+        return math
+    raise ImportError(f"Blocked import in strategy sandbox: {name}")
+
+
+_SAFE_STRATEGY_BUILTINS = {
+    "__import__": _safe_math_import,
+    "abs": abs,
+    "all": all,
+    "any": any,
+    "bool": bool,
+    "dict": dict,
+    "enumerate": enumerate,
+    "float": float,
+    "int": int,
+    "isinstance": isinstance,
+    "len": len,
+    "list": list,
+    "max": max,
+    "min": min,
+    "pow": pow,
+    "range": range,
+    "round": round,
+    "set": set,
+    "sorted": sorted,
+    "str": str,
+    "sum": sum,
+    "tuple": tuple,
+    "zip": zip,
+    "Exception": Exception,
+    "ValueError": ValueError,
+    "TypeError": TypeError,
+    "ZeroDivisionError": ZeroDivisionError,
+}
+
+
+def validate_strategy_safety(code: str) -> tuple[bool, str]:
+    """AST security gate for auto-evolved src/ml_strategies.py code (import math only)."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return False, f"SyntaxError: {exc}"
+
+    defined_funcs = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            defined_funcs.add(node.name)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in ALLOWED_STRATEGY_IMPORTS:
+                    return False, f"Blocked strategy import: {alias.name}"
+        elif isinstance(node, ast.ImportFrom):
+            if node.module not in ALLOWED_STRATEGY_IMPORTS:
+                return False, f"Blocked strategy import-from: {node.module}"
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            return False, f"Blocked dunder attribute in strategy: {node.attr}"
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in {"open", "eval", "exec", "__import__", "compile", "getattr", "setattr"}:
+                return False, f"Blocked builtin in strategy: {node.func.id}"
+
+    required = {"extract_custom_features", "refine_hints_from_public"}
+    missing = required - defined_funcs
+    if missing:
+        return False, f"Strategy missing required function(s): {sorted(missing)}"
+    return True, "OK"
+
+
+def load_strategy_functions(strategy_code: str | None = None):
+    """Safely loads (extract_custom_features, refine_hints_from_public) from disk or candidate string."""
+    code = strategy_code if strategy_code is not None else STRATEGY_PATH.read_text()
+    safe, reason = validate_strategy_safety(code)
+    if not safe:
+        raise ValueError(f"Unsafe ml_strategies code: {reason}")
+
+    namespace = {"__builtins__": _SAFE_STRATEGY_BUILTINS}
+    exec(compile(code, "<ml_strategies>", "exec"), namespace)
+    extract_fn = namespace["extract_custom_features"]
+    refine_fn = namespace["refine_hints_from_public"]
+
+    # Smoke-test on public-only sample (7, 77, 51) before trusting
+    vals, names = extract_fn(7, 77, 51)
+    if not isinstance(vals, (list, tuple)) or not isinstance(names, (list, tuple)) or len(vals) != len(names) or len(vals) < 4:
+        raise ValueError("extract_custom_features must return matching non-empty (values, names) lists.")
+    test_refined = refine_fn(7, 77, 51, {"p_beam_candidates": [7], "pred_p_est": 7})
+    if not isinstance(test_refined, dict):
+        raise ValueError("refine_hints_from_public must return a dict.")
+    return extract_fn, refine_fn, names
 
 
 def legal_prime_pairs_mod30(n: int, e: int) -> tuple[list[tuple[int, int]], float]:
-    """
-    Reverse Remainder Eliminator: given only public (n, e), returns every algebraically
-    possible unordered (p mod 30, q mod 30) bucket and the % of odd-prime pairs crossed off.
-    """
+    """Reverse Remainder Eliminator: returns legal (p%30, q%30) buckets and % search space crossed off."""
     n30 = n % 30
     if n % 3 == 0:
         return [(3, (n // 3) % 30)], 99.5
@@ -44,8 +133,6 @@ def legal_prime_pairs_mod30(n: int, e: int) -> tuple[list[tuple[int, int]], floa
                     seen.add(pair)
                     pairs.append(pair)
 
-    # Out of 120 unordered odd-residue pairs mod 30, usually only 4 survive (~96.7%),
-    # plus RSA requires p mod e != 1 and q mod e != 1 for odd prime e.
     mod30_survival = len(pairs) / 120.0
     e_survival = ((e - 2) / (e - 1)) ** 2 if (e >= 3 and isprime(e)) else 1.0
     crossed_off_pct = max(0.0, min(99.9, (1.0 - mod30_survival * e_survival) * 100.0))
@@ -53,7 +140,6 @@ def legal_prime_pairs_mod30(n: int, e: int) -> tuple[list[tuple[int, int]], floa
 
 
 class _ConstModel:
-    """Safe fallback classifier when a bit or class is 100% constant in training."""
     def __init__(self, value: int):
         self.value = int(value)
         self.classes_ = np.array([self.value])
@@ -111,7 +197,6 @@ class SealedChallengeVault:
             total_probes += used
             total_elim += float(hint.get("crossed_off_pct", 0.0))
 
-            # Score AI's blind bit-by-bit predictions against unsealed true prime p
             for b_key, prob_one in hint.get("p_bit_probs", {}).items():
                 b_idx = int(b_key)
                 true_bit = (secret["p"] >> b_idx) & 1
@@ -232,18 +317,13 @@ def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
 
 
 def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
-    """
-    Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA.
-    For bits >= 8, strictly enforces 100% disjoint moduli `n` across splits.
-    For tiny 6–7 bit universes where < 15 valid semiprimes exist, splits by disjoint (n, e, m).
-    """
+    """Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA."""
     rng = random.Random(seed + bits * 1009)
     low_n, high_n = 1 << (bits - 1), (1 << bits) - 1
     sqrt_high = max(7, math.isqrt(high_n))
 
     unique_pairs: dict[int, tuple[int, int]] = {}
     if bits <= 10:
-        # Exhaustive scan of small bit-ranges ensures every valid semiprime is discovered
         primes = [x for x in range(3, high_n // 3 + 1, 2) if isprime(x)]
         for i, p in enumerate(primes):
             if p * p >= high_n:
@@ -282,7 +362,6 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
         moduli = moduli[:target_unique_n]
 
     if len(moduli) < 15:
-        # Tiny 6-7 bit universe: generate unique (n, e, m) challenges and split cleanly
         all_rows, seen_chal = [], set()
         for _ in range(max(120, len(moduli) * 35)):
             n = rng.choice(moduli)
@@ -312,54 +391,14 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
     )
 
 
-def extract_public_features(pub_packet: dict) -> list[float]:
-    """Scale-invariant public features from (e, n, c) ONLY. Hard-crashes on any secret leakage."""
+def extract_public_features(pub_packet: dict, extract_fn) -> list[float]:
+    """Calls the evolvable ml_strategies feature extractor on strictly public (e, n, c) ONLY."""
     leaked = FORBIDDEN_SECRET_KEYS.intersection(pub_packet.keys())
     if leaked:
         raise AssertionError(f"SECURITY VIOLATION: Secret field(s) {leaked} leaked into public feature extractor!")
 
-    n, e, c = pub_packet["n"], pub_packet["e"], pub_packet["c"]
-    root = math.isqrt(n)
-    bit_len = max(1, n.bit_length())
-
-    mantissa = n / float(1 << bit_len)
-    frac_above_sq = (n - root * root) / float(max(1, root))
-    c_norm = c / float(n)
-    c_res_pow = pow(c, n + 1, n) / float(n)
-    xor_norm = (n ^ c) / float(1 << bit_len)
-    pop_n = n.bit_count() / float(bit_len)
-    pop_c = c.bit_count() / float(bit_len)
-
-    # Low & high public binary bits of n (captures local parity and top-bit shape)
-    n_low_bits = [float((n >> i) & 1) for i in range(8)]
-    mod_feats = [(n % sp) / float(sp) for sp in SMALL_ODD_PRIMES]
-    jac_n = [float(jacobi_symbol(n % sp, sp)) for sp in SMALL_ODD_PRIMES]
-    jac_c = [float(jacobi_symbol(c, n)) if n % 2 == 1 else 0.0]
-    wheel_feats = [(n % 24) / 24.0, (n % 30) / 30.0, (n % 60) / 60.0, math.log(e + 1.0)]
-
-    lap_signals = []
-    for k in range(4):
-        if e <= 17:
-            approx = (c + k * n) ** (1.0 / e)
-            lap_signals.append(abs(approx - round(approx)))
-        else:
-            lap_signals.append(0.5)
-
-    return (
-        [mantissa, frac_above_sq, c_norm, c_res_pow, xor_norm, pop_n, pop_c]
-        + n_low_bits + mod_feats + jac_n + jac_c + wheel_feats + lap_signals
-    )
-
-
-def feature_names() -> list[str]:
-    return (
-        ["mantissa_2", "frac_above_isqrt", "c_over_n", "euler_resonance_c_n1", "xor_nc_norm", "popcount_n", "popcount_c"]
-        + [f"n_low_bit_{i}" for i in range(8)]
-        + [f"n_mod_{sp}" for sp in SMALL_ODD_PRIMES]
-        + [f"legendre_n_{sp}" for sp in SMALL_ODD_PRIMES]
-        + ["jacobi_c_n", "n_mod_24", "n_mod_30", "n_mod_60", "log_e"]
-        + [f"lap_root_err_k{k}" for k in range(4)]
-    )
+    vals, _ = extract_fn(int(pub_packet["e"]), int(pub_packet["n"]), int(pub_packet["c"]))
+    return [0.0 if (math.isnan(float(v)) or math.isinf(float(v))) else float(v) for v in vals]
 
 
 def _public_terminals(pub: dict) -> dict[str, float]:
@@ -372,7 +411,7 @@ def _public_terminals(pub: dict) -> dict[str, float]:
         "sq_gap": rem_sq / r,
         "n_mod30": float(n % 30) / 30.0,
         "n_mod24": float(n % 24) / 24.0,
-        "n_mod12": float(n % 12) / 12.0,
+        "n_mod210": float(n % 210) / 210.0,
         "xor_r": float((n ^ c) % max(2, int(r))) / r,
         "euler_res": res / float(n),
         "c_ratio": float(c) / float(n),
@@ -391,10 +430,7 @@ def _safe_corr(x: np.ndarray, y: np.ndarray) -> float:
 
 
 def evolve_public_equations(bits: int, train_records: list[dict], val_records: list[dict], seed: int = 42) -> list[dict]:
-    """
-    Out-of-the-Box Genetic Equation Evolver ($0 API): mutates nonlinear & bitwise public-only
-    expressions to discover shortcuts correlating with hidden prime ratio `log(q/p)` and `p/isqrt(n)`.
-    """
+    """Out-of-the-Box Genetic Equation Evolver ($0 API) over nonlinear public-only expressions."""
     rng = random.Random(seed + bits * 31)
     tr_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in train_records]
     va_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in val_records]
@@ -424,7 +460,6 @@ def evolve_public_equations(bits: int, train_records: list[dict], val_records: l
 
     discovered = []
     for target_name, (y_tr, y_va) in targets.items():
-        # Generation 1: 36 random two-term formulas + Generation 2: mutate top 6 into 3-term equations
         pool = []
         for _ in range(36):
             k1, k2 = rng.sample(keys, 2)
@@ -483,28 +518,21 @@ def _exact_algebraic_a_mod12(n: int) -> list[int]:
     return [a for a in range(12) if ((a * a - n) % 24) in squares_mod24]
 
 
-def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int = 10) -> list[int]:
-    """
-    Pure AI Bit-Beam Search: builds the most probable odd candidate primes `p` directly from
-    the neural/tree bit probabilities by flipping only the lowest-confidence uncertain bits.
-    """
+def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int = 14) -> list[int]:
     if not bit_probs:
         return []
     ordered_bits = sorted((int(k), float(v)) for k, v in bit_probs.items())
-    base_val = 1  # Odd primes always have bit 0 == 1
+    base_val = 1
     uncertainties = []
     for b_idx, prob_one in ordered_bits:
         if prob_one >= 0.5:
             base_val |= (1 << b_idx)
         uncertainties.append((abs(prob_one - 0.5), b_idx))
 
-    # Sort bits from most uncertain (closest to 50/50) to most confident
     uncertainties.sort(key=lambda x: x[0])
     flip_bits = [b for _, b in uncertainties[:5]]
 
-    cands = []
-    seen = set()
-    # Try 0-bit flips, 1-bit flips, then 2-bit flips on the most uncertain bits
+    cands, seen = [], set()
     masks = [0] + [1 << i for i in range(len(flip_bits))]
     for i in range(len(flip_bits)):
         for j in range(i + 1, len(flip_bits)):
@@ -523,33 +551,39 @@ def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int =
     return cands
 
 
-def train_open_book_brain(bits: int, train_records: list[dict]) -> dict:
+def train_open_book_brain(
+    bits: int,
+    train_records: list[dict],
+    strategy_code: str | None = None,
+    record_db: bool = True,
+) -> dict:
     """
-    ROOM 1 (OPEN BOOK): Updates SQLite's Prime-Pair Elimination Table AND trains:
-      1) Bit-by-bit classifiers for every bit of prime `p`
-      2) Prime-ratio quantile regressors (q15, q50, q85)
-      3) Prime-residue `(p mod 30)` + Fermat `(a mod 12)` + low-lap classifiers
+    ROOM 1 (OPEN BOOK): Uses evolvable ml_strategies.py features + private labels (p, q, d, phi, m)
+    to train bit-by-bit prime classifiers, ratio quantile regressors, and residue classifiers.
     """
-    elim_batch = []
-    for r in train_records:
-        c_jac = int(jacobi_symbol(r["c"], r["n"])) if r["n"] % 2 == 1 else 0
-        elim_batch.append({
-            "n_mod_30": r["n"] % 30,
-            "e_val": r["e"],
-            "c_jacobi": c_jac,
-            "p_mod_30": r["p"] % 30,
-            "q_mod_30": r["q"] % 30,
-            "sample_n": r["n"],
-            "sample_c": r["c"],
-            "sample_p": r["p"],
-            "sample_q": r["q"],
-            "crossed_off_pct": r["crossed_off_pct"],
-            "last_bits": bits,
-        })
-    record_prime_elimination_batch(elim_batch)
+    extract_fn, refine_fn, feat_names = load_strategy_functions(strategy_code)
+
+    if record_db:
+        elim_batch = []
+        for r in train_records:
+            c_jac = int(jacobi_symbol(r["c"], r["n"])) if r["n"] % 2 == 1 else 0
+            elim_batch.append({
+                "n_mod_30": r["n"] % 30,
+                "e_val": r["e"],
+                "c_jacobi": c_jac,
+                "p_mod_30": r["p"] % 30,
+                "q_mod_30": r["q"] % 30,
+                "sample_n": r["n"],
+                "sample_c": r["c"],
+                "sample_p": r["p"],
+                "sample_q": r["q"],
+                "crossed_off_pct": r["crossed_off_pct"],
+                "last_bits": bits,
+            })
+        record_prime_elimination_batch(elim_batch)
 
     X_train = np.array([
-        extract_public_features({"e": r["e"], "n": r["n"], "c": r["c"]})
+        extract_public_features({"e": r["e"], "n": r["n"], "c": r["c"]}, extract_fn)
         for r in train_records
     ])
     y_ratio = np.array([r["log_ratio"] for r in train_records])
@@ -557,7 +591,7 @@ def train_open_book_brain(bits: int, train_records: list[dict]) -> dict:
     y_pmod30 = np.array([r["p"] % 30 for r in train_records])
     y_lap = np.array([r["low_lap"] for r in train_records])
 
-    reg_q50 = GradientBoostingRegressor(loss="squared_error", n_estimators=90, max_depth=4, random_state=42).fit(X_train, y_ratio)
+    reg_q50 = GradientBoostingRegressor(loss="squared_error", n_estimators=95, max_depth=4, random_state=42).fit(X_train, y_ratio)
     reg_q15 = GradientBoostingRegressor(loss="quantile", alpha=0.15, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
     reg_q85 = GradientBoostingRegressor(loss="quantile", alpha=0.85, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
 
@@ -570,30 +604,31 @@ def train_open_book_brain(bits: int, train_records: list[dict]) -> dict:
     clf_pmod30 = fit_clf(y_pmod30)
     clf_lap = fit_clf(y_lap, max_iter=45)
 
-    # Bit-by-Bit classifiers for prime p (bits 1 .. max_p_bits - 1; bit 0 is always 1)
     max_p_bits = min(14, max(3, (bits // 2) + 1))
     bit_clfs = {}
     for b_idx in range(1, max_p_bits):
         y_bit = np.array([(r["p"] >> b_idx) & 1 for r in train_records])
         bit_clfs[b_idx] = fit_clf(y_bit, max_iter=45)
 
-    names = feature_names()
-    top_idx = np.argsort(reg_q50.feature_importances_)[::-1][:5]
-    top_features = [{"name": names[i], "importance": float(reg_q50.feature_importances_[i])} for i in top_idx]
+    top_idx = np.argsort(reg_q50.feature_importances_)[::-1][:6]
+    top_features = [{"name": str(feat_names[i]), "importance": float(reg_q50.feature_importances_[i])} for i in top_idx]
 
     return {
         "reg_q50": reg_q50, "reg_q15": reg_q15, "reg_q85": reg_q85,
         "clf_amod": clf_amod, "clf_pmod30": clf_pmod30, "clf_lap": clf_lap,
         "bit_clfs": bit_clfs, "top_features": top_features,
+        "extract_fn": extract_fn, "refine_fn": refine_fn,
     }
 
 
 def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) -> tuple[list[dict], np.ndarray]:
     """
-    ROOM 2 (BLIND): Uses ONLY public (e, n, c) + SQLite Prime-Pair Elimination priors to build
-    AI bit-beam candidates, ranked legal mod-30 prime residues, totient jump, and Lehman multipliers.
+    ROOM 2 (BLIND): Uses ONLY public (e, n, c) + SQLite priors + evolvable refine_hints_from_public.
     """
-    X_pub = np.array([extract_public_features(pub) for pub in public_challenges])
+    extract_fn = models["extract_fn"]
+    refine_fn = models["refine_fn"]
+
+    X_pub = np.array([extract_public_features(pub, extract_fn) for pub in public_challenges])
     p15 = models["reg_q15"].predict(X_pub)
     p50 = models["reg_q50"].predict(X_pub)
     p85 = models["reg_q85"].predict(X_pub)
@@ -607,7 +642,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
     lap_probs_all = models["clf_lap"].predict_proba(X_pub)
     lap_probs = lap_probs_all[:, lap_classes.index(1)] if 1 in lap_classes else np.zeros(len(public_challenges))
 
-    # Predict per-bit probabilities of p for every unseen public key
     bit_prob_matrices = {}
     for b_idx, clf in models["bit_clfs"].items():
         cls_list = list(clf.classes_)
@@ -623,7 +657,6 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         db_priors = get_prime_elimination_priors(n % 30, e, c_jac)
         prior_hits = {row["p_mod_30"]: int(row["hits"]) for row in db_priors}
 
-        # Rank legal `p mod 30` residues using BOTH ML probability AND SQLite elimination priors
         legal_p_res = sorted({r for pair in legal_pairs for r in pair})
         ranked_p_mod30 = sorted(
             legal_p_res,
@@ -634,9 +667,8 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             reverse=True,
         )
 
-        # Build AI bit-by-bit probability map & candidate prime beam
         p_bit_probs = {str(b_idx): round(float(bit_prob_matrices[b_idx][i]), 4) for b_idx in models["bit_clfs"]}
-        p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=10)
+        p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=14)
 
         r_est = math.exp(min(max(0.0, float(p50[i])), 8.0))
         p_est = max(3, int(round(math.sqrt(n / r_est))))
@@ -649,7 +681,7 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             key=lambda cls: float(amod_probs[i][amod_classes.index(cls)]) if cls in amod_classes else 0.0,
             reverse=True,
         )
-        hints.append({
+        base_hint = {
             "crossed_off_pct": round(elim_pct, 2),
             "ranked_p_mod30": ranked_p_mod30,
             "p_bit_probs": p_bit_probs,
@@ -660,7 +692,14 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             "lehman_multipliers": mults,
             "valid_a_mod12": ranked_a_mod12 if ranked_a_mod12 else list(alg_valid_a),
             "cand_laps": [0, 1, 2, 3] if float(lap_probs[i]) > 0.25 else [0],
-        })
+        }
+        try:
+            refined = refine_fn(e, n, c, base_hint)
+            if isinstance(refined, dict):
+                base_hint.update(refined)
+        except Exception:
+            pass
+        hints.append(base_hint)
     return hints, p50
 
 
@@ -680,10 +719,10 @@ def validate_code_safety(code: str) -> tuple[bool, str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name not in ALLOWED_IMPORTS:
+                if alias.name not in ALLOWED_SOLVER_IMPORTS:
                     return False, f"Blocked import: {alias.name}"
         elif isinstance(node, ast.ImportFrom):
-            if node.module not in ALLOWED_IMPORTS:
+            if node.module not in ALLOWED_SOLVER_IMPORTS:
                 return False, f"Blocked import-from: {node.module}"
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id in {"open", "eval", "exec", "__import__", "compile"}:
@@ -700,7 +739,7 @@ def run_blind_subprocess(
     probe_limit: int = 128,
     timeout_s: int = 15,
 ) -> dict:
-    """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public ML hints."""
+    """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public AI hints."""
     safe, reason = validate_code_safety(code)
     if not safe:
         return {"ok": False, "error": reason, "outputs": [], "elapsed_s": 0.0}
