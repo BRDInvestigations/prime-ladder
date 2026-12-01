@@ -1,28 +1,51 @@
-name: RSA ML & Gemini Hydrogen Learning Loop
+name: RSA ML & Blind Decryptor Lab
 
 on:
   workflow_dispatch:
     inputs:
+      run_mode:
+        description: "Select mode: learn_and_evolve, decrypt_only ($0 API), or learn_plus_decrypt"
+        required: true
+        type: choice
+        options:
+          - learn_and_evolve
+          - decrypt_only
+          - learn_plus_decrypt
+        default: learn_and_evolve
+      user_message:
+        description: "Secret message to encrypt & blind-crack [Current Max: 3-digit RSA | <= 1 char(s) A-Z/0-9 OR integer <= 800]"
+        required: false
+        type: string
+        default: ""
+      user_public_bundle:
+        description: "OR custom Public Key & Ciphertext 'e, n, c' with NO private key [Current Max n: <= 3 digits / <= 999]"
+        required: false
+        type: string
+        default: ""
       use_gemini:
-        description: "Call Gemini 4 Hydrogen (high thinking) for pattern + code evolution?"
+        description: "Allow max 1 Gemini Hydrogen call if learning gets stuck below 90%?"
+        required: false
         type: boolean
         default: true
       force_digits:
-        description: "Override digit size (0 = use database progression)"
-        type: number
-        default: 0
+        description: "Override digit stage (leave as 0 to use verified database stage)"
+        required: false
+        type: string
+        default: "0"
   schedule:
-    - cron: "0 6 * * *" # Optional: runs once daily at 06:00 UTC
+    - cron: "0 6 * * *"
 
 permissions:
   contents: write
 
 jobs:
-  evolve-rsa-solver:
+  rsa-blind-lab:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -33,23 +56,43 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Python ML + Gemini Hydrogen cycle
+      - name: Execute Lab or Blind Decryptor
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_MODE: ${{ inputs.run_mode || 'learn_and_evolve' }}
+          INPUT_MSG: ${{ inputs.user_message || '' }}
+          INPUT_BUNDLE: ${{ inputs.user_public_bundle || '' }}
+          INPUT_GEMINI: ${{ github.event_name == 'schedule' && 'true' || inputs.use_gemini }}
+          INPUT_DIGITS: ${{ inputs.force_digits || '0' }}
         run: |
-          FLAGS=""
-          if [ "${{ inputs.use_gemini || 'true' }}" = "true" ]; then
-            FLAGS="$FLAGS --use-gemini"
+          ARGS=(
+            --mode "$INPUT_MODE"
+            --max-cycles 4
+            --user-message "$INPUT_MSG"
+            --user-public-bundle "$INPUT_BUNDLE"
+          )
+          if [ "$INPUT_GEMINI" = "true" ] && [ "$INPUT_MODE" != "decrypt_only" ]; then
+            ARGS+=(--use-gemini)
           fi
-          if [ "${{ inputs.force_digits || 0 }}" -ge 2 ]; then
-            FLAGS="$FLAGS --force-digits ${{ inputs.force_digits }}"
+          if [ "$INPUT_DIGITS" -ge 3 ] 2>/dev/null; then
+            ARGS+=(--force-digits "$INPUT_DIGITS")
           fi
-          python src/run_cycle.py $FLAGS
+          python src/run_cycle.py "${ARGS[@]}"
 
-      - name: Commit updated DB, evolved solver, and Chat Report
+      - name: Commit DB, Solver, Capacity Banner & Report
+        env:
+          HAS_GH_PAT: ${{ secrets.GH_PAT != '' && 'true' || 'false' }}
         run: |
           git config user.name "rsa-ml-bot"
           git config user.email "actions@github.com"
-          git add data/rsa_lab.db src/active_solver.py reports/CHAT_REPORT.md
-          git diff --staged --quiet || git commit -m "chore(ml-loop): log run results & update CHAT_REPORT.md"
-          git push
+          git add data/rsa_lab.db src/active_solver.py reports/CHAT_REPORT.md README.md
+          if [ "$HAS_GH_PAT" = "true" ]; then
+            git add .github/workflows/rsa_ml_loop.yml
+          else
+            git checkout -- .github/workflows/rsa_ml_loop.yml || true
+          fi
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(lab): update stage capacity, blind audit & report"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push
+          fi
