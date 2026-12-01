@@ -1,10 +1,10 @@
 # RSA ML Curriculum & Blind Decryptor Lab
 
 <!-- CAPACITY_START -->
-### Live Blind Decryptor Capacity (Auto-Updated)
-- **Verified RSA Stage:** Up to **`3` digits** (`n <= 999`)
-- **Max Secret Text Length:** **`1` character(s)** (`A-Z, 0-9, space, .,!?`)
-- **Max Raw Integer Message:** **`<= 800`**
+### Live Blind Decryptor Capacity (Auto-Updated Bit-by-Bit)
+- **Verified AI Stage:** Up to **`12-bit` RSA** (`n <= 4,095`, ~`4` digits)
+- **Max Secret Text:** **`2 char(s) (A-Z/0-9)`**
+- **Max Raw Integer Message:** **`<= 2,047`**
 <!-- CAPACITY_END -->
 
 ## How to Run in GitHub Actions
