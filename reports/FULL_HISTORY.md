@@ -1,19 +1,25 @@
-# Prime Ladder v3 — Complete Permanent History (Never Truncated)
-- Total Cycles: `16` | Total User Decrypt Runs: `6` | Prime Elimination Rules: `1196`
+# Prime Ladder v4 — Complete Permanent History (Never Truncated)
+- Total Cycles: `22` | Total Decrypt Runs: `6` | Lifetime Spend: `£0.3730` / `£15.00`
 
-## All Interactive User Decrypt Runs
-| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault Unsealed After | Verified |
+## All Interactive Decrypt Runs
+| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
-| #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | Seal `da205098` -> `d=261473, m=7161` | **PASS** |
-| #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | External (`pow(m,e,n)==c`) | **PASS** |
-| #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | External (`pow(m,e,n)==c`) | **PASS** |
-| #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | Seal `a79e9d0f` -> `d=2459, m=388` | **PASS** |
-| #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | External (`pow(m,e,n)==c`) | **GUARD/FAIL** |
+| #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | da2050985bd53ca8 | **PASS** |
+| #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | NONE (External Key) | **PASS** |
+| #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | NONE (External Key) | **PASS** |
+| #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | a79e9d0fbe883450 | **PASS** |
+| #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | NONE (External Key) | **GUARD/FAIL** |
 | #1 | `INPUT_GUARD` | HI | `(0, 0, 0)` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |
 
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #22 | **25b** | 69 | 0.876 | 96.8% | 100.0% | **100.0%** | `+0.0%` | `13.7->24.3` | `66562 k/s` | Saved | UP! | `{"primorial_gcd": 42, "pollard_rho": 11, "ml_lehman_warp": 11, "ml_cipher_lap_root": 3, "ml_prime_pair_sieve": 2}` |
+| #21 | **24b** | 66 | 0.935 | 97.0% | 100.0% | **98.5%** | `-1.5%` | `14.4->26.9` | `65029 k/s` | Saved | UP! | `{"pollard_rho": 10, "primorial_gcd": 38, "ml_prime_pair_sieve": 5, "ml_cipher_lap_root": 2, "ml_lehman_warp": 7, "budget_exhausted": 1, "ml_residue_fermat": 3}` |
+| #20 | **23b** | 67 | 0.948 | 97.3% | 100.0% | **100.0%** | `+0.0%` | `14.1->22.4` | `73934 k/s` | Saved | UP! | `{"primorial_gcd": 40, "pollard_rho": 6, "ml_prime_pair_sieve": 6, "ml_lehman_warp": 12, "ml_bit_beam": 1, "ml_residue_fermat": 2}` |
+| #19 | **22b** | 69 | 0.781 | 97.0% | 59.4% | **100.0%** | `+40.6%` | `54.8->10.3` | `109082 k/s` | Yes | UP! | `{"primorial_gcd": 52, "ml_lehman_warp": 5, "ml_prime_pair_sieve": 6, "pollard_rho": 2, "ml_residue_fermat": 1, "ml_cipher_lap_root": 3}` |
+| #18 | **21b** | 70 | 0.892 | 97.1% | 75.7% | **95.7%** | `+20.0%` | `37.9->29.9` | `74573 k/s` | Saved | UP! | `{"primorial_gcd": 36, "ml_bit_beam": 5, "ml_cipher_lap_root": 1, "budget_exhausted": 3, "ml_lehman_warp": 11, "ml_residue_fermat": 10, "ml_prime_pair_sieve": 4}` |
+| #17 | **20b** | 70 | 0.914 | 97.0% | 64.3% | **95.7%** | `+31.4%` | `51.7->22.9` | `86372 k/s` | Saved | UP! | `{"primorial_gcd": 30, "ml_lehman_warp": 11, "ml_bit_beam": 11, "ml_prime_pair_sieve": 11, "ml_cipher_lap_root": 2, "budget_exhausted": 3, "ml_residue_fermat": 2}` |
 | #16 | **20b** | 67 | 0.642 | 97.2% | 65.7% | **86.6%** | `+20.9%` | `54.6->36.7` | `48973 k/s` | Saved | - | `{"primorial_gcd": 25, "ml_lehman_warp": 10, "budget_exhausted": 9, "ml_residue_fermat": 6, "ml_cipher_lap_root": 2, "ml_prime_pair_sieve": 14, "ml_bit_beam": 1}` |
 | #15 | **19b** | 69 | 0.666 | 96.9% | 78.3% | **95.7%** | `+17.4%` | `37.2->24.0` | `66370 k/s` | Saved | UP! | `{"primorial_gcd": 34, "ml_residue_fermat": 8, "ml_prime_pair_sieve": 12, "ml_lehman_warp": 8, "ml_bit_beam": 2, "budget_exhausted": 3, "ml_cipher_lap_root": 2}` |
 | #14 | **18b** | 68 | 0.728 | 97.2% | 25.0% | **100.0%** | `+75.0%` | `102.9->19.4` | `73916 k/s` | Yes | UP! | `{"ml_prime_pair_sieve": 18, "ml_lehman_warp": 9, "ml_residue_fermat": 6, "primorial_gcd": 34, "ml_cipher_lap_root": 1}` |
