@@ -3,10 +3,12 @@ import difflib
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
 import numpy as np
+from sympy import isprime, jacobi_symbol
 
 from bit_codec import (
     encode_user_message,
@@ -15,7 +17,15 @@ from bit_codec import (
     sync_workflow_and_readme_capacity,
     try_decode_base42,
 )
-from db import get_conn, get_state, get_top_evolved_equations, init_db, update_state
+from db import (
+    _ensure_columns,
+    get_conn,
+    get_state,
+    get_top_evolved_equations,
+    init_db,
+    record_prime_elimination_batch,
+    update_state,
+)
 from equation_lab import (
     SealedChallengeVault,
     evaluate_blind_vault,
@@ -23,20 +33,95 @@ from equation_lab import (
     generate_bit_splits,
     generate_single_keypair_for_message,
     legal_prime_pairs_mod30,
+    load_strategy_functions,
     predict_hints_from_public_only,
     run_blind_subprocess,
     train_open_book_brain,
+    validate_code_safety,
 )
-from gemini_evolver import propose_upgrade
+from gemini_evolver import (
+    MAX_PROJECT_BUDGET_GBP,
+    MAX_RUN_BUDGET_GBP,
+    PRE_CALL_BUFFER_GBP,
+    estimate_cost_usd_gbp,
+    propose_upgrade,
+)
 
 SOLVER_PATH = Path("src/active_solver.py")
+STRATEGY_PATH = Path("src/ml_strategies.py")
 REPORT_PATH = Path("reports/CHAT_REPORT.md")
 FULL_HISTORY_PATH = Path("reports/FULL_HISTORY.md")
 PROBE_LIMIT = 128
 
 
+def _init_v4_extensions() -> None:
+    """Adds spend-tracking and thinking-level columns cleanly to existing SQLite tables."""
+    init_db()
+    with get_conn() as conn:
+        _ensure_columns(conn, "lab_state", {
+            "total_spend_usd": "REAL NOT NULL DEFAULT 0.0",
+            "total_spend_gbp": "REAL NOT NULL DEFAULT 0.0",
+        })
+        _ensure_columns(conn, "api_ledger", {
+            "thinking_level": "TEXT DEFAULT 'medium'",
+            "cost_usd": "REAL DEFAULT 0.0",
+            "cost_gbp": "REAL DEFAULT 0.0",
+        })
+
+
+def _backfill_historical_spend() -> None:
+    """Ensures prior api_ledger token counts are reflected in total_spend_usd / total_spend_gbp."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT call_id, model, input_tokens, thought_tokens, cached_tokens, output_tokens, total_tokens, cost_usd, cost_gbp FROM api_ledger"
+        ).fetchall()
+        for r in rows:
+            if float(r["cost_gbp"] or 0.0) <= 0.0 and int(r["total_tokens"] or 0) > 0:
+                u, g = estimate_cost_usd_gbp(
+                    int(r["input_tokens"] or 0),
+                    int(r["thought_tokens"] or 0),
+                    int(r["cached_tokens"] or 0),
+                    int(r["output_tokens"] or 0),
+                    int(r["total_tokens"] or 0),
+                    model=str(r["model"] or "gemini-4-hydrogen"),
+                )
+                conn.execute(
+                    "UPDATE api_ledger SET cost_usd = ?, cost_gbp = ? WHERE call_id = ?",
+                    (u, g, int(r["call_id"])),
+                )
+        sums = conn.execute(
+            "SELECT COALESCE(SUM(cost_usd),0.0) AS u_sum, COALESCE(SUM(cost_gbp),0.0) AS g_sum FROM api_ledger"
+        ).fetchone()
+    state = get_state()
+    if float(sums["g_sum"]) > float(state.get("total_spend_gbp", 0.0)):
+        update_state(total_spend_usd=round(float(sums["u_sum"]), 6), total_spend_gbp=round(float(sums["g_sum"]), 6))
+
+
+def _can_spend_gemini(run_spent_gbp: float) -> tuple[bool, str]:
+    state = get_state()
+    proj_spent_gbp = float(state.get("total_spend_gbp", 0.0))
+    proj_rem = MAX_PROJECT_BUDGET_GBP - PRE_CALL_BUFFER_GBP - proj_spent_gbp
+    run_rem = MAX_RUN_BUDGET_GBP - PRE_CALL_BUFFER_GBP - run_spent_gbp
+    if proj_rem <= 0.0:
+        return False, f"project £{MAX_PROJECT_BUDGET_GBP:.2f} cap reached (spent £{proj_spent_gbp:.3f})"
+    if run_rem <= 0.0:
+        return False, f"per-run £{MAX_RUN_BUDGET_GBP:.2f} cap reached (spent £{run_spent_gbp:.3f})"
+    return True, "OK"
+
+
+def _pick_thinking_level(bits: int) -> str:
+    """Auto-escalates from medium to high thinking if a bit level remains <90% after a medium call."""
+    with get_conn() as conn:
+        prior = conn.execute(
+            "SELECT thinking_level FROM api_ledger WHERE bits = ? ORDER BY call_id DESC LIMIT 1",
+            (bits,),
+        ).fetchone()
+    if prior and str(prior["thinking_level"]) == "medium":
+        return "high"
+    return "medium"
+
+
 def load_hard_replay_samples(bits: int, excluded_moduli: set[int], limit: int = 80) -> list[dict]:
-    """Cross-run AI memory: replays past failed keys at this bit stage into Open-Book training."""
     replayed = []
     with get_conn() as conn:
         rows = conn.execute(
@@ -75,18 +160,121 @@ def load_past_patterns(limit: int = 12) -> list[dict]:
     return [dict(r) for r in reversed(rows)]
 
 
-def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: str) -> None:
-    """Runs the user's custom workflow test in strict Public-Key-Only mode ($0 API credits)."""
+def _parse_public_key_pair(public_key_str: str, max_bits: int) -> tuple[int, int]:
+    """Parses 'e, n' (or 'e, n, c' if someone pastes a 3-tuple) and checks bit capacity."""
+    parts = [p.strip() for p in re.split(r"[,;\s]+", public_key_str.strip()) if p.strip()]
+    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
+        raise ValueError("Public key must be 'e, n' (two integers, e.g. '7, 77').")
+    e, n = int(parts[0]), int(parts[1])
+    if n.bit_length() > max_bits:
+        raise ValueError(f"Modulus n={n} is {n.bit_length()}-bit; current unlocked stage is {max_bits}-bit.")
+    if n < 15 or e < 3:
+        raise ValueError("Invalid public key: require n >= 15 and e >= 3.")
+    return e, n
+
+
+def _resolve_expected_m(expected_str: str, n: int, e: int, c: int) -> tuple[int, str, bool]:
+    """
+    Parses optional expected_answer (plain text/int OR prime factor p/q) and checks whether
+    it matches ciphertext c under (e, n). Returns (expected_m, label, matches_cipher).
+    """
+    cleaned = expected_str.strip()
+    # Check if user entered two factors like "7 * 11" or "7, 11"
+    fac_parts = [x.strip() for x in re.split(r"[*,;\s]+", cleaned) if x.strip()]
+    if len(fac_parts) == 2 and all(x.isdigit() for x in fac_parts):
+        p, q = int(fac_parts[0]), int(fac_parts[1])
+        if p * q == n and p > 1 and q > 1:
+            d = pow(e, -1, (p - 1) * (q - 1))
+            m_val = pow(c, d, n)
+            return m_val, f"factors:{p}*{q}", (pow(m_val, e, n) == c)
+
+    enc = encode_user_message(cleaned, max(6, n.bit_length()))
+    m_val = enc["m"]
+    ok = (m_val < n) and (pow(m_val, e, n) == c)
+    return m_val, f"{enc['mode']}:{enc['original']}", ok
+
+
+def _learn_from_verified_decrypt(e: int, n: int, c: int, known_m: int, label: str, bits: int) -> None:
+    """Records a verified user-supplied answer into permanent DB memory for £0.00."""
+    # Check if known_m shares a factor with n or derives factors via small search
+    found_p = None
+    g = math.gcd(known_m, n)
+    if 1 < g < n:
+        found_p = g
+    else:
+        lim = min(math.isqrt(n), 5000)
+        for cand in range(3, lim + 1, 2):
+            if n % cand == 0:
+                found_p = cand
+                break
+
+    if found_p is not None:
+        p = min(found_p, n // found_p)
+        q = max(found_p, n // found_p)
+        _, elim_pct = legal_prime_pairs_mod30(n, e)
+        c_jac = int(jacobi_symbol(c, n)) if (n & 1) == 1 else 0
+        record_prime_elimination_batch([{
+            "n_mod_30": n % 30,
+            "e_val": e,
+            "c_jacobi": c_jac,
+            "p_mod_30": p % 30,
+            "q_mod_30": q % 30,
+            "sample_n": n,
+            "sample_c": c,
+            "sample_p": p,
+            "sample_q": q,
+            "crossed_off_pct": elim_pct,
+            "last_bits": bits,
+        }])
+
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO hypothesis_ledger (bits, digits, source, title, formula_or_rule, practice_gain, test_gain, verified)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                bits, get_bit_capacity(bits)["approx_digits"], "user_taught",
+                f"Verified Decrypt Sample ({label})",
+                f"Learned from public ({e},{n},{c}) -> m={known_m}",
+                0.0, 0.0, 1,
+            ),
+        )
+
+
+def execute_decrypt_request(
+    bits: int,
+    public_key_input: str,
+    message_input: str,
+    expected_answer_input: str = "",
+) -> None:
+    """
+    Handles `decrypt` mode for £0.00 API cost:
+      - If public_key (`e, n`) + ciphertext `c` are given, blind-cracks `c` using only public data.
+      - If only `message` (plain text/number) is given without public_key, generates a fresh B-bit keypair
+        and blind-cracks it through the Sealed Blind Vault.
+      - If `expected_answer` is provided, verifies it and permanently records it in DB memory.
+    """
     cap = get_bit_capacity(bits)
+    pub_raw = public_key_input.strip()
+    msg_raw = message_input.strip()
+    exp_raw = expected_answer_input.strip()
+
     try:
-        print(f"[USER DECRYPT] Preparing {bits}-bit AI blind brain...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit AI blind brain (£0.00 API)...", flush=True)
         train_records, _, _ = generate_bit_splits(bits=bits, target_unique_n=240, seed=777)
-        models = train_open_book_brain(bits, train_records)
+        models = train_open_book_brain(bits, train_records, record_db=True)
         solver_code = SOLVER_PATH.read_text()
 
-        if user_public_bundle.strip():
-            parsed = parse_public_bundle(user_public_bundle, bits)
-            pub_challenge = [{"id": 0, "e": parsed["e"], "n": parsed["n"], "c": parsed["c"]}]
+        if pub_raw and msg_raw:
+            e, n = _parse_public_key_pair(pub_raw, bits)
+            if not msg_raw.isdigit():
+                raise ValueError("When providing public_key 'e, n', `message` must be ciphertext integer `c`.")
+            c = int(msg_raw)
+            if c <= 1 or c >= n:
+                raise ValueError(f"Ciphertext c={c} must satisfy 1 < c < n ({n}).")
+
+            pub_challenge = [{"id": 0, "e": e, "n": n, "c": c}]
             hints, _ = predict_hints_from_public_only(models, pub_challenge)
             sub = run_blind_subprocess(solver_code, pub_challenge, hints, probe_limit=PROBE_LIMIT)
             out = (
@@ -96,14 +284,26 @@ def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: s
             )
 
             m_rec, d_rec = out["m"], out["d"]
-            pub_verified = 1 if (m_rec is not None and pow(m_rec, parsed["e"], parsed["n"]) == parsed["c"]) else 0
-            decoded = try_decode_base42(m_rec) if pub_verified and m_rec else None
-            h = hints[0]
-            hint_str = (
-                f"elim={h['crossed_off_pct']:.1f}%, beam_p={h['p_beam_candidates'][:3]}, "
-                f"mod30={h['ranked_p_mod30'][:4]}"
-            )
+            cipher_ok = (m_rec is not None) and (pow(m_rec, e, n) == c)
+            decoded = try_decode_base42(m_rec) if cipher_ok and m_rec else None
 
+            verified_flag = 1 if cipher_ok else 0
+            note = "External (pow(m,e,n)==c)"
+            if exp_raw:
+                exp_m, exp_label, exp_cipher_ok = _resolve_expected_m(exp_raw, n, e, c)
+                if not exp_cipher_ok:
+                    note = f"Expected '{exp_label}' mismatch with c"
+                    verified_flag = 0
+                elif m_rec == exp_m:
+                    _learn_from_verified_decrypt(e, n, c, exp_m, exp_label, bits)
+                    note = f"Matched '{exp_label}' + Learned!"
+                    verified_flag = 1
+                else:
+                    note = f"Expected m={exp_m} vs got {m_rec}"
+                    verified_flag = 0
+
+            h = hints[0]
+            hint_str = f"elim={h['crossed_off_pct']:.1f}%, beam_p={h['p_beam_candidates'][:3]}"
             with get_conn() as conn:
                 conn.execute(
                     """
@@ -113,16 +313,16 @@ def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: s
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        "EXTERNAL_PUBLIC_ONLY", bits, cap["approx_digits"],
-                        f"Public bundle ({parsed['n_bits']}-bit): ({parsed['e']}, {parsed['n']}, {parsed['c']})",
-                        parsed["e"], parsed["n"], parsed["c"], hint_str, out["tag"], out["probes"],
-                        m_rec, decoded, d_rec, "NONE (External Key)", None, None, pub_verified,
+                        "DECRYPT_PUBLIC_KEY", bits, cap["approx_digits"],
+                        f"key=({e},{n}), c={c}" + (f", exp='{exp_raw}'" if exp_raw else ""),
+                        e, n, c, hint_str, out["tag"], out["probes"],
+                        m_rec, decoded, d_rec, note, None, None, verified_flag,
                     ),
                 )
-            print(f"[USER DECRYPT] External crack -> m={m_rec} ('{decoded}'), verified={pub_verified}", flush=True)
+            print(f"[DECRYPT] Result -> m={m_rec} ('{decoded}'), verified={verified_flag} ({note})", flush=True)
 
-        elif user_message.strip():
-            enc = encode_user_message(user_message, bits)
+        elif msg_raw and not pub_raw:
+            enc = encode_user_message(msg_raw, bits)
             full_key = generate_single_keypair_for_message(bits=bits, m_val=enc["m"])
             vault = SealedChallengeVault([full_key])
             hints, _ = predict_hints_from_public_only(models, vault.public_challenges)
@@ -131,6 +331,17 @@ def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: s
                 raise RuntimeError(f"Solver blocked: {res.get('error', 'No trace')}")
             tr = res["audit_traces"][0]
             decoded = try_decode_base42(tr["recovered_m"]) if tr["recovered_m"] else None
+            verified_flag = tr["verified_match"]
+            vault_note = f"Seal {tr['vault_hash'][:8]} -> d={tr['unsealed_d']}, m={tr['unsealed_m']}"
+
+            if exp_raw:
+                exp_m, exp_label, _ = _resolve_expected_m(exp_raw, tr["n"], tr["e"], tr["c"])
+                if tr["recovered_m"] == exp_m and verified_flag:
+                    _learn_from_verified_decrypt(tr["e"], tr["n"], tr["c"], exp_m, exp_label, bits)
+                    vault_note = f"Verified '{exp_label}' + Learned!"
+                else:
+                    verified_flag = 0
+                    vault_note = f"Expected '{exp_label}' mismatch"
 
             with get_conn() as conn:
                 conn.execute(
@@ -141,16 +352,18 @@ def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: s
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        "USER_MESSAGE_VAULT", bits, cap["approx_digits"],
+                        "DECRYPT_BLIND_VAULT", bits, cap["approx_digits"],
                         f"{enc['mode']}: '{enc['original']}'",
                         tr["e"], tr["n"], tr["c"], tr["ml_hint_summary"], tr["method_used"], tr["probes_used"],
-                        tr["recovered_m"], decoded, tr["recovered_d"], tr["vault_hash"],
-                        tr["unsealed_d"], tr["unsealed_m"], tr["verified_match"],
+                        tr["recovered_m"], decoded, tr["recovered_d"], vault_note,
+                        tr["unsealed_d"], tr["unsealed_m"], verified_flag,
                     ),
                 )
-            print(f"[USER DECRYPT] Sealed message '{enc['original']}' -> recovered='{decoded}', verified={tr['verified_match']}", flush=True)
+            print(f"[DECRYPT] Vault crack -> recovered='{decoded}', verified={verified_flag}", flush=True)
+        else:
+            raise ValueError("Provide `message` (or both `public_key` 'e, n' and ciphertext `message` 'c').")
     except Exception as exc:
-        print(f"[USER DECRYPT GUARD] {exc}", flush=True)
+        print(f"[DECRYPT GUARD] {exc}", flush=True)
         with get_conn() as conn:
             conn.execute(
                 """
@@ -161,34 +374,47 @@ def execute_user_decrypt_box(bits: int, user_message: str, user_public_bundle: s
                 """,
                 (
                     "INPUT_GUARD", bits, cap["approx_digits"],
-                    user_public_bundle.strip() or user_message.strip(),
-                    0, 0, 0, str(exc)[:180], "capacity_or_input_guard", 0,
+                    f"pub='{pub_raw}' msg='{msg_raw}'",
+                    0, 0, 0, str(exc)[:180], "input_guard", 0,
                     None, None, None, "SKIPPED", None, None, 0,
                 ),
             )
 
 
-def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[int, bool]:
+def _record_optional_learn_seed(public_key_input: str, message_input: str, expected_answer_input: str, bits: int) -> None:
+    """If user fills inputs while running `learn_and_evolve`, records verified examples cleanly."""
+    if not expected_answer_input.strip():
+        return
+    try:
+        if public_key_input.strip() and message_input.strip().isdigit():
+            e, n = _parse_public_key_pair(public_key_input, max(bits, 32))
+            c = int(message_input.strip())
+            exp_m, exp_label, ok = _resolve_expected_m(expected_answer_input, n, e, c)
+            if ok:
+                _learn_from_verified_decrypt(e, n, c, exp_m, exp_label, bits)
+                print(f"[LEARN SEED] Added verified sample '{exp_label}' into DB.", flush=True)
+    except Exception as exc:
+        print(f"[LEARN SEED SKIP] {exc}", flush=True)
+
+
+def run_single_cycle(bits: int, cycle_seed: int, run_spent_gbp: float) -> tuple[int, bool, float]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === Starting {bits}-bit (~{approx_digits}d) cycle (seed={cycle_seed}) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) cycle (seed={cycle_seed}) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
     replay_rows = load_hard_replay_samples(bits, held_out_n)
     if replay_rows:
         train_records = train_records + replay_rows
-        print(f"[CYCLE] Replayed {len(replay_rows)} hard keys from SQLite into Open-Book training.", flush=True)
+        print(f"[CYCLE] Replayed {len(replay_rows)} hard keys into Open-Book training.", flush=True)
 
-    # Out-of-the-box Genetic Equation Discovery ($0 API)
     evolved_eqs = evolve_public_equations(bits, train_records, prac_records, seed=cycle_seed)
     print(f"[GENETIC] Best equation: {evolved_eqs[0]['expression']} (val_corr={evolved_eqs[0]['test_score']})", flush=True)
 
-    # ROOM 1 (Open Book): Learn bit-by-bit patterns + update Prime-Pair Elimination DB
-    models = train_open_book_brain(bits, train_records)
+    models = train_open_book_brain(bits, train_records, record_db=True)
     top_feats = models["top_features"]
 
-    # ROOM 2 (Sealed Blind Vault): Strip private keys BEFORE prediction & solving
     prac_vault = SealedChallengeVault(prac_records)
     test_vault = SealedChallengeVault(test_records)
     prac_hints, _ = predict_hints_from_public_only(models, prac_vault.public_challenges)
@@ -199,16 +425,17 @@ def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[in
     ss_tot = float(np.sum((y_true_r - np.mean(y_true_r)) ** 2)) or 1.0
     ml_r2 = 1.0 - (ss_res / ss_tot)
 
-    current_code = SOLVER_PATH.read_text()
-    prac_blind = evaluate_blind_vault(current_code, prac_vault, None, PROBE_LIMIT)
-    prac_ml = evaluate_blind_vault(current_code, prac_vault, prac_hints, PROBE_LIMIT)
-    test_blind = evaluate_blind_vault(current_code, test_vault, None, PROBE_LIMIT)
-    test_ml = evaluate_blind_vault(current_code, test_vault, test_hints, PROBE_LIMIT)
+    current_solver = SOLVER_PATH.read_text()
+    current_strategy = STRATEGY_PATH.read_text()
+
+    prac_blind = evaluate_blind_vault(current_solver, prac_vault, None, PROBE_LIMIT)
+    prac_ml = evaluate_blind_vault(current_solver, prac_vault, prac_hints, PROBE_LIMIT)
+    test_blind = evaluate_blind_vault(current_solver, test_vault, None, PROBE_LIMIT)
+    test_ml = evaluate_blind_vault(current_solver, test_vault, test_hints, PROBE_LIMIT)
 
     print(
-        f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Elim={test_ml['avg_eliminated_pct']:.1f}% | "
-        f"Blind={test_blind['accuracy']*100:.1f}% ({test_blind['avg_probes']:.1f}p) -> "
-        f"AI={test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p, {test_ml['keys_per_sec']} keys/s)",
+        f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Blind={test_blind['accuracy']*100:.1f}% "
+        f"-> AI={test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p, {test_ml['keys_per_sec']} k/s)",
         flush=True,
     )
 
@@ -227,7 +454,7 @@ def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[in
             (
                 bits, approx_digits, "python_ml",
                 f"Bit-Beam + Prime Elimination (`{top_f['name']}`)",
-                f"Eliminated {test_ml['avg_eliminated_pct']:.1f}% prime pairs; trained {len(train_records)} keys ({len(replay_rows)} replayed); saved {probe_saving:.1f} probes",
+                f"Eliminated {test_ml['avg_eliminated_pct']:.1f}% prime pairs; trained {len(train_records)} keys; saved {probe_saving:.1f} probes",
                 prac_lift, test_lift, ml_verified,
             ),
         )
@@ -236,98 +463,150 @@ def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[in
     state = get_state()
     summary = f"AI blind test {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p, {test_ml['keys_per_sec']} k/s)"
 
-    # Cost Guard: NEVER call Gemini if baseline failed AST validation
     if not prac_ml["ok"]:
-        summary = f"Baseline AST/Sandbox error (API skipped): {prac_ml.get('error', '')[:90]}"
+        summary = f"Baseline error (API skipped): {prac_ml.get('error', '')[:80]}"
         print(f"[COST GUARD] {summary}", flush=True)
         update_state(api_calls_saved=int(state["api_calls_saved"]) + 1)
-    elif test_ml["accuracy"] < 0.90 and allow_gemini:
-        used_gemini = 1
-        print(f"[GEMINI] Calling gemini-4-hydrogen (medium thinking) for {bits}-bit breakthrough...", flush=True)
-        try:
-            past_pats = load_past_patterns()
-            proposal, tok = propose_upgrade(
-                bits, current_code, prac_ml, top_feats, prac_ml["failures"], evolved_eqs, past_pats
-            )
-            cand_code = proposal["candidate_code"]
-
-            cand_prac = evaluate_blind_vault(cand_code, prac_vault, prac_hints, PROBE_LIMIT)
-            cand_test = evaluate_blind_vault(cand_code, test_vault, test_hints, PROBE_LIMIT)
-
-            improves_prac = cand_prac["ok"] and (
-                cand_prac["accuracy"] > prac_ml["accuracy"] + 0.01
-                or (cand_prac["accuracy"] >= prac_ml["accuracy"] and cand_prac["avg_probes"] < prac_ml["avg_probes"] * 0.90)
-            )
-            improves_test = cand_test["ok"] and (
-                cand_test["accuracy"] > test_ml["accuracy"]
-                or (cand_test["accuracy"] >= test_ml["accuracy"] and cand_test["avg_probes"] < test_ml["avg_probes"] * 0.92)
-            )
-
-            diff_text = "".join(
-                difflib.unified_diff(
-                    current_code.splitlines(keepends=True),
-                    cand_code.splitlines(keepends=True),
-                    fromfile="a/src/active_solver.py",
-                    tofile="b/src/active_solver.py",
+    elif test_ml["accuracy"] < 0.90:
+        allowed, guard_reason = _can_spend_gemini(run_spent_gbp)
+        if not allowed:
+            summary = f"Local Python only (budget guard: {guard_reason})"
+            print(f"[BUDGET GUARD] {summary}", flush=True)
+            update_state(api_calls_saved=int(state["api_calls_saved"]) + 1)
+        else:
+            used_gemini = 1
+            level = _pick_thinking_level(bits)
+            print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking) for {bits}-bit...", flush=True)
+            try:
+                past_pats = load_past_patterns()
+                proposal, tok = propose_upgrade(
+                    bits, current_solver, current_strategy, prac_ml, top_feats,
+                    prac_ml["failures"], evolved_eqs, past_pats, thinking_level=level,
                 )
-            )
-            prac_gain = cand_prac["accuracy"] - prac_ml["accuracy"]
-            test_gain = cand_test["accuracy"] - test_ml["accuracy"]
+                run_spent_gbp += float(tok["cost_gbp"])
 
-            if improves_prac and improves_test:
-                SOLVER_PATH.write_text(cand_code)
-                promoted = 1
-                prac_ml, test_ml = cand_prac, cand_test
-                summary = f"Promoted Hydrogen edit: {proposal['rationale'][:65]}"
-            else:
-                err = cand_prac.get("error") or f"prac={cand_prac['accuracy']*100:.1f}%, test={cand_test['accuracy']*100:.1f}%"
-                summary = f"Rejected unverified edit ({err})"
+                cand_strategy = proposal.get("candidate_strategy_code")
+                cand_solver = proposal.get("candidate_solver_code")
 
-            print(f"[GEMINI] Finished -> promoted={promoted}, tokens={tok['total_tokens']} ({tok['thought_tokens']} thought)", flush=True)
+                eff_strategy = current_strategy
+                strategy_ok = True
+                if cand_strategy:
+                    try:
+                        load_strategy_functions(cand_strategy)
+                        eff_strategy = cand_strategy
+                    except Exception as s_exc:
+                        strategy_ok = False
+                        print(f"[GEMINI STRATEGY REJECTED] {s_exc}", flush=True)
 
-            with get_conn() as conn:
-                conn.execute(
-                    """
-                    INSERT INTO api_ledger
-                        (bits, digits, model, input_tokens, thought_tokens, cached_tokens, output_tokens, total_tokens, promoted, rationale, diff_text)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        bits, approx_digits, tok["model"], tok["input_tokens"], tok["thought_tokens"],
-                        tok["cached_tokens"], tok["output_tokens"], tok["total_tokens"],
-                        promoted, proposal["rationale"], diff_text[:4000],
-                    ),
-                )
-                for pat in proposal.get("discovered_patterns", []):
+                eff_solver = cand_solver if cand_solver else current_solver
+                solver_safe, solver_reason = validate_code_safety(eff_solver)
+
+                if solver_safe and strategy_ok:
+                    if cand_strategy and cand_strategy != current_strategy:
+                        cand_models = train_open_book_brain(bits, train_records, strategy_code=eff_strategy, record_db=False)
+                        cand_prac_hints, _ = predict_hints_from_public_only(cand_models, prac_vault.public_challenges)
+                        cand_test_hints, _ = predict_hints_from_public_only(cand_models, test_vault.public_challenges)
+                    else:
+                        cand_prac_hints, cand_test_hints = prac_hints, test_hints
+
+                    cand_prac = evaluate_blind_vault(eff_solver, prac_vault, cand_prac_hints, PROBE_LIMIT)
+                    cand_test = evaluate_blind_vault(eff_solver, test_vault, cand_test_hints, PROBE_LIMIT)
+
+                    improves_prac = cand_prac["ok"] and (
+                        cand_prac["accuracy"] > prac_ml["accuracy"] + 0.01
+                        or (cand_prac["accuracy"] >= prac_ml["accuracy"] and cand_prac["avg_probes"] < prac_ml["avg_probes"] * 0.90)
+                    )
+                    improves_test = cand_test["ok"] and (
+                        cand_test["accuracy"] > test_ml["accuracy"]
+                        or (cand_test["accuracy"] >= test_ml["accuracy"] and cand_test["avg_probes"] < test_ml["avg_probes"] * 0.92)
+                    )
+
+                    diff_chunks = []
+                    if cand_strategy and cand_strategy != current_strategy and improves_prac and improves_test:
+                        diff_chunks.append("".join(difflib.unified_diff(
+                            current_strategy.splitlines(keepends=True), eff_strategy.splitlines(keepends=True),
+                            fromfile="a/src/ml_strategies.py", tofile="b/src/ml_strategies.py",
+                        )))
+                    if cand_solver and cand_solver != current_solver and improves_prac and improves_test:
+                        diff_chunks.append("".join(difflib.unified_diff(
+                            current_solver.splitlines(keepends=True), eff_solver.splitlines(keepends=True),
+                            fromfile="a/src/active_solver.py", tofile="b/src/active_solver.py",
+                        )))
+                    diff_text = "".join(diff_chunks)
+                    prac_gain = cand_prac["accuracy"] - prac_ml["accuracy"]
+                    test_gain = cand_test["accuracy"] - test_ml["accuracy"]
+
+                    if improves_prac and improves_test:
+                        if cand_strategy and cand_strategy != current_strategy:
+                            STRATEGY_PATH.write_text(eff_strategy)
+                        if cand_solver and cand_solver != current_solver:
+                            SOLVER_PATH.write_text(eff_solver)
+                        promoted = 1
+                        prac_ml, test_ml = cand_prac, cand_test
+                        summary = f"Promoted ({level}): {proposal['rationale'][:60]}"
+                    else:
+                        err = cand_prac.get("error") or f"prac={cand_prac['accuracy']*100:.1f}%, test={cand_test['accuracy']*100:.1f}%"
+                        summary = f"Kept current ({level} unverified: {err[:55]})"
+                else:
+                    diff_text, prac_gain, test_gain = "", 0.0, 0.0
+                    summary = f"Rejected unsafe proposal ({solver_reason})"
+
+                print(f"[GEMINI] Done ({level}) -> promoted={promoted}, cost=£{tok['cost_gbp']:.4f} (${tok['cost_usd']:.4f})", flush=True)
+
+                with get_conn() as conn:
                     conn.execute(
                         """
-                        INSERT INTO hypothesis_ledger (bits, digits, source, title, formula_or_rule, practice_gain, test_gain, verified)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO api_ledger
+                            (bits, digits, model, thinking_level, input_tokens, thought_tokens, cached_tokens,
+                             output_tokens, total_tokens, cost_usd, cost_gbp, promoted, rationale, diff_text)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
-                        (bits, approx_digits, "gemini_hydrogen", pat["title"], pat["formula_or_rule"], prac_gain, test_gain, promoted),
+                        (
+                            bits, approx_digits, tok["model"], level, tok["input_tokens"], tok["thought_tokens"],
+                            tok["cached_tokens"], tok["output_tokens"], tok["total_tokens"],
+                            tok["cost_usd"], tok["cost_gbp"], promoted, proposal["rationale"], diff_text[:4000],
+                        ),
                     )
-        except Exception as exc:
-            tok = getattr(exc, "token_stats", None) or {
-                "model": "gemini-4-hydrogen", "input_tokens": 0, "thought_tokens": 0,
-                "cached_tokens": 0, "output_tokens": 0, "total_tokens": 0,
-            }
-            err_msg = str(exc)[:220]
-            summary = f"Kept Python solver (Gemini guard: {err_msg[:65]})"
-            print(f"[GEMINI GUARD] {err_msg}", flush=True)
-            with get_conn() as conn:
-                conn.execute(
-                    """
-                    INSERT INTO api_ledger
-                        (bits, digits, model, input_tokens, thought_tokens, cached_tokens, output_tokens, total_tokens, promoted, rationale, diff_text)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        bits, approx_digits, tok["model"], tok["input_tokens"], tok["thought_tokens"],
-                        tok["cached_tokens"], tok["output_tokens"], tok["total_tokens"],
-                        0, f"API/Parse Guard caught error: {err_msg}", "",
-                    ),
-                )
-        update_state(api_calls_made=int(state["api_calls_made"]) + 1)
+                    for pat in proposal.get("discovered_patterns", []):
+                        conn.execute(
+                            """
+                            INSERT INTO hypothesis_ledger (bits, digits, source, title, formula_or_rule, practice_gain, test_gain, verified)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (bits, approx_digits, "gemini_hydrogen", pat["title"], pat["formula_or_rule"], prac_gain, test_gain, promoted),
+                        )
+            except Exception as exc:
+                tok = getattr(exc, "token_stats", None) or {
+                    "model": "gemini-4-hydrogen", "thinking_level": level, "input_tokens": 0,
+                    "thought_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "total_tokens": 0,
+                    "cost_usd": 0.0, "cost_gbp": 0.0,
+                }
+                run_spent_gbp += float(tok.get("cost_gbp", 0.0))
+                err_msg = str(exc)[:220]
+                summary = f"Kept Python ({level} guard: {err_msg[:55]})"
+                print(f"[GEMINI GUARD] {err_msg}", flush=True)
+                with get_conn() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO api_ledger
+                            (bits, digits, model, thinking_level, input_tokens, thought_tokens, cached_tokens,
+                             output_tokens, total_tokens, cost_usd, cost_gbp, promoted, rationale, diff_text)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            bits, approx_digits, tok["model"], tok.get("thinking_level", level),
+                            tok["input_tokens"], tok["thought_tokens"], tok["cached_tokens"],
+                            tok["output_tokens"], tok["total_tokens"], tok.get("cost_usd", 0.0),
+                            tok.get("cost_gbp", 0.0), 0, f"Guard caught: {err_msg}", "",
+                        ),
+                    )
+
+            cur_st = get_state()
+            update_state(
+                api_calls_made=int(cur_st["api_calls_made"]) + 1,
+                total_spend_usd=round(float(cur_st.get("total_spend_usd", 0.0)) + float(tok.get("cost_usd", 0.0)), 6),
+                total_spend_gbp=round(float(cur_st.get("total_spend_gbp", 0.0)) + float(tok.get("cost_gbp", 0.0)), 6),
+            )
     else:
         update_state(api_calls_saved=int(state["api_calls_saved"]) + 1)
 
@@ -335,7 +614,7 @@ def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[in
     next_bits = bits + 1 if escalated else bits
     next_digits = get_bit_capacity(next_bits)["approx_digits"]
     if escalated:
-        print(f"[LEVEL UP] {bits}-bit cleared >= 90%! Unlocking {next_bits}-bit RSA!", flush=True)
+        print(f"[LEVEL UP] {bits}-bit cleared >= 90%! Advancing to {next_bits}-bit RSA!", flush=True)
 
     with get_conn() as conn:
         cur = conn.execute(
@@ -413,14 +692,19 @@ def run_single_cycle(bits: int, cycle_seed: int, allow_gemini: bool) -> tuple[in
         best_keys_per_sec=test_ml["keys_per_sec"],
         total_cycles=int(latest_state["total_cycles"]) + 1,
     )
-    return next_bits, bool(used_gemini)
+    return next_bits, bool(used_gemini), run_spent_gbp
 
 
-def build_reports() -> str:
+def build_reports(run_spent_gbp: float = 0.0) -> str:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     state = get_state()
     cur_bits = int(state["current_bits"])
     cap = get_bit_capacity(cur_bits)
+
+    proj_gbp = float(state.get("total_spend_gbp", 0.0))
+    proj_usd = float(state.get("total_spend_usd", 0.0))
+    proj_rem = max(0.0, MAX_PROJECT_BUDGET_GBP - proj_gbp)
+    run_rem = max(0.0, MAX_RUN_BUDGET_GBP - run_spent_gbp)
 
     with get_conn() as conn:
         all_user_runs = conn.execute("SELECT * FROM user_decrypt_runs ORDER BY test_id DESC").fetchall()
@@ -433,7 +717,7 @@ def build_reports() -> str:
         audits = conn.execute("SELECT * FROM blind_audit_logs ORDER BY audit_id DESC LIMIT 10").fetchall()
         hyps = conn.execute("SELECT * FROM hypothesis_ledger ORDER BY hyp_id DESC LIMIT 12").fetchall()
         fails = conn.execute("SELECT * FROM failure_forensics ORDER BY fail_id DESC LIMIT 6").fetchall()
-        apis = conn.execute("SELECT * FROM api_ledger ORDER BY call_id DESC LIMIT 3").fetchall()
+        apis = conn.execute("SELECT * FROM api_ledger ORDER BY call_id DESC LIMIT 5").fetchall()
         tok_sum = conn.execute(
             "SELECT COALESCE(SUM(input_tokens),0) AS inp, COALESCE(SUM(thought_tokens),0) AS th, "
             "COALESCE(SUM(output_tokens),0) AS outp, COALESCE(SUM(total_tokens),0) AS tot FROM api_ledger"
@@ -441,7 +725,7 @@ def build_reports() -> str:
 
     def render_user_table(rows):
         out = [
-            "| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault Unsealed After | Verified |",
+            "| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |",
             "|---:|---|---|---|---|---|---|---|---|",
         ]
         for u in rows:
@@ -450,9 +734,9 @@ def build_reports() -> str:
             if u["mode"] == "INPUT_GUARD":
                 vault_after = u["ml_hint_summary"]
             elif u["unsealed_m"] is not None:
-                vault_after = f"Seal `{u['vault_hash'][:8]}` -> `d={u['unsealed_d']}, m={u['unsealed_m']}`"
+                vault_after = u["vault_hash"] or f"Seal `{u['vault_hash'][:8]}` -> `d={u['unsealed_d']}, m={u['unsealed_m']}`"
             else:
-                vault_after = "External (`pow(m,e,n)==c`)"
+                vault_after = u["vault_hash"] or "External (`pow(m,e,n)==c`)"
             out.append(
                 f"| #{u['test_id']} | `{u['mode']}` | {u['input_desc']} | `({u['e']}, {u['n']}, {u['c']})` | "
                 f"`{u['method_used']}` ({u['probes_used']}p) | {dec} | {d_der} | {vault_after} | **{'PASS' if u['verified'] else 'GUARD/FAIL'}** |"
@@ -477,17 +761,17 @@ def build_reports() -> str:
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v3 — Bit-by-Bit AI & Equation Discovery Report",
+        "# Prime Ladder v4 — Autonomous Bit-by-Bit AI & Equation Report",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
         f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg probes (Cap: `{PROBE_LIMIT}`) | `{state['best_keys_per_sec']:.0f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
-        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{elim_total['cnt']}` unique remainder->prime rules (`{elim_total['tot']}` observations) | Full archive: `reports/FULL_HISTORY.md`",
-        f"- **Cost Optimization Ledger:** `{int(state['api_calls_made'])}` Gemini calls vs. `{int(state['api_calls_saved'])}` local **$0.00** cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
+        f"- **Open Cost & Budget Ledger:** This run: **`£{run_spent_gbp:.4f}`** (cap `£{MAX_RUN_BUDGET_GBP:.2f}`, rem `£{run_rem:.2f}`) | Lifetime: **`£{proj_gbp:.4f}` / `${proj_usd:.4f}`** (cap `£{MAX_PROJECT_BUDGET_GBP:.2f}`, rem `£{proj_rem:.2f}`) | `{int(state['api_calls_made'])}` API calls vs `{int(state['api_calls_saved'])}` £0.00 local cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
+        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{elim_total['cnt']}` remainder->prime rules (`{elim_total['tot']}` hits) | Full archive: `reports/FULL_HISTORY.md`",
         "",
     ]
 
     if all_user_runs:
-        lines += ["## 0. Interactive User Decrypt Box Results (Latest 15)"] + render_user_table(all_user_runs[:15]) + [""]
+        lines += ["## 0. Interactive Decrypt Box Results (Latest 15)"] + render_user_table(all_user_runs[:15]) + [""]
 
     lines += ["## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)"] + render_cycle_table(all_cycles[:20])
 
@@ -507,7 +791,7 @@ def build_reports() -> str:
     if eq_rows:
         lines += [
             "",
-            "## 3. Out-of-the-Box Evolved Equations (Genetic Discovery — $0 API)",
+            "## 3. Out-of-the-Box Evolved Equations (Genetic Discovery — £0.00 API)",
             "| Bits | Source | Target | Discovered Public-Only Equation | Train Corr | Unseen Val Corr | Status |",
             "|---:|---|---|---|---:|---:|:---:|",
         ]
@@ -558,10 +842,12 @@ def build_reports() -> str:
 
     if apis:
         ap = apis[0]
+        lvl = ap["thinking_level"] if "thinking_level" in ap.keys() else "medium"
+        c_gbp = float(ap["cost_gbp"] or 0.0) if "cost_gbp" in ap.keys() else 0.0
         lines += [
             "",
-            f"## 7. Latest Gemini Code Audit (Call #{ap['call_id']} — {'PROMOTED' if ap['promoted'] else 'REJECTED/SKIPPED'})",
-            f"- **Rationale:** {ap['rationale']} (`{ap['total_tokens']}` tokens, `{ap['thought_tokens']}` thinking)",
+            f"## 7. Latest Gemini Self-Edit Audit (Call #{ap['call_id']} [{lvl}] — {'PROMOTED' if ap['promoted'] else 'KEPT CURRENT'})",
+            f"- **Rationale & Cost:** {ap['rationale']} (`{ap['total_tokens']}` tokens, `{ap['thought_tokens']}` thinking, **`£{c_gbp:.4f}`**)",
         ]
         if ap["diff_text"]:
             lines += ["```diff", ap["diff_text"].strip(), "```"]
@@ -571,10 +857,10 @@ def build_reports() -> str:
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v3 — Complete Permanent History (Never Truncated)",
-        f"- Total Cycles: `{len(all_cycles)}` | Total User Decrypt Runs: `{len(all_user_runs)}` | Prime Elimination Rules: `{elim_total['cnt']}`",
+        "# Prime Ladder v4 — Complete Permanent History (Never Truncated)",
+        f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
-        "## All Interactive User Decrypt Runs",
+        "## All Interactive Decrypt Runs",
     ] + render_user_table(all_user_runs) + ["", "## All Learning Cycles"] + render_cycle_table(all_cycles)
     FULL_HISTORY_PATH.write_text("\n".join(full_lines) + "\n")
 
@@ -586,39 +872,39 @@ def build_reports() -> str:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt_only", "learn_plus_decrypt"], default="learn_and_evolve")
-    parser.add_argument("--use-gemini", action="store_true")
+    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt"], default="learn_and_evolve")
     parser.add_argument("--max-cycles", type=int, default=6)
     parser.add_argument("--time-budget-sec", type=int, default=180)
-    parser.add_argument("--force-bits", type=int, default=0)
-    parser.add_argument("--user-message", type=str, default="")
-    parser.add_argument("--user-public-bundle", type=str, default="")
+    parser.add_argument("--public-key", type=str, default="")
+    parser.add_argument("--message", type=str, default="")
+    parser.add_argument("--expected-answer", type=str, default="")
     args = parser.parse_args()
 
-    init_db()
+    _init_v4_extensions()
+    _backfill_historical_spend()
+
     state = get_state()
-    bits = args.force_bits if args.force_bits >= 6 else max(6, int(state["current_bits"]))
+    bits = max(6, int(state["current_bits"]))
+    run_spent_gbp = 0.0
 
-    if args.mode in ("learn_and_evolve", "learn_plus_decrypt"):
-        gemini_left = 1 if args.use_gemini else 0
-        start_bits = bits
+    if args.mode == "learn_and_evolve":
+        _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
         t_start = time.monotonic()
-
         for step in range(args.max_cycles):
             if step > 0 and (time.monotonic() - t_start) > args.time_budget_sec:
                 print(f"[LOOP] Reached {args.time_budget_sec}s time budget after {step} cycles.", flush=True)
                 break
             prev = bits
-            bits, used_api = run_single_cycle(bits, 5000 + int(state["total_cycles"]) + step, gemini_left > 0)
-            if used_api:
-                gemini_left -= 1
-            if bits == prev and gemini_left == 0:
+            bits, used_api, run_spent_gbp = run_single_cycle(
+                bits, 5000 + int(get_state()["total_cycles"]) + step, run_spent_gbp
+            )
+            if bits == prev and not used_api:
                 break
 
         final_bits = int(get_state()["current_bits"])
-        if final_bits != start_bits:
+        if final_bits > max(6, int(state["current_bits"])):
             tr, _, te = generate_bit_splits(bits=final_bits, target_unique_n=160, seed=88888)
-            mods = train_open_book_brain(final_bits, tr)
+            mods = train_open_book_brain(final_bits, tr, record_db=False)
             tv = SealedChallengeVault(te)
             th, _ = predict_hints_from_public_only(mods, tv.public_challenges)
             snap = evaluate_blind_vault(SOLVER_PATH.read_text(), tv, th, PROBE_LIMIT)
@@ -629,12 +915,12 @@ def main():
             )
 
     active_bits = int(get_state()["current_bits"])
-    if args.mode in ("decrypt_only", "learn_plus_decrypt") and (args.user_message.strip() or args.user_public_bundle.strip()):
-        execute_user_decrypt_box(active_bits, args.user_message, args.user_public_bundle)
+    if args.mode == "decrypt":
+        execute_decrypt_request(active_bits, args.public_key, args.message, args.expected_answer)
 
     sync_workflow_and_readme_capacity(active_bits)
-    build_reports()
-    print(f"[DONE] Unlocked AI stage: {active_bits}-bit RSA.", flush=True)
+    build_reports(run_spent_gbp=run_spent_gbp)
+    print(f"[DONE] Unlocked AI stage: {active_bits}-bit RSA | Run spend: £{run_spent_gbp:.4f}", flush=True)
 
 
 if __name__ == "__main__":
