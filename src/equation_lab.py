@@ -6,17 +6,31 @@ import random
 import subprocess
 import sys
 import tempfile
-import time
 from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingClassifier
-from sympy import isprime, jacobi_symbol
+from sympy import isprime, jacobi_symbol, nextprime, prevprime
 
-from db import get_prime_elimination_priors, record_prime_elimination_batch, save_evolved_equation
+from db import (
+    get_mod210_priors,
+    get_prime_elimination_priors,
+    record_mod210_batch,
+    record_prime_elimination_batch,
+    save_evolved_equation,
+)
+from prime_atlas import (
+    get_prime_candidates_near,
+    legal_prime_pairs_mod210,
+    prime_to_sequence_index,
+    safe_log_ratio,
+    safe_mantissa,
+    safe_ratio,
+    scale_big_int,
+    sequence_index_to_prime_est,
+)
 
-SMALL_ODD_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43)
 COPRIME_30 = (1, 7, 11, 13, 17, 19, 23, 29)
 EXPONENTS = (3, 5, 7, 11, 13, 17, 23, 29, 257)
 ALLOWED_SOLVER_IMPORTS = {"math", "probe_budget"}
@@ -105,7 +119,6 @@ def load_strategy_functions(strategy_code: str | None = None):
     extract_fn = namespace["extract_custom_features"]
     refine_fn = namespace["refine_hints_from_public"]
 
-    # Smoke-test on public-only sample (7, 77, 51) before trusting
     vals, names = extract_fn(7, 77, 51)
     if not isinstance(vals, (list, tuple)) or not isinstance(names, (list, tuple)) or len(vals) != len(names) or len(vals) < 4:
         raise ValueError("extract_custom_features must return matching non-empty (values, names) lists.")
@@ -116,7 +129,8 @@ def load_strategy_functions(strategy_code: str | None = None):
 
 
 def legal_prime_pairs_mod30(n: int, e: int) -> tuple[list[tuple[int, int]], float]:
-    """Reverse Remainder Eliminator: returns legal (p%30, q%30) buckets and % search space crossed off."""
+    """Mod-30 Reverse Remainder Eliminator (kept alongside Mod-210 Atlas for full report continuity)."""
+    n, e = int(n), int(e)
     n30 = n % 30
     if n % 3 == 0:
         return [(3, (n // 3) % 30)], 99.5
@@ -150,8 +164,8 @@ class _ConstModel:
 
 class SealedChallengeVault:
     """
-    Cryptographic blind referee: strips (p, q, phi, d, m) BEFORE ML inference and solver
-    execution, locking them behind SHA-256 hashes until the solver finishes blind decryption.
+    Cryptographic blind referee (2048-bit safe): strips (p, q, phi, d, m) BEFORE ML inference
+    and solver execution, locking them behind SHA-256 hashes until blind decryption finishes.
     """
     def __init__(self, full_records: list[dict]):
         self.public_challenges: list[dict] = []
@@ -213,8 +227,8 @@ class SealedChallengeVault:
                 failures.append({
                     "e": pub["e"], "n": pub["n"], "c": pub["c"],
                     "true_p": secret["p"], "true_q": secret["q"],
-                    "true_ratio": round(secret["q"] / secret["p"], 4),
-                    "pred_ratio_q50": round(hint.get("pred_ratio_q50", 1.0), 4),
+                    "true_ratio": round(safe_ratio(secret["q"], secret["p"]), 4),
+                    "pred_ratio_q50": round(float(hint.get("pred_ratio_q50", 1.0)), 4),
                     "probes_used": used, "reason": tag,
                 })
 
@@ -223,7 +237,7 @@ class SealedChallengeVault:
                     "e": pub["e"], "n": pub["n"], "c": pub["c"],
                     "ml_hint_summary": (
                         f"elim={hint.get('crossed_off_pct', 0.0):.1f}%, "
-                        f"beam_p={hint.get('p_beam_candidates', [])[:3]}, "
+                        f"atlas_p={hint.get('atlas_prime_candidates', [])[:3]}, "
                         f"q/p={hint.get('pred_ratio_q50', 1.0):.2f}"
                     ),
                     "method_used": tag,
@@ -253,23 +267,40 @@ class SealedChallengeVault:
         }
 
 
+def _pick_prime_in_range(rng: random.Random, lo: int, hi: int) -> int | None:
+    """Finds a real prime in [lo, hi] fast at ANY bit length (6-bit to 2048-bit+)."""
+    lo = max(3, int(lo))
+    hi = int(hi)
+    if lo > hi:
+        return None
+    seed_val = rng.randint(lo, hi)
+    cand = int(nextprime(seed_val - 1))
+    if cand <= hi:
+        return cand
+    if seed_val > lo:
+        cand2 = int(prevprime(seed_val + 1))
+        if cand2 >= lo:
+            return cand2
+    return None
+
+
 def generate_single_keypair_for_message(bits: int, m_val: int, seed: int | None = None) -> dict:
-    """Generates a valid B-bit RSA keypair with n > m_val for interactive blind user testing."""
+    """Generates a valid B-bit RSA keypair with n > m_val (works up to 2048-bit+)."""
     rng = random.Random(seed)
-    low_n = max(1 << (bits - 1), m_val + 2)
+    low_n = max(1 << (bits - 1), int(m_val) + 2)
     high_n = (1 << bits) - 1
     sqrt_high = max(7, math.isqrt(high_n))
+    half_lo = max(3, 1 << max(1, (bits // 2) - 3))
 
-    for _ in range(30000):
-        p = rng.randint(3, sqrt_high) | 1
-        if not isprime(p):
+    for attempt in range(4000):
+        lo_p = half_lo if (attempt < 2000 and half_lo < sqrt_high) else 3
+        p = _pick_prime_in_range(rng, lo_p, sqrt_high)
+        if p is None:
             continue
         q_min = max(p + 2, (low_n + p - 1) // p)
         q_max = high_n // p
-        if q_min > q_max:
-            continue
-        q = rng.randint(q_min, q_max) | 1
-        if p == q or not isprime(q):
+        q = _pick_prime_in_range(rng, q_min, q_max)
+        if q is None or p == q:
             continue
         n = p * q
         if not (low_n <= n <= high_n) or math.gcd(m_val, n) != 1:
@@ -289,6 +320,7 @@ def generate_single_keypair_for_message(bits: int, m_val: int, seed: int | None 
 
 
 def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
+    p, q = min(int(p), int(q)), max(int(p), int(q))
     n = p * q
     phi = (p - 1) * (q - 1)
     valid_es = [e for e in EXPONENTS if math.gcd(e, phi) == 1 and pow(e, -1, phi) != e]
@@ -296,28 +328,51 @@ def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
         return None
     e = rng.choice(valid_es)
     d = pow(e, -1, phi)
-    if rng.random() < 0.20 and e <= 7:
-        max_m = max(3, int((18 * n) ** (1.0 / e)))
-        m = rng.randint(2, min(n - 1, max_m))
+
+    # Low-lap sample generation (2048-bit safe via math.log)
+    if rng.random() < 0.15 and e <= 7:
+        log_cap = (math.log(18) + math.log(n)) / float(e)
+        if log_cap < 50.0:
+            max_m = max(3, int(math.exp(log_cap)))
+            m = rng.randint(2, min(n - 1, max_m))
+        else:
+            m = rng.randint(2, n - 1)
     else:
         m = rng.randint(2, n - 1)
+
     if math.gcd(m, n) != 1:
         return None
+
     c = pow(m, e, n)
-    _, elim_pct = legal_prime_pairs_mod30(n, e)
+    _, elim_pct_210 = legal_prime_pairs_mod210(n, e)
+    low_lap = 0
+    if e <= 7 and (m.bit_length() * e) <= (n.bit_length() + 5):
+        if (m ** e) // n < 16:
+            low_lap = 1
+
+    root = math.isqrt(n)
+    p_seq_idx = prime_to_sequence_index(p)
+    max_seq_idx = max(1, prime_to_sequence_index(root))
+    p_idx_frac = math.log(p_seq_idx + 1.0) / max(1.0, math.log(max_seq_idx + 2.0))
+
     return {
         "n": n, "e": e, "c": c,
-        "p": min(p, q), "q": max(p, q), "phi": phi, "d": d, "m": m,
-        "log_ratio": math.log(max(p, q) / min(p, q)),
+        "p": p, "q": q, "phi": phi, "d": d, "m": m,
+        "log_ratio": safe_log_ratio(q, p),
+        "p_idx_frac": min(1.0, max(0.0, p_idx_frac)),
         "a_mod12": ((p + q) // 2) % 12,
         "kd_wrap": (e * d - 1) // phi,
-        "low_lap": 1 if (e <= 7 and (m ** e) // n < 16) else 0,
-        "crossed_off_pct": elim_pct,
+        "low_lap": low_lap,
+        "crossed_off_pct": elim_pct_210,
     }
 
 
 def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
-    """Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA."""
+    """
+    Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA
+    (works smoothly from 6-bit all the way to 2048-bit+ with zero float overflow).
+    Blends 50% balanced primes (tough real-RSA regime) with 50% log-bit-uniform primes.
+    """
     rng = random.Random(seed + bits * 1009)
     low_n, high_n = 1 << (bits - 1), (1 << bits) - 1
     sqrt_high = max(7, math.isqrt(high_n))
@@ -337,19 +392,25 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
                     if any(math.gcd(e, phi) == 1 and pow(e, -1, phi) != e for e in EXPONENTS):
                         unique_pairs[n] = (p, q)
     else:
+        max_p_bits = max(3, bits // 2)
         attempts = 0
-        while len(unique_pairs) < target_unique_n and attempts < target_unique_n * 80:
+        while len(unique_pairs) < target_unique_n and attempts < target_unique_n * 30:
             attempts += 1
-            log_p = rng.uniform(math.log(3.0), math.log(sqrt_high))
-            p_cand = max(3, int(round(math.exp(log_p))) | 1)
-            p = next((p_cand + d for d in range(0, 48, 2) if p_cand + d <= sqrt_high and isprime(p_cand + d)), None)
+            if (attempts & 1) == 0:
+                # 50% Balanced Real-RSA regime (both p and q near half the bit length)
+                p_bits = rng.randint(max(2, max_p_bits - 3), max_p_bits)
+            else:
+                # 50% Full-spectrum bit-uniform regime (teaches Prime Atlas across all scales)
+                p_bits = rng.randint(2, max_p_bits)
+
+            p_lo = max(3, 1 << (p_bits - 1))
+            p_hi = min(sqrt_high, (1 << p_bits) - 1)
+            p = _pick_prime_in_range(rng, p_lo, p_hi)
             if p is None:
                 continue
-            q_min, q_max = max(p + 2, (low_n + p - 1) // p), high_n // p
-            if q_min > q_max:
-                continue
-            q_cand = rng.randint(q_min, q_max) | 1
-            q = next((q_cand + d for d in range(0, 64, 2) if q_cand + d <= q_max and isprime(q_cand + d)), None)
+            q_min = max(p + 2, (low_n + p - 1) // p)
+            q_max = high_n // p
+            q = _pick_prime_in_range(rng, q_min, q_max)
             if q is None or p == q:
                 continue
             n = p * q
@@ -402,22 +463,23 @@ def extract_public_features(pub_packet: dict, extract_fn) -> list[float]:
 
 
 def _public_terminals(pub: dict) -> dict[str, float]:
-    n, e, c = pub["n"], pub["e"], pub["c"]
-    r = float(max(1, math.isqrt(n)))
-    rem_sq = float(n - int(r) * int(r))
-    res = float(pow(c, n + 1, n))
+    """2048-bit-safe public feature terminals for Genetic Equation Discovery."""
+    n, e, c = int(pub["n"]), int(pub["e"]), int(pub["c"])
+    r = max(1, math.isqrt(n))
+    rem_sq = n - r * r
+    res = pow(c, n + 1, n)
     return {
-        "r_norm": r / float(max(1, 1 << (n.bit_length() // 2))),
-        "sq_gap": rem_sq / r,
+        "r_norm": safe_mantissa(r),
+        "sq_gap": safe_ratio(rem_sq, r),
         "n_mod30": float(n % 30) / 30.0,
         "n_mod24": float(n % 24) / 24.0,
         "n_mod210": float(n % 210) / 210.0,
-        "xor_r": float((n ^ c) % max(2, int(r))) / r,
-        "euler_res": res / float(n),
-        "c_ratio": float(c) / float(n),
+        "xor_r": safe_ratio((n ^ c) % max(2, r), r),
+        "euler_res": safe_ratio(res, n),
+        "c_ratio": safe_ratio(c, n),
         "pop_diff": float(n.bit_count() - c.bit_count()) / float(max(1, n.bit_length())),
         "e_inv": 1.0 / float(e),
-        "jac_c": float(jacobi_symbol(c, n)) if n % 2 == 1 else 0.0,
+        "jac_c": float(jacobi_symbol(c, n)) if (n & 1) == 1 else 0.0,
         "n_mod7": float(n % 7) / 7.0,
     }
 
@@ -430,7 +492,7 @@ def _safe_corr(x: np.ndarray, y: np.ndarray) -> float:
 
 
 def evolve_public_equations(bits: int, train_records: list[dict], val_records: list[dict], seed: int = 42) -> list[dict]:
-    """Out-of-the-Box Genetic Equation Evolver ($0 API) over nonlinear public-only expressions."""
+    """Out-of-the-Box Genetic Equation Evolver (£0.00 API) — 2048-bit safe."""
     rng = random.Random(seed + bits * 31)
     tr_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in train_records]
     va_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in val_records]
@@ -441,8 +503,8 @@ def evolve_public_equations(bits: int, train_records: list[dict], val_records: l
 
     targets = {
         "p_over_isqrt_n": (
-            np.array([r["p"] / max(1, math.isqrt(r["n"])) for r in train_records], dtype=float),
-            np.array([r["p"] / max(1, math.isqrt(r["n"])) for r in val_records], dtype=float),
+            np.array([safe_ratio(r["p"], max(1, math.isqrt(r["n"]))) for r in train_records], dtype=float),
+            np.array([safe_ratio(r["p"], max(1, math.isqrt(r["n"]))) for r in val_records], dtype=float),
         ),
         "log_q_over_p": (
             np.array([r["log_ratio"] for r in train_records], dtype=float),
@@ -551,6 +613,15 @@ def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int =
     return cands
 
 
+def _frac_to_seq_index(pred_frac: float, max_seq_idx: int) -> int:
+    """2048-bit-safe inverse log-scaling from [0, 1] prime-sequence fraction to integer prime index."""
+    frac_clamped = min(1.0, max(0.0, float(pred_frac)))
+    log2_target = frac_clamped * math.log2(max(2, int(max_seq_idx)) + 2)
+    int_bits = int(log2_target)
+    rem = log2_target - int_bits
+    return max(1, scale_big_int(1 << int_bits, 2.0 ** rem) - 1)
+
+
 def train_open_book_brain(
     bits: int,
     train_records: list[dict],
@@ -558,15 +629,19 @@ def train_open_book_brain(
     record_db: bool = True,
 ) -> dict:
     """
-    ROOM 1 (OPEN BOOK): Uses evolvable ml_strategies.py features + private labels (p, q, d, phi, m)
-    to train bit-by-bit prime classifiers, ratio quantile regressors, and residue classifiers.
+    ROOM 1 (OPEN BOOK): Records Mod-30 & Mod-210 Times-Table patterns to SQLite and trains:
+      - Prime-Sequence Index Regressor (`reg_p_idx`) -> predicts exact position in the prime sequence
+      - Ratio Quantile Regressors (`reg_q15/q50/q85`)
+      - Mod-210, Mod-30, Mod-12, Low-Lap, and Bit-by-Bit Prime Classifiers
     """
     extract_fn, refine_fn, feat_names = load_strategy_functions(strategy_code)
 
     if record_db:
         elim_batch = []
+        mod210_batch = []
         for r in train_records:
-            c_jac = int(jacobi_symbol(r["c"], r["n"])) if r["n"] % 2 == 1 else 0
+            c_jac = int(jacobi_symbol(r["c"], r["n"])) if (r["n"] & 1) == 1 else 0
+            _, elim30 = legal_prime_pairs_mod30(r["n"], r["e"])
             elim_batch.append({
                 "n_mod_30": r["n"] % 30,
                 "e_val": r["e"],
@@ -577,31 +652,56 @@ def train_open_book_brain(
                 "sample_c": r["c"],
                 "sample_p": r["p"],
                 "sample_q": r["q"],
+                "crossed_off_pct": elim30,
+                "last_bits": bits,
+            })
+            mod210_batch.append({
+                "n_mod_210": r["n"] % 210,
+                "e_val": r["e"],
+                "c_jacobi": c_jac,
+                "p_mod_210": r["p"] % 210,
+                "q_mod_210": r["q"] % 210,
                 "crossed_off_pct": r["crossed_off_pct"],
                 "last_bits": bits,
             })
         record_prime_elimination_batch(elim_batch)
+        record_mod210_batch(mod210_batch)
 
     X_train = np.array([
         extract_public_features({"e": r["e"], "n": r["n"], "c": r["c"]}, extract_fn)
         for r in train_records
     ])
     y_ratio = np.array([r["log_ratio"] for r in train_records])
+    y_pidx = np.array([
+        r.get(
+            "p_idx_frac",
+            math.log(prime_to_sequence_index(r["p"]) + 1.0)
+            / max(1.0, math.log(prime_to_sequence_index(math.isqrt(r["n"])) + 2.0)),
+        )
+        for r in train_records
+    ])
     y_amod = np.array([r["a_mod12"] for r in train_records])
     y_pmod30 = np.array([r["p"] % 30 for r in train_records])
+    y_pmod210 = np.array([r["p"] % 210 for r in train_records])
     y_lap = np.array([r["low_lap"] for r in train_records])
 
     reg_q50 = GradientBoostingRegressor(loss="squared_error", n_estimators=95, max_depth=4, random_state=42).fit(X_train, y_ratio)
     reg_q15 = GradientBoostingRegressor(loss="quantile", alpha=0.15, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
     reg_q85 = GradientBoostingRegressor(loss="quantile", alpha=0.85, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
+    reg_p_idx = GradientBoostingRegressor(loss="squared_error", n_estimators=85, max_depth=4, random_state=42).fit(X_train, y_pidx)
+
+    min_leaf = min(10, max(2, len(train_records) // 12))
 
     def fit_clf(y_arr: np.ndarray, max_iter: int = 55):
         if len(set(y_arr.tolist())) < 2:
             return _ConstModel(int(y_arr[0]))
-        return HistGradientBoostingClassifier(max_iter=max_iter, max_depth=4, random_state=42).fit(X_train, y_arr)
+        return HistGradientBoostingClassifier(
+            max_iter=max_iter, max_depth=4, min_samples_leaf=min_leaf, random_state=42
+        ).fit(X_train, y_arr)
 
     clf_amod = fit_clf(y_amod)
     clf_pmod30 = fit_clf(y_pmod30)
+    clf_pmod210 = fit_clf(y_pmod210, max_iter=45)
     clf_lap = fit_clf(y_lap, max_iter=45)
 
     max_p_bits = min(14, max(3, (bits // 2) + 1))
@@ -614,8 +714,8 @@ def train_open_book_brain(
     top_features = [{"name": str(feat_names[i]), "importance": float(reg_q50.feature_importances_[i])} for i in top_idx]
 
     return {
-        "reg_q50": reg_q50, "reg_q15": reg_q15, "reg_q85": reg_q85,
-        "clf_amod": clf_amod, "clf_pmod30": clf_pmod30, "clf_lap": clf_lap,
+        "reg_q50": reg_q50, "reg_q15": reg_q15, "reg_q85": reg_q85, "reg_p_idx": reg_p_idx,
+        "clf_amod": clf_amod, "clf_pmod30": clf_pmod30, "clf_pmod210": clf_pmod210, "clf_lap": clf_lap,
         "bit_clfs": bit_clfs, "top_features": top_features,
         "extract_fn": extract_fn, "refine_fn": refine_fn,
     }
@@ -623,7 +723,8 @@ def train_open_book_brain(
 
 def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) -> tuple[list[dict], np.ndarray]:
     """
-    ROOM 2 (BLIND): Uses ONLY public (e, n, c) + SQLite priors + evolvable refine_hints_from_public.
+    ROOM 2 (BLIND, 2048-bit safe): Uses ONLY public (e, n, c) + SQLite Mod-210/Mod-30 priors
+    + Prime Atlas to generate real times-table-filtered prime candidates and ML solver hints.
     """
     extract_fn = models["extract_fn"]
     refine_fn = models["refine_fn"]
@@ -632,11 +733,14 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
     p15 = models["reg_q15"].predict(X_pub)
     p50 = models["reg_q50"].predict(X_pub)
     p85 = models["reg_q85"].predict(X_pub)
+    p_idx_fracs = models["reg_p_idx"].predict(X_pub)
 
     amod_probs = models["clf_amod"].predict_proba(X_pub)
     amod_classes = list(models["clf_amod"].classes_)
-    pmod_probs = models["clf_pmod30"].predict_proba(X_pub)
-    pmod_classes = list(models["clf_pmod30"].classes_)
+    pmod30_probs = models["clf_pmod30"].predict_proba(X_pub)
+    pmod30_classes = list(models["clf_pmod30"].classes_)
+    pmod210_probs = models["clf_pmod210"].predict_proba(X_pub)
+    pmod210_classes = list(models["clf_pmod210"].classes_)
 
     lap_classes = list(models["clf_lap"].classes_)
     lap_probs_all = models["clf_lap"].predict_proba(X_pub)
@@ -650,29 +754,65 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
 
     hints = []
     for i, pub in enumerate(public_challenges):
-        n, e, c = pub["n"], pub["e"], pub["c"]
+        n, e, c = int(pub["n"]), int(pub["e"]), int(pub["c"])
         root = math.isqrt(n)
-        legal_pairs, elim_pct = legal_prime_pairs_mod30(n, e)
-        c_jac = int(jacobi_symbol(c, n)) if n % 2 == 1 else 0
-        db_priors = get_prime_elimination_priors(n % 30, e, c_jac)
-        prior_hits = {row["p_mod_30"]: int(row["hits"]) for row in db_priors}
+        c_jac = int(jacobi_symbol(c, n)) if (n & 1) == 1 else 0
 
-        legal_p_res = sorted({r for pair in legal_pairs for r in pair})
+        # Mod-30 priors
+        legal_pairs_30, _ = legal_prime_pairs_mod30(n, e)
+        db30 = get_prime_elimination_priors(n % 30, e, c_jac)
+        hits30 = {row["p_mod_30"]: int(row["hits"]) for row in db30}
+        legal_p30 = sorted({r for pair in legal_pairs_30 for r in pair})
         ranked_p_mod30 = sorted(
-            legal_p_res,
-            key=lambda r_val: (
-                (float(pmod_probs[i][pmod_classes.index(r_val)]) if r_val in pmod_classes else 0.0)
-                + 0.02 * math.log1p(prior_hits.get(r_val, 0))
+            legal_p30,
+            key=lambda rv: (
+                (float(pmod30_probs[i][pmod30_classes.index(rv)]) if rv in pmod30_classes else 0.0)
+                + 0.02 * math.log1p(hits30.get(rv, 0))
             ),
             reverse=True,
         )
 
+        # Upgraded Mod-210 Times-Table priors
+        legal_pairs_210, elim_pct_210 = legal_prime_pairs_mod210(n, e)
+        db210 = get_mod210_priors(n % 210, e, c_jac)
+        hits210 = {row["p_mod_210"]: int(row["hits"]) for row in db210}
+        legal_p210 = sorted({r for pair in legal_pairs_210 for r in pair})
+        ranked_p_mod210 = sorted(
+            legal_p210,
+            key=lambda rv: (
+                (float(pmod210_probs[i][pmod210_classes.index(rv)]) if rv in pmod210_classes else 0.0)
+                + 0.03 * math.log1p(hits210.get(rv, 0))
+            ),
+            reverse=True,
+        )
+
+        # 2048-bit-safe prime position predictions (Prime-Index ML + Ratio ML)
+        lr = min(max(0.0, float(p50[i])), 40.0)
+        r_est = math.exp(min(lr, 20.0))
+        p_est_ratio = max(3, min(root, scale_big_int(root, math.exp(-0.5 * lr))))
+        a_center = max(root + 1, scale_big_int(root, 0.5 * (math.exp(0.5 * lr) + math.exp(-0.5 * lr))))
+
+        max_seq_idx = max(1, prime_to_sequence_index(root))
+        pred_seq_idx = _frac_to_seq_index(float(p_idx_fracs[i]), max_seq_idx)
+        p_est_atlas = max(3, min(root, sequence_index_to_prime_est(pred_seq_idx)))
+
+        # Extract strictly REAL times-table-filtered primes around BOTH ML position estimates
+        atlas_cands = get_prime_candidates_near(
+            p_est_atlas, n, e, ranked_mod210=ranked_p_mod210, max_candidates=14
+        )
+        if abs(p_est_ratio - p_est_atlas) > 60:
+            extra_cands = get_prime_candidates_near(
+                p_est_ratio, n, e, ranked_mod210=ranked_p_mod210, max_candidates=10
+            )
+            seen_a = set(atlas_cands)
+            for cand in extra_cands:
+                if cand not in seen_a:
+                    atlas_cands.append(cand)
+                    seen_a.add(cand)
+        atlas_cands = atlas_cands[:20]
+
         p_bit_probs = {str(b_idx): round(float(bit_prob_matrices[b_idx][i]), 4) for b_idx in models["bit_clfs"]}
         p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=14)
-
-        r_est = math.exp(min(max(0.0, float(p50[i])), 8.0))
-        p_est = max(3, int(round(math.sqrt(n / r_est))))
-        a_center = int(round(0.5 * math.sqrt(n) * (math.sqrt(r_est) + 1.0 / math.sqrt(r_est))))
         mults = _ratio_quantiles_to_multipliers(float(p15[i]), float(p50[i]), float(p85[i]))
 
         alg_valid_a = set(_exact_algebraic_a_mod12(n))
@@ -682,11 +822,14 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             reverse=True,
         )
         base_hint = {
-            "crossed_off_pct": round(elim_pct, 2),
+            "crossed_off_pct": round(elim_pct_210, 2),
             "ranked_p_mod30": ranked_p_mod30,
+            "ranked_p_mod210": ranked_p_mod210[:16],
+            "atlas_prime_candidates": atlas_cands,
+            "pred_p_atlas": p_est_atlas,
             "p_bit_probs": p_bit_probs,
             "p_beam_candidates": p_beam,
-            "pred_p_est": p_est,
+            "pred_p_est": p_est_ratio,
             "pred_ratio_q50": r_est,
             "pred_a_center": a_center,
             "lehman_multipliers": mults,
