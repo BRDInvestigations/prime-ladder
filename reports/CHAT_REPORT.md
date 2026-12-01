@@ -2,12 +2,13 @@
 - **Unlocked AI Stage:** **`32-bit` RSA** (`n <= 4,294,967,295`, ~`10` digits) | **Interactive Decrypt Limit:** `5 char(s) (A-Z/0-9)` OR integer `<= 2,147,483,647`
 - **Active Stage Blind Score:** `100.0%` accuracy | `15.3` avg probes (Cap: `128`) | `37535` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.314, "b2": 0.557, "b3": 0.557, "b4": 0.586, "b5": 0.571, "b6": 0.7, "b7": 0.714, "b8": 0.8, "b9": 0.7, "b10": 0.686, "b11": 0.8, "b12": 0.843, "b13": 0.857}`
-- **Open Cost & Budget Ledger:** This run: **`£0.1431`** (cap `£1.50`, rem `£1.36`) | Lifetime: **`£0.5161` / `$0.6616`** (cap `£15.00`, rem `£14.48`) | `4` API calls vs `24` £0.00 local cycles | Tokens: `108859` (`60304` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `28` cycles | `6` user tests | `1256` remainder->prime rules (`10755` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£1.50`, rem `£1.50`) | Lifetime: **`£0.5161` / `$0.6616`** (cap `£15.00`, rem `£14.48`) | `4` API calls vs `24` £0.00 local cycles | Tokens: `108859` (`60304` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `28` cycles | `7` user tests | `1258` remainder->prime rules (`11036` hits) | Full archive: `reports/FULL_HISTORY.md`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #7 | `DECRYPT_PUBLIC_KEY` | key=(3,655828759), c=445749591 | `(3, 655828759, 445749591)` | `pollard_rho` (85p) | 28473286 (`'HELLO'`) | `437168811` | External (pow(m,e,n)==c) | **PASS** |
 | #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | da2050985bd53ca8 | **PASS** |
 | #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | NONE (External Key) | **PASS** |
 | #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | NONE (External Key) | **PASS** |
@@ -43,15 +44,15 @@
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
 | `19` | `5` | `1` | `(7, 7)` | 97.2% | 37 | `(2020464319, 1192063295) -> 307*6581317` |
+| `17` | `29` | `1` | `(7, 11)` | 96.9% | 32 | `(2514070607, 905709362) -> 21187*118661` |
 | `23` | `5` | `-1` | `(7, 29)` | 98.1% | 32 | `(1379163503, 636423835) -> 6427*214589` |
 | `19` | `257` | `1` | `(7, 7)` | 95.0% | 31 | `(2020464319, 154609783) -> 307*6581317` |
-| `17` | `29` | `1` | `(7, 11)` | 96.9% | 30 | `(1299120107, 936821292) -> 29017*44771` |
 | `17` | `13` | `-1` | `(11, 7)` | 97.2% | 28 | `(2072041037, 1360873619) -> 11*188367367` |
+| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 27 | `(3997421717, 182774447) -> 31357*127481` |
+| `1` | `257` | `1` | `(7, 13)` | 95.0% | 27 | `(3322520701, 2260748423) -> 307*10822543` |
+| `23` | `29` | `-1` | `(7, 29)` | 96.9% | 27 | `(3465913613, 2040121930) -> 727*4767419` |
 | `19` | `257` | `-1` | `(29, 11)` | 95.0% | 27 | `(907281289, 803295829) -> 13499*67211` |
 | `17` | `13` | `-1` | `(7, 11)` | 97.2% | 27 | `(499023917, 8358774) -> 7*71289131` |
-| `29` | `257` | `-1` | `(7, 17)` | 96.7% | 27 | `(249660839, 190697965) -> 937*266447` |
-| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 26 | `(330066857, 258978565) -> 67*4926371` |
-| `1` | `257` | `1` | `(7, 13)` | 95.0% | 26 | `(442371001, 221747183) -> 37*11955973` |
 
 ## 3. Out-of-the-Box Evolved Equations (Genetic Discovery — £0.00 API)
 | Bits | Source | Target | Discovered Public-Only Equation | Train Corr | Unseen Val Corr | Status |
@@ -305,7 +306,7 @@ def crack_public_key(
     budget: ProbeBudget,
 ) -> tuple[int | None, int | None, str]:
     """
-    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public AI/elimination hints.
+    Strictly blind, 2048-bit-safe public-key cracker. Receives ONLY (e, n, c) and public AI/Atlas hints.
     Every single for/while loop calls budget.step().
     Returns (recovered_m, derived_private_d_or_None, method_tag).
     """
@@ -361,7 +362,7 @@ def crack_public_key(
         if m is not None:
             return m, d, "primorial_gcd"
 
-    # Stage 1: AI Ciphertext Low-Lap Root (only for very small e)
+    # Stage 1: AI Ciphertext Low-Lap Root (for small e)
     if e <= 7:
         for k in hints.get("cand_laps", [0])[:2]:
             budget.step()
@@ -371,14 +372,25 @@ def crack_public_key(
             if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                 return m_cand, None, "ml_cipher_lap_root"
 
-    # Stage 2: Pure AI Bit-by-Bit Beam Candidates
+    # Stage 2: ML Prime Atlas Window (strictly REAL primes filtered by Mod-210 & Times-Table Wheel)
+    seen_p: set[int] = set()
+    for p_cand in hints.get("atlas_prime_candidates", [])[:16]:
+        budget.step()
+        seen_p.add(p_cand)
+        m, d = _check_prime_candidate(p_cand, root, n, e, c)
+        if m is not None:
+            return m, d, "ml_prime_atlas_window"
+
+    # Stage 3: Pure AI Bit-by-Bit Beam Candidates
     for p_cand in hints.get("p_beam_candidates", [])[:6]:
         budget.step()
+        if p_cand in seen_p:
+            continue
         m, d = _check_prime_candidate(p_cand, root, n, e, c)
         if m is not None:
             return m, d, "ml_bit_beam"
 
-    # Stage 3: Tight Prime-Pair Sieve around pred_p_est (+-30, 8 probes max)
+    # Stage 4: Tight Prime-Pair Sieve around pred_p_est (+-30, 8 probes max)
     ranked_res = hints.get("ranked_p_mod30", [])
     p_est = hints.get("pred_p_est", 0)
     if ranked_res and p_est >= 3:
@@ -398,9 +410,9 @@ def crack_public_key(
             if m is not None:
                 return m, d, "ml_prime_pair_sieve"
 
-    # Stage 4: Parity-Aligned Lehman-Fermat with Dense Rational Grid
+    # Stage 5: Parity-Aligned Lehman-Fermat with Dense Farey Rational Grid
     lehman_k = hints.get("lehman_multipliers", _DEFAULT_LEHMAN_GRID)
-    for k in lehman_k[:24]:
+    for k in lehman_k[:20]:
         budget.step()
         if k <= 0:
             continue
@@ -419,11 +431,11 @@ def crack_public_key(
         if m is not None:
             return m, d, "ml_lehman_warp"
 
-    # Stage 5a: O(1)-Stride Mod-6 Residue-Sieved Fermat (20 probes covers q/p <= 1.155)
+    # Stage 6a: O(1)-Stride Mod-6 Residue-Sieved Fermat (16 probes)
     min_a = math.isqrt(n - 1) + 1
     n_mod4 = n & 3
     n_mod3 = n % 3
-    fermat_cap = min(budget.limit, budget.used + 20)
+    fermat_cap = min(budget.limit, budget.used + 16)
     if n_mod3 == 2:
         target_mod6 = 3 if n_mod4 == 1 else 0
         a = min_a + ((target_mod6 - min_a) % 6)
@@ -470,7 +482,7 @@ def crack_public_key(
                 return m, d, "ml_residue_fermat"
             a += 1
 
-    # Stage 5b: 4x-Unrolled Batched-GCD Floyd Pollard's Rho
+    # Stage 6b: 4x-Unrolled Batched-GCD Floyd Pollard's Rho
     x_rho = 2
     y_rho = 2
     c_rho = 1
