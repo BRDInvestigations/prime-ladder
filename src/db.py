@@ -43,6 +43,49 @@ def init_db():
             summary TEXT
         );
 
+        CREATE TABLE IF NOT EXISTS blind_audit_logs (
+            audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+            cycle_id INTEGER,
+            phase TEXT,              -- 'OPEN_BOOK_TRAIN' or 'BLIND_PRACTICE' or 'BLIND_FINAL_TEST'
+            digits INTEGER,
+            e INTEGER,
+            n INTEGER,
+            c INTEGER,
+            ml_hint_summary TEXT,
+            method_used TEXT,
+            probes_used INTEGER,
+            recovered_m INTEGER,
+            recovered_d INTEGER,
+            vault_hash TEXT,
+            unsealed_p INTEGER,
+            unsealed_q INTEGER,
+            unsealed_d INTEGER,
+            unsealed_m INTEGER,
+            verified_match INTEGER
+        );
+
+        CREATE TABLE IF NOT EXISTS user_decrypt_runs (
+            test_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+            mode TEXT,               -- 'USER_MESSAGE_VAULT' or 'EXTERNAL_PUBLIC_ONLY'
+            digits_limit INTEGER,
+            input_desc TEXT,
+            e INTEGER,
+            n INTEGER,
+            c INTEGER,
+            ml_hint_summary TEXT,
+            method_used TEXT,
+            probes_used INTEGER,
+            recovered_m INTEGER,
+            decoded_text TEXT,
+            recovered_d INTEGER,
+            vault_hash TEXT,
+            unsealed_d INTEGER,
+            unsealed_m INTEGER,
+            verified INTEGER
+        );
+
         CREATE TABLE IF NOT EXISTS hypothesis_ledger (
             hyp_id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -86,16 +129,15 @@ def init_db():
             reason TEXT
         );
         """)
-        # Migrate gracefully if upgrading from Run #1's older lab_state table
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(lab_state)").fetchall()}
-        if "best_avg_probes" not in cols:
-            conn.execute("ALTER TABLE lab_state ADD COLUMN best_avg_probes REAL NOT NULL DEFAULT 128.0")
-        if "total_cycles" not in cols:
-            conn.execute("ALTER TABLE lab_state ADD COLUMN total_cycles INTEGER NOT NULL DEFAULT 0")
-        if "api_calls_made" not in cols:
-            conn.execute("ALTER TABLE lab_state ADD COLUMN api_calls_made INTEGER NOT NULL DEFAULT 0")
-        if "api_calls_saved" not in cols:
-            conn.execute("ALTER TABLE lab_state ADD COLUMN api_calls_saved INTEGER NOT NULL DEFAULT 0")
+        for col, default in [
+            ("best_avg_probes", "128.0"),
+            ("total_cycles", "0"),
+            ("api_calls_made", "0"),
+            ("api_calls_saved", "0"),
+        ]:
+            if col not in cols:
+                conn.execute(f"ALTER TABLE lab_state ADD COLUMN {col} REAL NOT NULL DEFAULT {default}")
 
 
 def get_state() -> dict:
