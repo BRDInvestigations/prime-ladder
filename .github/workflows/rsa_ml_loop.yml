@@ -1,37 +1,31 @@
-name: Prime Ladder — Bit-by-Bit AI & Blind Decryptor
+name: Prime Ladder — Autonomous Bit-by-Bit AI
 
 on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "Select mode: learn_and_evolve, decrypt_only ($0 API), or learn_plus_decrypt"
+        description: "Select mode: learn_and_evolve OR decrypt"
         required: true
         type: choice
         options:
           - learn_and_evolve
-          - decrypt_only
-          - learn_plus_decrypt
+          - decrypt
         default: learn_and_evolve
-      user_message:
-        description: "Secret message to encrypt & blind-crack [Unlocked: 6-bit RSA (~2d) | 1 letter (A-Z) OR int <= 31]"
+      public_key:
+        description: "Optional Public Key 'e, n' (e.g. '7, 77') — leave blank to auto-generate at current stage"
         required: false
         type: string
         default: ""
-      user_public_bundle:
-        description: "OR custom Public Key & Ciphertext 'e, n, c' with NO private key [Unlocked Max n: <= 6-bit / <= 63]"
+      message:
+        description: "Ciphertext 'c' (if public_key set) OR plain message/number to encrypt & blind-crack"
         required: false
         type: string
         default: ""
-      use_gemini:
-        description: "Allow max 1 Gemini Hydrogen call (medium thinking) if AI gets stuck below 90%?"
-        required: false
-        type: boolean
-        default: true
-      force_bits:
-        description: "Override bit stage (leave as 0 to use verified database stage)"
+      expected_answer:
+        description: "Optional known answer (word/number or 'p*q') — auto-verifies & teaches the AI when filled"
         required: false
         type: string
-        default: "0"
+        default: ""
   schedule:
     - cron: "0 6 * * *"
 
@@ -39,7 +33,7 @@ permissions:
   contents: write
 
 jobs:
-  rsa-blind-lab:
+  rsa-autonomous-lab:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -56,46 +50,37 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Execute Bit-by-Bit AI Lab or Blind Decryptor
+      - name: Run Autonomous AI Lab or Decryptor
         env:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_THINKING_LEVEL: "medium"
           INPUT_MODE: ${{ inputs.run_mode || 'learn_and_evolve' }}
-          INPUT_MSG: ${{ inputs.user_message || '' }}
-          INPUT_BUNDLE: ${{ inputs.user_public_bundle || '' }}
-          INPUT_GEMINI: ${{ github.event_name == 'schedule' && 'true' || inputs.use_gemini }}
-          INPUT_BITS: ${{ inputs.force_bits || '0' }}
+          INPUT_PUBKEY: ${{ inputs.public_key || '' }}
+          INPUT_MSG: ${{ inputs.message || '' }}
+          INPUT_EXPECTED: ${{ inputs.expected_answer || '' }}
         run: |
-          ARGS=(
-            --mode "$INPUT_MODE"
-            --max-cycles 6
-            --time-budget-sec 180
-            --user-message "$INPUT_MSG"
-            --user-public-bundle "$INPUT_BUNDLE"
-          )
-          if [ "$INPUT_GEMINI" = "true" ] && [ "$INPUT_MODE" != "decrypt_only" ]; then
-            ARGS+=(--use-gemini)
-          fi
-          if [ "$INPUT_BITS" -ge 6 ] 2>/dev/null; then
-            ARGS+=(--force-bits "$INPUT_BITS")
-          fi
-          python src/run_cycle.py "${ARGS[@]}"
+          python src/run_cycle.py \
+            --mode "$INPUT_MODE" \
+            --max-cycles 6 \
+            --time-budget-sec 180 \
+            --public-key "$INPUT_PUBKEY" \
+            --message "$INPUT_MSG" \
+            --expected-answer "$INPUT_EXPECTED"
 
-      - name: Commit DB, Solver, History Archive & Report
+      - name: Commit DB, Evolved Code, History Archive & Report
         env:
           HAS_GH_PAT: ${{ secrets.GH_PAT != '' && 'true' || 'false' }}
         run: |
           git config user.name "rsa-ml-bot"
           git config user.email "actions@github.com"
-          git add data/rsa_lab.db src/active_solver.py reports/CHAT_REPORT.md reports/FULL_HISTORY.md README.md
+          git add data/rsa_lab.db src/active_solver.py src/ml_strategies.py reports/CHAT_REPORT.md reports/FULL_HISTORY.md README.md
           if [ "$HAS_GH_PAT" = "true" ]; then
             git add .github/workflows/rsa_ml_loop.yml
           else
             git checkout -- .github/workflows/rsa_ml_loop.yml || true
           fi
           if ! git diff --staged --quiet; then
-            git commit -m "chore(prime-ladder): save bit-by-bit AI progress, archive & report"
+            git commit -m "chore(prime-ladder): save autonomous AI evolution, spend ledger & report"
             git pull --rebase origin "${GITHUB_REF_NAME}" || true
             git push
           fi
