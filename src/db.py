@@ -3,63 +3,105 @@ from pathlib import Path
 
 DB_PATH = Path("data/rsa_lab.db")
 
+
 def get_conn():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
+
 def init_db():
     with get_conn() as conn:
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS lab_state (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            current_digits INTEGER NOT NULL DEFAULT 2,
+            current_digits INTEGER NOT NULL DEFAULT 3,
             best_accuracy REAL NOT NULL DEFAULT 0.0,
-            best_avg_ms REAL NOT NULL DEFAULT 999999.0,
-            total_runs INTEGER NOT NULL DEFAULT 0
+            best_avg_probes REAL NOT NULL DEFAULT 128.0,
+            total_cycles INTEGER NOT NULL DEFAULT 0,
+            api_calls_made INTEGER NOT NULL DEFAULT 0,
+            api_calls_saved INTEGER NOT NULL DEFAULT 0
         );
-        INSERT OR IGNORE INTO lab_state (id, current_digits) VALUES (1, 2);
+        INSERT OR IGNORE INTO lab_state (id, current_digits) VALUES (1, 3);
 
-        CREATE TABLE IF NOT EXISTS runs (
-            run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS cycle_runs (
+            cycle_id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
             digits INTEGER,
-            ml_feature_score REAL,
-            solver_accuracy REAL,
-            avg_solve_ms REAL,
+            unique_test_n INTEGER,
+            ml_r2 REAL,
+            blind_acc REAL,
+            ml_acc REAL,
+            ml_lift_acc REAL,
+            blind_probes REAL,
+            ml_probes REAL,
+            method_breakdown TEXT,
             used_gemini INTEGER,
             code_promoted INTEGER,
             escalated INTEGER,
             summary TEXT
         );
 
-        CREATE TABLE IF NOT EXISTS patterns (
-            pattern_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS hypothesis_ledger (
+            hyp_id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
             digits INTEGER,
-            source TEXT,          -- 'python_ml' or 'gemini_hydrogen'
+            source TEXT,
             title TEXT,
             formula_or_rule TEXT,
-            importance REAL,
+            practice_gain REAL,
+            test_gain REAL,
             verified INTEGER DEFAULT 0
         );
 
-        CREATE TABLE IF NOT EXISTS solver_versions (
-            version_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS api_ledger (
+            call_id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
             digits INTEGER,
-            accuracy REAL,
-            avg_solve_ms REAL,
+            model TEXT,
+            input_tokens INTEGER,
+            thought_tokens INTEGER,
+            cached_tokens INTEGER,
+            output_tokens INTEGER,
+            total_tokens INTEGER,
             promoted INTEGER,
             rationale TEXT,
-            code TEXT
+            diff_text TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS failure_forensics (
+            fail_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+            cycle_id INTEGER,
+            digits INTEGER,
+            e INTEGER,
+            n INTEGER,
+            c INTEGER,
+            true_p INTEGER,
+            true_q INTEGER,
+            true_ratio REAL,
+            pred_ratio_q50 REAL,
+            probes_used INTEGER,
+            reason TEXT
         );
         """)
+        # Migrate gracefully if upgrading from Run #1's older lab_state table
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(lab_state)").fetchall()}
+        if "best_avg_probes" not in cols:
+            conn.execute("ALTER TABLE lab_state ADD COLUMN best_avg_probes REAL NOT NULL DEFAULT 128.0")
+        if "total_cycles" not in cols:
+            conn.execute("ALTER TABLE lab_state ADD COLUMN total_cycles INTEGER NOT NULL DEFAULT 0")
+        if "api_calls_made" not in cols:
+            conn.execute("ALTER TABLE lab_state ADD COLUMN api_calls_made INTEGER NOT NULL DEFAULT 0")
+        if "api_calls_saved" not in cols:
+            conn.execute("ALTER TABLE lab_state ADD COLUMN api_calls_saved INTEGER NOT NULL DEFAULT 0")
 
-def get_state():
+
+def get_state() -> dict:
     with get_conn() as conn:
         return dict(conn.execute("SELECT * FROM lab_state WHERE id = 1").fetchone())
+
 
 def update_state(**kwargs):
     cols = ", ".join(f"{k} = ?" for k in kwargs)
