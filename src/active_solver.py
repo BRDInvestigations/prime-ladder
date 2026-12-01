@@ -22,15 +22,16 @@ def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
     return None
 
 
-def _decrypt_from_factor(p: int, n: int, e: int, c: int) -> int | None:
+def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
     q = n // p
     if p <= 1 or q <= 1 or p * q != n:
-        return None
+        return None, None
     phi = (p - 1) * (q - 1)
     if math.gcd(e, phi) != 1:
-        return None
+        return None, None
     d = pow(e, -1, phi)
-    return pow(c, d, n)
+    m = pow(c, d, n)
+    return m, d
 
 
 def crack_public_key(
@@ -39,37 +40,53 @@ def crack_public_key(
     c: int,
     ml_hints: dict | None,
     budget: ProbeBudget,
-) -> tuple[int | None, str]:
+) -> tuple[int | None, int | None, str]:
     """
-    Probe-capped RSA cracker. Every loop MUST call budget.step().
-    Returns (recovered_m_or_None, method_tag).
+    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public ML hints.
+    Every loop MUST call budget.step().
+    Returns (recovered_m, derived_private_d_or_None, method_tag).
     """
     hints = ml_hints or {}
     g = math.gcd(c, n)
     if 1 < g < n:
-        return _decrypt_from_factor(g, n, e, c), "gcd_shared"
+        m, d = _derive_private_and_decrypt(g, n, e, c)
+        return m, d, "gcd_shared"
 
-    # Stage 1: ML Low-Lap Direct Ciphertext Root (cracks without factoring n)
+    # Stage 1: ML Ciphertext Low-Lap Root (recovers m directly WITHOUT needing private key d)
     if e <= 17:
-        cand_laps = hints.get("cand_laps", [0, 1])
-        for k in cand_laps[:4]:
+        for k in hints.get("cand_laps", [0, 1])[:4]:
             budget.step()
             if k < 0:
                 continue
             m_cand = _exact_eth_root(c + k * n, e, budget)
             if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
-                return m_cand, "ml_cipher_lap_root"
+                return m_cand, None, "ml_cipher_lap_root"
 
-    # Stage 2: Tiny prime sanity filter (strictly 6 steps)
+    # Stage 2: Tiny prime filter (6 steps)
     for sp in (3, 5, 7, 11, 13, 17):
         budget.step()
         if sp < n and n % sp == 0:
-            return _decrypt_from_factor(sp, n, e, c), "tiny_prime"
+            m, d = _derive_private_and_decrypt(sp, n, e, c)
+            return m, d, "tiny_prime"
 
-    # Stage 3: Out-of-the-Box ML Warped Lehman-Fermat (4*u*v*n = A^2 - B^2)
-    # Multipliers k = u*v come from continued-fraction approximations of ML's predicted q/p ratio
-    multipliers = hints.get("lehman_multipliers", [1])
-    for k in multipliers[:20]:
+    # Stage 3: ML Direct Totient / Prime-Sum Jump (from ML's learned q/p -> phi(n) estimate)
+    a_est = hints.get("pred_a_center", 0)
+    valid_mod12 = set(hints.get("valid_a_mod12", range(12)))
+    min_a = math.isqrt(n - 1) + 1
+    if a_est >= min_a:
+        for delta in range(16):
+            budget.step()
+            for cand_a in (a_est + delta, a_est - delta):
+                if cand_a >= min_a and (cand_a % 12) in valid_mod12:
+                    b2 = cand_a * cand_a - n
+                    if (b2 & 63) in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
+                        b = math.isqrt(b2)
+                        if b * b == b2 and 1 < (cand_a - b) < n:
+                            m, d = _derive_private_and_decrypt(cand_a - b, n, e, c)
+                            return m, d, "ml_totient_jump"
+
+    # Stage 4: ML Warped Lehman-Fermat (4*u*v*n = A^2 - B^2 from continued-fraction quantiles)
+    for k in hints.get("lehman_multipliers", [1])[:18]:
         budget.step()
         kn4 = 4 * k * n
         a_start = math.isqrt(kn4 - 1) + 1
@@ -77,29 +94,25 @@ def crack_public_key(
             budget.step()
             a = a_start + offset
             b2 = a * a - kn4
-            # Fast base-64 quadratic residue filter before integer sqrt
             if (b2 & 63) not in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
                 continue
             b = math.isqrt(b2)
             if b * b == b2:
                 f = math.gcd(a - b, n)
                 if 1 < f < n:
-                    return _decrypt_from_factor(f, n, e, c), "ml_lehman_warp"
+                    m, d = _derive_private_and_decrypt(f, n, e, c)
+                    return m, d, "ml_lehman_warp"
 
-    # Stage 4: ML Residue-Sieved Fermat on (p + q) mod 24
-    # Since p + q = 2*a, valid (p + q) mod 24 fixes `a mod 12`
-    a_mod12_Allow = hints.get("valid_a_mod12", list(range(12)))
-    root = math.isqrt(n - 1) + 1
-    a = root
+    # Stage 5: ML Residue-Sieved Fermat on (p + q) mod 24
+    a = min_a
     while budget.used < budget.limit:
         budget.step()
-        if (a % 12) in a_mod12_Allow:
+        if (a % 12) in valid_mod12:
             b2 = a * a - n
             b = math.isqrt(b2)
-            if b * b == b2:
-                f = a - b
-                if 1 < f < n:
-                    return _decrypt_from_factor(f, n, e, c), "ml_residue_fermat"
+            if b * b == b2 and 1 < (a - b) < n:
+                m, d = _derive_private_and_decrypt(a - b, n, e, c)
+                return m, d, "ml_residue_fermat"
         a += 1
 
-    return None, "budget_exhausted"
+    return None, None, "budget_exhausted"
