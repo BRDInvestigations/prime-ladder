@@ -34,6 +34,36 @@ def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | N
     return m, d
 
 
+def _check_prime_candidate(cand: int, root: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
+    if cand < 3 or cand > root:
+        return None, None
+    # Crossing-off rule: RSA guarantees gcd(e, p - 1) == 1, so skip impossible primes immediately
+    if math.gcd(e, cand - 1) != 1:
+        return None, None
+    if n % cand == 0:
+        return _derive_private_and_decrypt(cand, n, e, c)
+    return None, None
+
+
+def _try_fermat_candidate(
+    cand_a: int,
+    min_a: int,
+    valid_mod12: set[int],
+    n: int,
+    e: int,
+    c: int,
+) -> tuple[int | None, int | None]:
+    if cand_a < min_a or (cand_a % 12) not in valid_mod12:
+        return None, None
+    b2 = cand_a * cand_a - n
+    if (b2 & 63) not in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
+        return None, None
+    b = math.isqrt(b2)
+    if b * b == b2 and 1 < (cand_a - b) < n:
+        return _derive_private_and_decrypt(cand_a - b, n, e, c)
+    return None, None
+
+
 def crack_public_key(
     e: int,
     n: int,
@@ -42,19 +72,21 @@ def crack_public_key(
     budget: ProbeBudget,
 ) -> tuple[int | None, int | None, str]:
     """
-    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public ML hints.
-    Every loop MUST call budget.step().
+    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public AI/elimination hints.
+    Every single for/while loop calls budget.step().
     Returns (recovered_m, derived_private_d_or_None, method_tag).
     """
     hints = ml_hints or {}
+    root = math.isqrt(n)
+
     g = math.gcd(c, n)
     if 1 < g < n:
         m, d = _derive_private_and_decrypt(g, n, e, c)
         return m, d, "gcd_shared"
 
-    # Stage 1: ML Ciphertext Low-Lap Root (recovers m directly WITHOUT needing private key d)
+    # Stage 1: AI Ciphertext Low-Lap Root (reverses remainder without needing private key d)
     if e <= 17:
-        for k in hints.get("cand_laps", [0, 1])[:4]:
+        for k in hints.get("cand_laps", [0])[:4]:
             budget.step()
             if k < 0:
                 continue
@@ -62,35 +94,61 @@ def crack_public_key(
             if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                 return m_cand, None, "ml_cipher_lap_root"
 
-    # Stage 2: Tiny prime filter (6 steps)
-    for sp in (3, 5, 7, 11, 13, 17):
+    # Stage 2: Pure AI Bit-by-Bit Beam Candidates (direct prime predictions from bit probabilities)
+    for p_cand in hints.get("p_beam_candidates", [])[:10]:
         budget.step()
-        if sp < n and n % sp == 0:
-            m, d = _derive_private_and_decrypt(sp, n, e, c)
-            return m, d, "tiny_prime"
+        m, d = _check_prime_candidate(p_cand, root, n, e, c)
+        if m is not None:
+            return m, d, "ml_bit_beam"
 
-    # Stage 3: ML Direct Totient / Prime-Sum Jump (from ML's learned q/p -> phi(n) estimate)
+    # Stage 3: Reverse Remainder Prime-Pair Sieve (mod-30 legal buckets + e-coprime crossing-off)
+    ranked_res = hints.get("ranked_p_mod30", [])[:4]
+    p_est = hints.get("pred_p_est", 0)
+    if ranked_res and p_est >= 3:
+        if 3 in ranked_res and n % 3 == 0:
+            m, d = _derive_private_and_decrypt(3, n, e, c)
+            if m is not None:
+                return m, d, "ml_prime_pair_sieve"
+        if 5 in ranked_res and n % 5 == 0:
+            m, d = _derive_private_and_decrypt(5, n, e, c)
+            if m is not None:
+                return m, d, "ml_prime_pair_sieve"
+
+        base30 = (p_est // 30) * 30
+        for step_idx in range(5):
+            budget.step()
+            offset = step_idx * 30
+            for r30 in ranked_res:
+                budget.step()
+                m, d = _check_prime_candidate(base30 + offset + r30, root, n, e, c)
+                if m is not None:
+                    return m, d, "ml_prime_pair_sieve"
+                if offset > 0:
+                    m, d = _check_prime_candidate(base30 - offset + r30, root, n, e, c)
+                    if m is not None:
+                        return m, d, "ml_prime_pair_sieve"
+
+    # Stage 4: ML Direct Totient / Prime-Sum Jump around predicted a = (p + q) / 2
     a_est = hints.get("pred_a_center", 0)
     valid_mod12 = set(hints.get("valid_a_mod12", range(12)))
     min_a = math.isqrt(n - 1) + 1
     if a_est >= min_a:
-        for delta in range(16):
+        for delta in range(12):
             budget.step()
-            for cand_a in (a_est + delta, a_est - delta):
-                if cand_a >= min_a and (cand_a % 12) in valid_mod12:
-                    b2 = cand_a * cand_a - n
-                    if (b2 & 63) in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
-                        b = math.isqrt(b2)
-                        if b * b == b2 and 1 < (cand_a - b) < n:
-                            m, d = _derive_private_and_decrypt(cand_a - b, n, e, c)
-                            return m, d, "ml_totient_jump"
+            m, d = _try_fermat_candidate(a_est + delta, min_a, valid_mod12, n, e, c)
+            if m is not None:
+                return m, d, "ml_totient_jump"
+            if delta > 0:
+                m, d = _try_fermat_candidate(a_est - delta, min_a, valid_mod12, n, e, c)
+                if m is not None:
+                    return m, d, "ml_totient_jump"
 
-    # Stage 4: ML Warped Lehman-Fermat (4*u*v*n = A^2 - B^2 from continued-fraction quantiles)
-    for k in hints.get("lehman_multipliers", [1])[:18]:
+    # Stage 5: ML Warped Lehman-Fermat (4*u*v*n = A^2 - B^2 from continued-fraction quantiles)
+    for k in hints.get("lehman_multipliers", [1])[:12]:
         budget.step()
         kn4 = 4 * k * n
         a_start = math.isqrt(kn4 - 1) + 1
-        for offset in range(3):
+        for offset in range(2):
             budget.step()
             a = a_start + offset
             b2 = a * a - kn4
@@ -103,16 +161,13 @@ def crack_public_key(
                     m, d = _derive_private_and_decrypt(f, n, e, c)
                     return m, d, "ml_lehman_warp"
 
-    # Stage 5: ML Residue-Sieved Fermat on (p + q) mod 24
+    # Stage 6: ML Residue-Sieved Fermat on (p + q) mod 24
     a = min_a
     while budget.used < budget.limit:
         budget.step()
-        if (a % 12) in valid_mod12:
-            b2 = a * a - n
-            b = math.isqrt(b2)
-            if b * b == b2 and 1 < (a - b) < n:
-                m, d = _derive_private_and_decrypt(a - b, n, e, c)
-                return m, d, "ml_residue_fermat"
+        m, d = _try_fermat_candidate(a, min_a, valid_mod12, n, e, c)
+        if m is not None:
+            return m, d, "ml_residue_fermat"
         a += 1
 
     return None, None, "budget_exhausted"
