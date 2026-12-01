@@ -111,7 +111,7 @@ def crack_public_key(
     budget: ProbeBudget,
 ) -> tuple[int | None, int | None, str]:
     """
-    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public AI/elimination hints.
+    Strictly blind, 2048-bit-safe public-key cracker. Receives ONLY (e, n, c) and public AI/Atlas hints.
     Every single for/while loop calls budget.step().
     Returns (recovered_m, derived_private_d_or_None, method_tag).
     """
@@ -167,7 +167,7 @@ def crack_public_key(
         if m is not None:
             return m, d, "primorial_gcd"
 
-    # Stage 1: AI Ciphertext Low-Lap Root (only for very small e)
+    # Stage 1: AI Ciphertext Low-Lap Root (for small e)
     if e <= 7:
         for k in hints.get("cand_laps", [0])[:2]:
             budget.step()
@@ -177,14 +177,25 @@ def crack_public_key(
             if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                 return m_cand, None, "ml_cipher_lap_root"
 
-    # Stage 2: Pure AI Bit-by-Bit Beam Candidates
+    # Stage 2: ML Prime Atlas Window (strictly REAL primes filtered by Mod-210 & Times-Table Wheel)
+    seen_p: set[int] = set()
+    for p_cand in hints.get("atlas_prime_candidates", [])[:16]:
+        budget.step()
+        seen_p.add(p_cand)
+        m, d = _check_prime_candidate(p_cand, root, n, e, c)
+        if m is not None:
+            return m, d, "ml_prime_atlas_window"
+
+    # Stage 3: Pure AI Bit-by-Bit Beam Candidates
     for p_cand in hints.get("p_beam_candidates", [])[:6]:
         budget.step()
+        if p_cand in seen_p:
+            continue
         m, d = _check_prime_candidate(p_cand, root, n, e, c)
         if m is not None:
             return m, d, "ml_bit_beam"
 
-    # Stage 3: Tight Prime-Pair Sieve around pred_p_est (+-30, 8 probes max)
+    # Stage 4: Tight Prime-Pair Sieve around pred_p_est (+-30, 8 probes max)
     ranked_res = hints.get("ranked_p_mod30", [])
     p_est = hints.get("pred_p_est", 0)
     if ranked_res and p_est >= 3:
@@ -204,9 +215,9 @@ def crack_public_key(
             if m is not None:
                 return m, d, "ml_prime_pair_sieve"
 
-    # Stage 4: Parity-Aligned Lehman-Fermat with Dense Rational Grid
+    # Stage 5: Parity-Aligned Lehman-Fermat with Dense Farey Rational Grid
     lehman_k = hints.get("lehman_multipliers", _DEFAULT_LEHMAN_GRID)
-    for k in lehman_k[:24]:
+    for k in lehman_k[:20]:
         budget.step()
         if k <= 0:
             continue
@@ -225,11 +236,11 @@ def crack_public_key(
         if m is not None:
             return m, d, "ml_lehman_warp"
 
-    # Stage 5a: O(1)-Stride Mod-6 Residue-Sieved Fermat (20 probes covers q/p <= 1.155)
+    # Stage 6a: O(1)-Stride Mod-6 Residue-Sieved Fermat (16 probes)
     min_a = math.isqrt(n - 1) + 1
     n_mod4 = n & 3
     n_mod3 = n % 3
-    fermat_cap = min(budget.limit, budget.used + 20)
+    fermat_cap = min(budget.limit, budget.used + 16)
     if n_mod3 == 2:
         target_mod6 = 3 if n_mod4 == 1 else 0
         a = min_a + ((target_mod6 - min_a) % 6)
@@ -276,7 +287,7 @@ def crack_public_key(
                 return m, d, "ml_residue_fermat"
             a += 1
 
-    # Stage 5b: 4x-Unrolled Batched-GCD Floyd Pollard's Rho
+    # Stage 6b: 4x-Unrolled Batched-GCD Floyd Pollard's Rho
     x_rho = 2
     y_rho = 2
     c_rho = 1
