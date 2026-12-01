@@ -448,4 +448,320 @@ def evolve_public_equations(bits: int, train_records: list[dict], val_records: l
         children.sort(key=lambda x: x[0], reverse=True)
         best_tr, best_expr, _, best_va_vec = children[0]
         best_va = _safe_corr(best_va_vec, y_va)
-        verified = 1 if (best_tr >= 0.18 and best_
+        verified = 1 if (best_tr >= 0.18 and best_va >= 0.12) else 0
+        save_evolved_equation(bits, "python_genetic", target_name, best_expr, best_tr, best_va, verified)
+        discovered.append({
+            "target_name": target_name,
+            "expression": best_expr,
+            "train_score": round(best_tr, 4),
+            "test_score": round(best_va, 4),
+            "verified": verified,
+        })
+    return discovered
+
+
+def _ratio_quantiles_to_multipliers(q15: float, q50: float, q85: float, count: int = 18) -> list[int]:
+    multipliers, seen = [], set()
+    grid = np.linspace(max(0.0, q15), max(0.05, q85), 16).tolist()
+    for lr in [max(0.0, q50)] + sorted(grid, key=lambda x: abs(x - q50)):
+        ratio = math.exp(min(lr, 8.0))
+        for max_den in (4, 9, 16):
+            frac = Fraction(ratio).limit_denominator(max_den)
+            k = frac.numerator * frac.denominator
+            if 1 <= k <= 512 and k not in seen:
+                seen.add(k)
+                multipliers.append(k)
+                if len(multipliers) >= count:
+                    return multipliers
+    if 1 not in seen:
+        multipliers.insert(0, 1)
+    return multipliers[:count]
+
+
+def _exact_algebraic_a_mod12(n: int) -> list[int]:
+    squares_mod24 = {0, 1, 4, 9, 12, 16}
+    return [a for a in range(12) if ((a * a - n) % 24) in squares_mod24]
+
+
+def _build_p_bit_beam(bit_probs: dict[str, float], max_p: int, beam_width: int = 10) -> list[int]:
+    """
+    Pure AI Bit-Beam Search: builds the most probable odd candidate primes `p` directly from
+    the neural/tree bit probabilities by flipping only the lowest-confidence uncertain bits.
+    """
+    if not bit_probs:
+        return []
+    ordered_bits = sorted((int(k), float(v)) for k, v in bit_probs.items())
+    base_val = 1  # Odd primes always have bit 0 == 1
+    uncertainties = []
+    for b_idx, prob_one in ordered_bits:
+        if prob_one >= 0.5:
+            base_val |= (1 << b_idx)
+        uncertainties.append((abs(prob_one - 0.5), b_idx))
+
+    # Sort bits from most uncertain (closest to 50/50) to most confident
+    uncertainties.sort(key=lambda x: x[0])
+    flip_bits = [b for _, b in uncertainties[:5]]
+
+    cands = []
+    seen = set()
+    # Try 0-bit flips, 1-bit flips, then 2-bit flips on the most uncertain bits
+    masks = [0] + [1 << i for i in range(len(flip_bits))]
+    for i in range(len(flip_bits)):
+        for j in range(i + 1, len(flip_bits)):
+            masks.append((1 << i) | (1 << j))
+
+    for mask in masks:
+        val = base_val
+        for bit_pos, b_idx in enumerate(flip_bits):
+            if (mask >> bit_pos) & 1:
+                val ^= (1 << b_idx)
+        if 3 <= val <= max_p and val not in seen:
+            seen.add(val)
+            cands.append(val)
+            if len(cands) >= beam_width:
+                break
+    return cands
+
+
+def train_open_book_brain(bits: int, train_records: list[dict]) -> dict:
+    """
+    ROOM 1 (OPEN BOOK): Updates SQLite's Prime-Pair Elimination Table AND trains:
+      1) Bit-by-bit classifiers for every bit of prime `p`
+      2) Prime-ratio quantile regressors (q15, q50, q85)
+      3) Prime-residue `(p mod 30)` + Fermat `(a mod 12)` + low-lap classifiers
+    """
+    elim_batch = []
+    for r in train_records:
+        c_jac = int(jacobi_symbol(r["c"], r["n"])) if r["n"] % 2 == 1 else 0
+        elim_batch.append({
+            "n_mod_30": r["n"] % 30,
+            "e_val": r["e"],
+            "c_jacobi": c_jac,
+            "p_mod_30": r["p"] % 30,
+            "q_mod_30": r["q"] % 30,
+            "sample_n": r["n"],
+            "sample_c": r["c"],
+            "sample_p": r["p"],
+            "sample_q": r["q"],
+            "crossed_off_pct": r["crossed_off_pct"],
+            "last_bits": bits,
+        })
+    record_prime_elimination_batch(elim_batch)
+
+    X_train = np.array([
+        extract_public_features({"e": r["e"], "n": r["n"], "c": r["c"]})
+        for r in train_records
+    ])
+    y_ratio = np.array([r["log_ratio"] for r in train_records])
+    y_amod = np.array([r["a_mod12"] for r in train_records])
+    y_pmod30 = np.array([r["p"] % 30 for r in train_records])
+    y_lap = np.array([r["low_lap"] for r in train_records])
+
+    reg_q50 = GradientBoostingRegressor(loss="squared_error", n_estimators=90, max_depth=4, random_state=42).fit(X_train, y_ratio)
+    reg_q15 = GradientBoostingRegressor(loss="quantile", alpha=0.15, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
+    reg_q85 = GradientBoostingRegressor(loss="quantile", alpha=0.85, n_estimators=70, max_depth=3, random_state=42).fit(X_train, y_ratio)
+
+    def fit_clf(y_arr: np.ndarray, max_iter: int = 55):
+        if len(set(y_arr.tolist())) < 2:
+            return _ConstModel(int(y_arr[0]))
+        return HistGradientBoostingClassifier(max_iter=max_iter, max_depth=4, random_state=42).fit(X_train, y_arr)
+
+    clf_amod = fit_clf(y_amod)
+    clf_pmod30 = fit_clf(y_pmod30)
+    clf_lap = fit_clf(y_lap, max_iter=45)
+
+    # Bit-by-Bit classifiers for prime p (bits 1 .. max_p_bits - 1; bit 0 is always 1)
+    max_p_bits = min(14, max(3, (bits // 2) + 1))
+    bit_clfs = {}
+    for b_idx in range(1, max_p_bits):
+        y_bit = np.array([(r["p"] >> b_idx) & 1 for r in train_records])
+        bit_clfs[b_idx] = fit_clf(y_bit, max_iter=45)
+
+    names = feature_names()
+    top_idx = np.argsort(reg_q50.feature_importances_)[::-1][:5]
+    top_features = [{"name": names[i], "importance": float(reg_q50.feature_importances_[i])} for i in top_idx]
+
+    return {
+        "reg_q50": reg_q50, "reg_q15": reg_q15, "reg_q85": reg_q85,
+        "clf_amod": clf_amod, "clf_pmod30": clf_pmod30, "clf_lap": clf_lap,
+        "bit_clfs": bit_clfs, "top_features": top_features,
+    }
+
+
+def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) -> tuple[list[dict], np.ndarray]:
+    """
+    ROOM 2 (BLIND): Uses ONLY public (e, n, c) + SQLite Prime-Pair Elimination priors to build
+    AI bit-beam candidates, ranked legal mod-30 prime residues, totient jump, and Lehman multipliers.
+    """
+    X_pub = np.array([extract_public_features(pub) for pub in public_challenges])
+    p15 = models["reg_q15"].predict(X_pub)
+    p50 = models["reg_q50"].predict(X_pub)
+    p85 = models["reg_q85"].predict(X_pub)
+
+    amod_probs = models["clf_amod"].predict_proba(X_pub)
+    amod_classes = list(models["clf_amod"].classes_)
+    pmod_probs = models["clf_pmod30"].predict_proba(X_pub)
+    pmod_classes = list(models["clf_pmod30"].classes_)
+
+    lap_classes = list(models["clf_lap"].classes_)
+    lap_probs_all = models["clf_lap"].predict_proba(X_pub)
+    lap_probs = lap_probs_all[:, lap_classes.index(1)] if 1 in lap_classes else np.zeros(len(public_challenges))
+
+    # Predict per-bit probabilities of p for every unseen public key
+    bit_prob_matrices = {}
+    for b_idx, clf in models["bit_clfs"].items():
+        cls_list = list(clf.classes_)
+        probs = clf.predict_proba(X_pub)
+        bit_prob_matrices[b_idx] = probs[:, cls_list.index(1)] if 1 in cls_list else np.zeros(len(public_challenges))
+
+    hints = []
+    for i, pub in enumerate(public_challenges):
+        n, e, c = pub["n"], pub["e"], pub["c"]
+        root = math.isqrt(n)
+        legal_pairs, elim_pct = legal_prime_pairs_mod30(n, e)
+        c_jac = int(jacobi_symbol(c, n)) if n % 2 == 1 else 0
+        db_priors = get_prime_elimination_priors(n % 30, e, c_jac)
+        prior_hits = {row["p_mod_30"]: int(row["hits"]) for row in db_priors}
+
+        # Rank legal `p mod 30` residues using BOTH ML probability AND SQLite elimination priors
+        legal_p_res = sorted({r for pair in legal_pairs for r in pair})
+        ranked_p_mod30 = sorted(
+            legal_p_res,
+            key=lambda r_val: (
+                (float(pmod_probs[i][pmod_classes.index(r_val)]) if r_val in pmod_classes else 0.0)
+                + 0.02 * math.log1p(prior_hits.get(r_val, 0))
+            ),
+            reverse=True,
+        )
+
+        # Build AI bit-by-bit probability map & candidate prime beam
+        p_bit_probs = {str(b_idx): round(float(bit_prob_matrices[b_idx][i]), 4) for b_idx in models["bit_clfs"]}
+        p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=10)
+
+        r_est = math.exp(min(max(0.0, float(p50[i])), 8.0))
+        p_est = max(3, int(round(math.sqrt(n / r_est))))
+        a_center = int(round(0.5 * math.sqrt(n) * (math.sqrt(r_est) + 1.0 / math.sqrt(r_est))))
+        mults = _ratio_quantiles_to_multipliers(float(p15[i]), float(p50[i]), float(p85[i]))
+
+        alg_valid_a = set(_exact_algebraic_a_mod12(n))
+        ranked_a_mod12 = sorted(
+            alg_valid_a,
+            key=lambda cls: float(amod_probs[i][amod_classes.index(cls)]) if cls in amod_classes else 0.0,
+            reverse=True,
+        )
+        hints.append({
+            "crossed_off_pct": round(elim_pct, 2),
+            "ranked_p_mod30": ranked_p_mod30,
+            "p_bit_probs": p_bit_probs,
+            "p_beam_candidates": p_beam,
+            "pred_p_est": p_est,
+            "pred_ratio_q50": r_est,
+            "pred_a_center": a_center,
+            "lehman_multipliers": mults,
+            "valid_a_mod12": ranked_a_mod12 if ranked_a_mod12 else list(alg_valid_a),
+            "cand_laps": [0, 1, 2, 3] if float(lap_probs[i]) > 0.25 else [0],
+        })
+    return hints, p50
+
+
+def _loop_calls_budget_step(loop_node: ast.AST) -> bool:
+    for child in ast.walk(loop_node):
+        if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr == "step":
+            return True
+    return False
+
+
+def validate_code_safety(code: str) -> tuple[bool, str]:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return False, f"SyntaxError: {exc}"
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in ALLOWED_IMPORTS:
+                    return False, f"Blocked import: {alias.name}"
+        elif isinstance(node, ast.ImportFrom):
+            if node.module not in ALLOWED_IMPORTS:
+                return False, f"Blocked import-from: {node.module}"
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in {"open", "eval", "exec", "__import__", "compile"}:
+                return False, f"Blocked builtin: {node.func.id}"
+        elif isinstance(node, (ast.For, ast.While)) and not _loop_calls_budget_step(node):
+            return False, f"Loop at line {node.lineno} missing required `budget.step()` call"
+    return True, "OK"
+
+
+def run_blind_subprocess(
+    code: str,
+    public_challenges: list[dict],
+    hints: list[dict],
+    probe_limit: int = 128,
+    timeout_s: int = 15,
+) -> dict:
+    """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public ML hints."""
+    safe, reason = validate_code_safety(code)
+    if not safe:
+        return {"ok": False, "error": reason, "outputs": [], "elapsed_s": 0.0}
+
+    for pub in public_challenges:
+        if FORBIDDEN_SECRET_KEYS.intersection(pub.keys()):
+            raise AssertionError("SECURITY VIOLATION: Secret fields detected in subprocess payload!")
+
+    src_dir = str(Path("src").resolve())
+    harness = f"""
+import json, sys, time
+sys.path.insert(0, {src_dir!r})
+from probe_budget import ProbeBudget, BudgetExceeded
+import candidate
+
+payload = json.loads(sys.stdin.read())
+outputs = []
+t0 = time.perf_counter()
+for pub, hint in zip(payload["public"], payload["hints"]):
+    budget = ProbeBudget(limit=payload["limit"])
+    m_rec, d_rec, tag = None, None, "error"
+    try:
+        res = candidate.crack_public_key(pub["e"], pub["n"], pub["c"], hint, budget)
+        if isinstance(res, tuple) and len(res) == 3:
+            m_rec, d_rec, tag = res
+        elif isinstance(res, tuple) and len(res) == 2:
+            m_rec, tag = res
+        else:
+            m_rec, tag = res, "custom"
+    except BudgetExceeded:
+        tag = "budget_exceeded"
+    except Exception as exc:
+        tag = f"exc:{{type(exc).__name__}}"
+    outputs.append({{"m": m_rec, "d": d_rec, "tag": tag, "probes": min(budget.used, payload["limit"])}})
+elapsed_s = time.perf_counter() - t0
+print(json.dumps({{"ok": True, "outputs": outputs, "elapsed_s": elapsed_s}}))
+"""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        Path(f"{tmpdir}/candidate.py").write_text(code)
+        Path(f"{tmpdir}/harness.py").write_text(harness)
+        try:
+            proc = subprocess.run(
+                [sys.executable, f"{tmpdir}/harness.py"],
+                input=json.dumps({"public": public_challenges, "hints": hints, "limit": probe_limit}),
+                text=True, capture_output=True, timeout=timeout_s,
+            )
+            if proc.returncode != 0:
+                return {"ok": False, "error": proc.stderr[-300:], "outputs": [], "elapsed_s": 0.0}
+            return json.loads(proc.stdout.strip())
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": f"Timeout > {timeout_s}s", "outputs": [], "elapsed_s": float(timeout_s)}
+
+
+def evaluate_blind_vault(code: str, vault: SealedChallengeVault, hints: list[dict] | None, probe_limit: int = 128) -> dict:
+    eff_hints = hints if hints is not None else [{} for _ in vault.public_challenges]
+    sub = run_blind_subprocess(code, vault.public_challenges, eff_hints, probe_limit=probe_limit)
+    if not sub["ok"]:
+        return {
+            "ok": False, "error": sub["error"], "accuracy": 0.0,
+            "avg_probes": float(probe_limit), "keys_per_sec": 0.0,
+            "avg_eliminated_pct": 0.0, "bit_accuracy_map": {},
+            "methods": {}, "failures": [], "audit_traces": [],
+        }
+    return vault.verify_after_decryption(sub["outputs"], eff_hints, sub["elapsed_s"])
