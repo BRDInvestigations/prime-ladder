@@ -1,6 +1,6 @@
 import math
 
-STRATEGY_VERSION = "v7.0-2048bit-times-table-atlas"
+STRATEGY_VERSION = "v7.1-2048bit-times-table-atlas"
 
 FEATURE_PRIMES = (
     3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43,
@@ -33,6 +33,19 @@ _PRIMORIAL_1511 = (
     * 1289 * 1291 * 1297 * 1301 * 1303 * 1307 * 1319 * 1321 * 1327 * 1361 * 1367 * 1373
     * 1381 * 1399 * 1409 * 1423 * 1427 * 1429 * 1433 * 1439 * 1447 * 1451 * 1453 * 1459
     * 1471 * 1481 * 1483 * 1487 * 1489 * 1493 * 1499 * 1511
+)
+_PRIMORIAL_2503 = (
+    _PRIMORIAL_1511 * 1523 * 1531 * 1543 * 1549 * 1553 * 1559 * 1567 * 1571 * 1579 * 1583
+    * 1597 * 1601 * 1607 * 1609 * 1613 * 1619 * 1621 * 1627 * 1637 * 1657 * 1663 * 1667
+    * 1669 * 1693 * 1697 * 1699 * 1709 * 1721 * 1723 * 1733 * 1741 * 1747 * 1753 * 1759
+    * 1777 * 1783 * 1787 * 1789 * 1801 * 1811 * 1823 * 1831 * 1847 * 1861 * 1867 * 1871
+    * 1873 * 1877 * 1879 * 1889 * 1901 * 1907 * 1913 * 1931 * 1933 * 1949 * 1951 * 1973
+    * 1979 * 1987 * 1993 * 1997 * 1999 * 2003 * 2011 * 2017 * 2027 * 2029 * 2039 * 2053
+    * 2063 * 2069 * 2081 * 2083 * 2087 * 2089 * 2099 * 2111 * 2113 * 2129 * 2131 * 2137
+    * 2141 * 2143 * 2153 * 2161 * 2179 * 2203 * 2207 * 2213 * 2221 * 2237 * 2239 * 2243
+    * 2251 * 2267 * 2269 * 2273 * 2281 * 2287 * 2293 * 2297 * 2309 * 2311 * 2333 * 2339
+    * 2341 * 2347 * 2351 * 2357 * 2371 * 2377 * 2381 * 2383 * 2389 * 2393 * 2399 * 2411
+    * 2417 * 2423 * 2437 * 2441 * 2447 * 2459 * 2467 * 2473 * 2477 * 2503
 )
 _DENSE_FAREY_K = (
     30, 20, 12, 35, 6, 40, 15, 28, 45, 2, 55, 36,
@@ -78,7 +91,7 @@ def _jacobi(a: int, n: int) -> int:
 def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]:
     """
     EVOLVABLE 2048-BIT-SAFE ML FEATURE PIPELINE (strictly public inputs e, n, c ONLY).
-    Returns (feature_values, feature_names). Gemini Hydrogen may autonomously evolve this function.
+    Returns (feature_values, feature_names).
     """
     root = math.isqrt(n)
     ceil_r = root + 1 if root * root < n else root
@@ -87,6 +100,7 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     mantissa = _safe_mantissa(n, bit_len)
     frac_above_sq = _safe_ratio(n - root * root, max(1, root))
     frac_below_ceil_sq = _safe_ratio(ceil_r * ceil_r - n, max(1, ceil_r))
+    sqrt_gap_ratio = _safe_ratio(n - root * root, max(1, ceil_r * ceil_r - root * root))
     c_norm = _safe_ratio(c, n)
     euler_res = _safe_ratio(pow(c, n + 1, n), n)
     euler_half = _safe_ratio(pow(c, (n - 1) >> 1, n), n) if (n & 1) == 1 else 0.0
@@ -101,16 +115,17 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     has_211_397 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and math.gcd(n, _PRIMORIAL_397) > 1) else 0.0
     has_401_751 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and math.gcd(n, _PRIMORIAL_751) > 1) else 0.0
     has_757_1511 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and has_401_751 == 0.0 and math.gcd(n, _PRIMORIAL_1511) > 1) else 0.0
+    has_1523_2503 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and has_401_751 == 0.0 and has_757_1511 == 0.0 and math.gcd(n, _PRIMORIAL_2503) > 1) else 0.0
 
     vals: list[float] = [
-        mantissa, frac_above_sq, frac_below_ceil_sq, c_norm, euler_res, euler_half,
+        mantissa, frac_above_sq, frac_below_ceil_sq, sqrt_gap_ratio, c_norm, euler_res, euler_half,
         xor_norm, pop_n, pop_c,
-        has_small_53, has_mid_97, has_101_199, has_211_397, has_401_751, has_757_1511,
+        has_small_53, has_mid_97, has_101_199, has_211_397, has_401_751, has_757_1511, has_1523_2503,
     ]
     names: list[str] = [
-        "mantissa_2", "frac_above_isqrt", "frac_below_ceil_sq", "c_over_n", "euler_resonance_c_n1", "euler_half_pow",
+        "mantissa_2", "frac_above_isqrt", "frac_below_ceil_sq", "sqrt_gap_ratio", "c_over_n", "euler_resonance_c_n1", "euler_half_pow",
         "xor_nc_norm", "popcount_n", "popcount_c",
-        "has_factor_le_53", "has_factor_59_97", "has_factor_101_199", "has_factor_211_397", "has_factor_401_751", "has_factor_757_1511",
+        "has_factor_le_53", "has_factor_59_97", "has_factor_101_199", "has_factor_211_397", "has_factor_401_751", "has_factor_757_1511", "has_factor_1523_2503",
     ]
 
     # Public low-order & high-order binary bits of n (scale-invariant up to 2048-bit+)
@@ -130,10 +145,14 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         vals.append(float(_jacobi(n % sp, sp)))
         names.append(f"legendre_n_{sp}")
 
-    # Times-table wheel geometry (mod 8, 24, 30, 60, 210, 2310) & ciphertext Jacobi signature
+    # Times-table wheel geometry & Fermat/Jacobi signatures
     jac_c = float(_jacobi(c, n)) if (n & 1) == 1 else 0.0
+    jac_c1 = float(_jacobi(c + 1, n)) if (n & 1) == 1 else 0.0
     vals.extend([
         jac_c,
+        jac_c1,
+        (ceil_r & 3) / 4.0,
+        ((ceil_r * ceil_r - n) & 7) / 8.0,
         (n & 7) / 8.0,
         (n % 24) / 24.0,
         (n % 30) / 30.0,
@@ -142,9 +161,12 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         (n % 2310) / 2310.0,
         math.log(e + 1.0),
     ])
-    names.extend(["jacobi_c_n", "n_mod_8", "n_mod_24", "n_mod_30", "n_mod_60", "n_mod_210", "n_mod_2310", "log_e"])
+    names.extend([
+        "jacobi_c_n", "jacobi_c1_n", "fermat_a_mod_4", "fermat_b2_mod_8",
+        "n_mod_8", "n_mod_24", "n_mod_30", "n_mod_60", "n_mod_210", "n_mod_2310", "log_e",
+    ])
 
-    # 2048-bit-safe low-lap e-th root proximity signals (uses math.log on big ints, never float(val))
+    # 2048-bit-safe low-lap e-th root proximity signals
     for k in range(4):
         if e <= 17:
             val_k = c + k * n
@@ -164,21 +186,19 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
 def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
     """
     EVOLVABLE 2048-BIT-SAFE HINT REFINEMENT HOOK (strictly public inputs e, n, c + ML base_hints).
-    Preserves Prime Atlas candidates and calibrates Lehman/prime-position priors safely at any bit size.
     """
     hints = dict(base_hints)
     root = math.isqrt(n)
 
-    g_hi = math.gcd(n, _PRIMORIAL_1511)
+    g_hi = math.gcd(n, _PRIMORIAL_2503)
     if 1 < g_hi < n and g_hi <= root:
         beam = list(hints.get("p_beam_candidates", []))
         if g_hi not in beam:
             beam.insert(0, g_hi)
         hints["p_beam_candidates"] = beam[:14]
-    elif g_hi == 1 and hints.get("pred_p_est", 0) < 1523:
-        hints["pred_p_est"] = min(root, max(1523, int(hints.get("pred_p_est", 1523))))
+    elif g_hi == 1 and hints.get("pred_p_est", 0) < 2521:
+        hints["pred_p_est"] = min(root, max(2521, int(hints.get("pred_p_est", 2521))))
 
-    # Blend ML continued-fraction multipliers with the Dense Farey Grid without duplicates
     ml_mults = list(hints.get("lehman_multipliers", []))
     merged: list[int] = []
     seen = set()

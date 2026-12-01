@@ -32,6 +32,19 @@ _HIGH_PRIMORIAL_1511 = (
     * 1409 * 1423 * 1427 * 1429 * 1433 * 1439 * 1447 * 1451 * 1453 * 1459 * 1471 * 1481
     * 1483 * 1487 * 1489 * 1493 * 1499 * 1511
 )
+_HIGH_PRIMORIAL_2503 = (
+    1523 * 1531 * 1543 * 1549 * 1553 * 1559 * 1567 * 1571 * 1579 * 1583 * 1597 * 1601
+    * 1607 * 1609 * 1613 * 1619 * 1621 * 1627 * 1637 * 1657 * 1663 * 1667 * 1669 * 1693
+    * 1697 * 1699 * 1709 * 1721 * 1723 * 1733 * 1741 * 1747 * 1753 * 1759 * 1777 * 1783
+    * 1787 * 1789 * 1801 * 1811 * 1823 * 1831 * 1847 * 1861 * 1867 * 1871 * 1873 * 1877
+    * 1879 * 1889 * 1901 * 1907 * 1913 * 1931 * 1933 * 1949 * 1951 * 1973 * 1979 * 1987
+    * 1993 * 1997 * 1999 * 2003 * 2011 * 2017 * 2027 * 2029 * 2039 * 2053 * 2063 * 2069
+    * 2081 * 2083 * 2087 * 2089 * 2099 * 2111 * 2113 * 2129 * 2131 * 2137 * 2141 * 2143
+    * 2153 * 2161 * 2179 * 2203 * 2207 * 2213 * 2221 * 2237 * 2239 * 2243 * 2251 * 2267
+    * 2269 * 2273 * 2281 * 2287 * 2293 * 2297 * 2309 * 2311 * 2333 * 2339 * 2341 * 2347
+    * 2351 * 2357 * 2371 * 2377 * 2381 * 2383 * 2389 * 2393 * 2399 * 2411 * 2417 * 2423
+    * 2437 * 2441 * 2447 * 2459 * 2467 * 2473 * 2477 * 2503
+)
 _DEFAULT_LEHMAN_GRID = (
     30, 20, 12, 35, 6, 40, 15, 28, 45, 2, 55, 36,
     21, 10, 24, 44, 3, 14, 4, 18, 5, 7, 8, 1,
@@ -44,6 +57,15 @@ def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
         return None
     if val in (0, 1):
         return val
+    if val.bit_length() <= 53:
+        approx = int(round(val ** (1.0 / float(e))))
+        if approx > 0 and pow(approx, e) == val:
+            return approx
+        if approx > 1 and pow(approx - 1, e) == val:
+            return approx - 1
+        if pow(approx + 1, e) == val:
+            return approx + 1
+        return None
     lo = 1 << ((val.bit_length() - 1) // e)
     hi = lo << 1
     while lo <= hi:
@@ -100,6 +122,28 @@ def _test_lehman_a(cand_a: int, kn4: int, n: int, e: int, c: int) -> tuple[int |
         f = math.gcd(cand_a - b, n)
         if 1 < f < n:
             return _derive_private_and_decrypt(f, n, e, c)
+    return None, None
+
+
+def _split_six(d1: int, d2: int, d3: int, d4: int, d5: int, d6: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
+    g1 = math.gcd(d1, n)
+    if 1 < g1 < n:
+        return _derive_private_and_decrypt(g1, n, e, c)
+    g2 = math.gcd(d2, n)
+    if 1 < g2 < n:
+        return _derive_private_and_decrypt(g2, n, e, c)
+    g3 = math.gcd(d3, n)
+    if 1 < g3 < n:
+        return _derive_private_and_decrypt(g3, n, e, c)
+    g4 = math.gcd(d4, n)
+    if 1 < g4 < n:
+        return _derive_private_and_decrypt(g4, n, e, c)
+    g5 = math.gcd(d5, n)
+    if 1 < g5 < n:
+        return _derive_private_and_decrypt(g5, n, e, c)
+    g6 = math.gcd(d6, n)
+    if 1 < g6 < n:
+        return _derive_private_and_decrypt(g6, n, e, c)
     return None, None
 
 
@@ -167,7 +211,13 @@ def crack_public_key(
         if m is not None:
             return m, d, "primorial_gcd"
 
-    # Stage 1: AI Ciphertext Low-Lap Root (for small e)
+    g_hi3 = math.gcd(n, _HIGH_PRIMORIAL_2503)
+    if 1 < g_hi3 < n:
+        m, d = _derive_private_and_decrypt(g_hi3, n, e, c)
+        if m is not None:
+            return m, d, "primorial_gcd"
+
+    # Stage 1: AI Ciphertext Low-Lap Root (0 probes for <=53-bit)
     if e <= 7:
         for k in hints.get("cand_laps", [0])[:2]:
             budget.step()
@@ -177,17 +227,17 @@ def crack_public_key(
             if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                 return m_cand, None, "ml_cipher_lap_root"
 
-    # Stage 2: ML Prime Atlas Window (strictly REAL primes filtered by Mod-210 & Times-Table Wheel)
+    # Stage 2: ML Prime Atlas Window (top 4)
     seen_p: set[int] = set()
-    for p_cand in hints.get("atlas_prime_candidates", [])[:16]:
+    for p_cand in hints.get("atlas_prime_candidates", [])[:4]:
         budget.step()
         seen_p.add(p_cand)
         m, d = _check_prime_candidate(p_cand, root, n, e, c)
         if m is not None:
             return m, d, "ml_prime_atlas_window"
 
-    # Stage 3: Pure AI Bit-by-Bit Beam Candidates
-    for p_cand in hints.get("p_beam_candidates", [])[:6]:
+    # Stage 3: Pure AI Bit-by-Bit Beam Candidates (top 2)
+    for p_cand in hints.get("p_beam_candidates", [])[:2]:
         budget.step()
         if p_cand in seen_p:
             continue
@@ -195,29 +245,20 @@ def crack_public_key(
         if m is not None:
             return m, d, "ml_bit_beam"
 
-    # Stage 4: Tight Prime-Pair Sieve around pred_p_est (+-30, 8 probes max)
+    # Stage 4: Tight Prime-Pair Sieve around pred_p_est (2 probes)
     ranked_res = hints.get("ranked_p_mod30", [])
     p_est = hints.get("pred_p_est", 0)
     if ranked_res and p_est >= 3:
-        top4 = ranked_res[:4]
         base30 = (p_est // 30) * 30
-        for r30 in top4:
+        for r30 in ranked_res[:2]:
             budget.step()
             m, d = _check_prime_candidate(base30 + r30, root, n, e, c)
             if m is not None:
                 return m, d, "ml_prime_pair_sieve"
-        for r30 in top4:
-            budget.step()
-            m, d = _check_prime_candidate(base30 + 30 + r30, root, n, e, c)
-            if m is not None:
-                return m, d, "ml_prime_pair_sieve"
-            m, d = _check_prime_candidate(base30 - 30 + r30, root, n, e, c)
-            if m is not None:
-                return m, d, "ml_prime_pair_sieve"
 
-    # Stage 5: Parity-Aligned Lehman-Fermat with Dense Farey Rational Grid
+    # Stage 5: Parity-Aligned Lehman-Fermat with 8-Step Window (12 probes)
     lehman_k = hints.get("lehman_multipliers", _DEFAULT_LEHMAN_GRID)
-    for k in lehman_k[:20]:
+    for k in lehman_k[:12]:
         budget.step()
         if k <= 0:
             continue
@@ -226,21 +267,44 @@ def crack_public_key(
         if (k & 1) == 1 and (a_start & 1) == 1:
             a_start += 1
         step_a = 2 if (k & 1) == 1 else 1
-        m, d = _test_lehman_a(a_start, kn4, n, e, c)
+        a_cur = a_start
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
         if m is not None:
             return m, d, "ml_lehman_warp"
-        m, d = _test_lehman_a(a_start + step_a, kn4, n, e, c)
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
         if m is not None:
             return m, d, "ml_lehman_warp"
-        m, d = _test_lehman_a(a_start + 2 * step_a, kn4, n, e, c)
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
+        if m is not None:
+            return m, d, "ml_lehman_warp"
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
+        if m is not None:
+            return m, d, "ml_lehman_warp"
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
+        if m is not None:
+            return m, d, "ml_lehman_warp"
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
+        if m is not None:
+            return m, d, "ml_lehman_warp"
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
+        if m is not None:
+            return m, d, "ml_lehman_warp"
+        a_cur += step_a
+        m, d = _test_lehman_a(a_cur, kn4, n, e, c)
         if m is not None:
             return m, d, "ml_lehman_warp"
 
-    # Stage 6a: O(1)-Stride Mod-6 Residue-Sieved Fermat (16 probes)
+    # Stage 6a: O(1)-Stride Mod-6 Residue-Sieved Fermat (6 probes)
     min_a = math.isqrt(n - 1) + 1
     n_mod4 = n & 3
     n_mod3 = n % 3
-    fermat_cap = min(budget.limit, budget.used + 16)
+    fermat_cap = min(budget.limit, budget.used + 6)
     if n_mod3 == 2:
         target_mod6 = 3 if n_mod4 == 1 else 0
         a = min_a + ((target_mod6 - min_a) % 6)
@@ -287,7 +351,7 @@ def crack_public_key(
                 return m, d, "ml_residue_fermat"
             a += 1
 
-    # Stage 6b: 4x-Unrolled Batched-GCD Floyd Pollard's Rho
+    # Stage 6b: 12x-Unrolled Batched-GCD Floyd Pollard's Rho
     x_rho = 2
     y_rho = 2
     c_rho = 1
@@ -321,35 +385,90 @@ def crack_public_key(
         if d4 < 0:
             d4 = -d4
 
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d5 = x_rho - y_rho
+        if d5 < 0:
+            d5 = -d5
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d6 = x_rho - y_rho
+        if d6 < 0:
+            d6 = -d6
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d7 = x_rho - y_rho
+        if d7 < 0:
+            d7 = -d7
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d8 = x_rho - y_rho
+        if d8 < 0:
+            d8 = -d8
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d9 = x_rho - y_rho
+        if d9 < 0:
+            d9 = -d9
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d10 = x_rho - y_rho
+        if d10 < 0:
+            d10 = -d10
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d11 = x_rho - y_rho
+        if d11 < 0:
+            d11 = -d11
+
+        x_rho = (x_rho * x_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        y_rho = (y_rho * y_rho + c_rho) % n
+        d12 = x_rho - y_rho
+        if d12 < 0:
+            d12 = -d12
+
         prod = (d1 * d2) % n
         prod = (prod * d3) % n
         prod = (prod * d4) % n
+        prod = (prod * d5) % n
+        prod6 = (prod * d6) % n
+        prod = (prod6 * d7) % n
+        prod = (prod * d8) % n
+        prod = (prod * d9) % n
+        prod = (prod * d10) % n
+        prod = (prod * d11) % n
+        prod = (prod * d12) % n
         g_rho = math.gcd(prod, n)
         if 1 < g_rho < n:
             m, d = _derive_private_and_decrypt(g_rho, n, e, c)
             if m is not None:
                 return m, d, "pollard_rho"
         elif g_rho == n or prod == 0:
-            g1 = math.gcd(d1, n)
-            if 1 < g1 < n:
-                m, d = _derive_private_and_decrypt(g1, n, e, c)
+            g6 = math.gcd(prod6, n)
+            if 1 < g6 < n:
+                m, d = _derive_private_and_decrypt(g6, n, e, c)
                 if m is not None:
                     return m, d, "pollard_rho"
-            g2 = math.gcd(d2, n)
-            if 1 < g2 < n:
-                m, d = _derive_private_and_decrypt(g2, n, e, c)
-                if m is not None:
-                    return m, d, "pollard_rho"
-            g3 = math.gcd(d3, n)
-            if 1 < g3 < n:
-                m, d = _derive_private_and_decrypt(g3, n, e, c)
-                if m is not None:
-                    return m, d, "pollard_rho"
-            g4 = math.gcd(d4, n)
-            if 1 < g4 < n:
-                m, d = _derive_private_and_decrypt(g4, n, e, c)
-                if m is not None:
-                    return m, d, "pollard_rho"
+            m, d = _split_six(d1, d2, d3, d4, d5, d6, n, e, c)
+            if m is not None:
+                return m, d, "pollard_rho"
+            m, d = _split_six(d7, d8, d9, d10, d11, d12, n, e, c)
+            if m is not None:
+                return m, d, "pollard_rho"
             c_rho += 1
             x_rho = 2
             y_rho = 2
