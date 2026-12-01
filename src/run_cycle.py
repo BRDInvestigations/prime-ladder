@@ -41,6 +41,7 @@ from equation_lab import (
     validate_code_safety,
 )
 from gemini_evolver import (
+    FAIR_PROBE_LIMIT,
     MAX_PROJECT_BUDGET_GBP,
     MAX_RUN_BUDGET_GBP,
     PRE_CALL_BUFFER_GBP,
@@ -53,11 +54,11 @@ SOLVER_PATH = Path("src/active_solver.py")
 STRATEGY_PATH = Path("src/ml_strategies.py")
 REPORT_PATH = Path("reports/CHAT_REPORT.md")
 FULL_HISTORY_PATH = Path("reports/FULL_HISTORY.md")
-PROBE_LIMIT = 2048
+PROBE_LIMIT = FAIR_PROBE_LIMIT
 MAX_API_CALLS_PER_RUN = 2
 
 
-def _init_v6_extensions() -> None:
+def _init_v7_extensions() -> None:
     init_db()
     with get_conn() as conn:
         _ensure_columns(conn, "lab_state", {
@@ -65,7 +66,7 @@ def _init_v6_extensions() -> None:
             "total_spend_gbp": "REAL NOT NULL DEFAULT 0.0",
         })
         _ensure_columns(conn, "api_ledger", {
-            "thinking_level": "TEXT DEFAULT 'medium'",
+            "thinking_level": "TEXT DEFAULT 'high'",
             "cost_usd": "REAL DEFAULT 0.0",
             "cost_gbp": "REAL DEFAULT 0.0",
         })
@@ -113,7 +114,12 @@ def _can_spend_gemini(run_spent_gbp: float, run_api_calls: int) -> tuple[bool, s
 
 
 def _pick_thinking_level(bits: int) -> str:
-    """Starts at medium thinking; auto-escalates to high thinking if a medium call at `bits` didn't clear 90%."""
+    """
+    Uses deep `high` thinking automatically from 40-bit upward for original theory & compression
+    discovery; below 40-bit starts at `medium` and escalates to `high` if a wall persists.
+    """
+    if bits >= 40:
+        return "high"
     with get_conn() as conn:
         prior = conn.execute(
             "SELECT thinking_level FROM api_ledger WHERE bits = ? ORDER BY call_id DESC LIMIT 1",
@@ -126,20 +132,57 @@ def _pick_thinking_level(bits: int) -> str:
 
 def _attach_sim_priors(hints: list[dict], sim_report: dict | None) -> list[dict]:
     """Merges leak-free empirical multipliers from local algebraic simulation into public hints."""
-    if not sim_report:
+    if not sim_report or not isinstance(sim_report, dict):
         return hints
-    emp_ks = [int(k) for k in sim_report.get("empirical_lehman_top_k", []) if int(k) > 0]
-    if not emp_ks:
-        return hints
+
+    emp_ks = [int(k) for k in sim_report.get("empirical_lehman_top_k", []) if isinstance(k, (int, float)) and int(k) > 0]
+    sq_ks = [
+        int(k)
+        for k in (sim_report.get("squfof_top_k") or sim_report.get("empirical_squfof_top_k") or [])
+        if isinstance(k, (int, float)) and int(k) > 0
+    ]
     for h in hints:
-        cur = list(h.get("lehman_multipliers", []))
-        seen = set(cur)
-        for k in emp_ks:
-            if k not in seen:
-                cur.append(k)
-                seen.add(k)
-        h["lehman_multipliers"] = cur[:24]
+        if emp_ks:
+            cur = list(h.get("lehman_multipliers", []))
+            seen = set(cur)
+            for k in emp_ks:
+                if k not in seen:
+                    cur.append(k)
+                    seen.add(k)
+            h["lehman_multipliers"] = cur[:24]
+        if sq_ks:
+            cur_sq = list(h.get("squfof_multipliers", []))
+            seen_sq = set(cur_sq)
+            for k in sq_ks:
+                if k not in seen_sq:
+                    cur_sq.append(k)
+                    seen_sq.add(k)
+            h["squfof_multipliers"] = cur_sq[:16]
     return hints
+
+
+def _format_sim_summary(sim_report: dict | None) -> str:
+    """Builds a crash-proof one-line summary of whichever metrics algebra_sim.py returned."""
+    if not sim_report or not isinstance(sim_report, dict) or not sim_report.get("corpus_size"):
+        return ""
+    parts: list[str] = []
+    skip_keys = {"corpus_size", "sample_hard_q_over_p_ratios"}
+    for key, val in sim_report.items():
+        if key in skip_keys:
+            continue
+        if isinstance(val, dict):
+            if "hit_rate" in val:
+                rule = val.get("rule") or val.get("name") or ""
+                lbl = f"{key}({rule})" if rule else key
+                parts.append(f"`{lbl}`: `{float(val['hit_rate']) * 100:.1f}%`")
+            elif "avg_steps" in val or "smooth_rate" in val:
+                inner = ", ".join(f"{ik}={iv}" for ik, iv in list(val.items())[:3])
+                parts.append(f"`{key}`: `{inner}`")
+        elif isinstance(val, float) and ("rate" in key or "density" in key):
+            parts.append(f"`{key}`: `{val * 100:.1f}%`")
+        elif isinstance(val, list) and val and key.endswith("_k"):
+            parts.append(f"`{key}`: `{val[:6]}`")
+    return " | ".join(parts[:6])
 
 
 def load_hard_replay_samples(bits: int, excluded_moduli: set[int], limit: int = 80) -> list[dict]:
@@ -281,7 +324,7 @@ def execute_decrypt_request(
     exp_raw = expected_answer_input.strip()
 
     try:
-        print(f"[DECRYPT] Preparing {bits}-bit Path-B blind brain (£0.00 API, {PROBE_LIMIT} fair probes)...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit v7 blind brain (£0.00 API, {PROBE_LIMIT} fair probes)...", flush=True)
         train_records, _, _ = generate_bit_splits(bits=bits, target_unique_n=240, seed=777)
         models = train_open_book_brain(bits, train_records, record_db=True)
         solver_code = SOLVER_PATH.read_text()
@@ -424,7 +467,7 @@ def run_single_cycle(
 ) -> tuple[int, bool, float, int, dict]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) Path-B cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v7 Theory & Compression cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
@@ -433,16 +476,11 @@ def run_single_cycle(
         train_records = train_records + replay_rows
         print(f"[CYCLE] Replayed {len(replay_rows)} hard keys into Open-Book training.", flush=True)
 
-    # £0.00 Local Algebraic Loop-Around Simulation Sandbox
+    # £0.00 Local Algebraic & Compression Simulation Sandbox
     sim_report = run_algebraic_simulations(bits, train_records, held_out_n)
-    if sim_report.get("corpus_size", 0) > 0:
-        print(
-            f"[SIMDBOX] Tested {sim_report['corpus_size']} hard keys -> "
-            f"(p+1) Lucas={sim_report['lucas_p_plus_1_best']['hit_rate']*100:.1f}%, "
-            f"(p-1)={sim_report['pollard_p_minus_1_best']['hit_rate']*100:.1f}%, "
-            f"Lehman peak={sim_report['empirical_lehman_peak_rate']*100:.1f}%",
-            flush=True,
-        )
+    sim_line = _format_sim_summary(sim_report)
+    if sim_line:
+        print(f"[SIMBOX] {sim_report.get('corpus_size', 0)} keys -> {sim_line.replace('`', '')}", flush=True)
 
     evolved_eqs = evolve_public_equations(bits, train_records, prac_records, seed=cycle_seed)
     print(f"[GENETIC] Best equation: {evolved_eqs[0]['expression']} (val_corr={evolved_eqs[0]['test_score']})", flush=True)
@@ -490,7 +528,7 @@ def run_single_cycle(
             """,
             (
                 bits, approx_digits, "python_ml",
-                f"SQUFOF + Lucas + Atlas (`{top_f['name']}`)",
+                f"Compression + ECM + Lucas + Atlas (`{top_f['name']}`)",
                 f"Eliminated {test_ml['avg_eliminated_pct']:.1f}% Mod-210 pairs; trained {len(train_records)} keys; saved {probe_saving:.1f} probes",
                 prac_lift, test_lift, ml_verified,
             ),
@@ -514,7 +552,7 @@ def run_single_cycle(
             used_gemini = 1
             run_api_calls += 1
             level = _pick_thinking_level(bits)
-            print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking) with Simulation Scorecard for {bits}-bit...", flush=True)
+            print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking, Optimizer vs Theorist) for {bits}-bit...", flush=True)
             try:
                 past_pats = load_past_patterns()
                 proposal, tok = propose_upgrade(
@@ -545,12 +583,12 @@ def run_single_cycle(
                     except Exception as s_exc:
                         print(f"[GEMINI STRATEGY SKIPPED] {s_exc}", flush=True)
 
-                # 2. Build Head-to-Head Solver Tournament Bracket
+                # 2. Optimizer vs. Wildcard Theorist Head-to-Head Tournament
                 raw_variants: list[tuple[str, str, str]] = []
                 if solver_a:
-                    raw_variants.append(("Variant-A", solver_a, proposal["rationale"]))
+                    raw_variants.append(("Variant-A(Optimizer)", solver_a, proposal["rationale"]))
                 if solver_b and solver_b != solver_a:
-                    raw_variants.append(("Variant-B", solver_b, proposal.get("alt_rationale") or proposal["rationale"]))
+                    raw_variants.append(("Variant-B(Theorist)", solver_b, proposal.get("alt_rationale") or proposal["rationale"]))
                 if not raw_variants and strategy_changed:
                     raw_variants.append(("Strategy-Only", current_solver, proposal["rationale"]))
 
@@ -564,19 +602,27 @@ def run_single_cycle(
                         continue
                     p_eval = evaluate_blind_vault(v_solver, prac_vault, cand_prac_hints, PROBE_LIMIT)
                     if p_eval["ok"]:
+                        print(
+                            f"[TOURNAMENT ENTRY] {v_label} -> prac={p_eval['accuracy']*100:.1f}% ({p_eval['avg_probes']:.1f}p)",
+                            flush=True,
+                        )
                         tournament_entries.append((v_label, v_solver, eff_strategy, cand_prac_hints, cand_test_hints, p_eval, v_rat))
-                    # If strategy also changed, test solver with baseline hints too so a noisy feature edit never sinks a winning solver
                     if strategy_changed and v_solver != current_solver:
                         p_eval_base = evaluate_blind_vault(v_solver, prac_vault, prac_hints, PROBE_LIMIT)
                         if p_eval_base["ok"]:
-                            tournament_entries.append((f"{v_label}(base-ML)", v_solver, current_strategy, prac_hints, test_hints, p_eval_base, v_rat))
+                            tournament_entries.append((f"{v_label}[base-ML]", v_solver, current_strategy, prac_hints, test_hints, p_eval_base, v_rat))
 
+                audit_rationale = proposal["rationale"]
                 if tournament_entries:
+                    base_prac_acc = prac_ml["accuracy"] if prac_ml["ok"] else 0.0
+                    base_test_acc = test_ml["accuracy"] if test_ml["ok"] else 0.0
+
                     tournament_entries.sort(key=lambda item: (item[5]["accuracy"], -item[5]["avg_probes"]), reverse=True)
                     win_label, win_solver, win_strategy, _, win_test_hints, cand_prac, win_rat = tournament_entries[0]
                     cand_test = evaluate_blind_vault(win_solver, test_vault, win_test_hints, PROBE_LIMIT)
+                    audit_rationale = f"[{win_label}] {win_rat}"
                     print(
-                        f"[TOURNAMENT] Winner={win_label} -> prac={cand_prac['accuracy']*100:.1f}% ({cand_prac['avg_probes']:.1f}p), "
+                        f"[TOURNAMENT WINNER] {win_label} -> prac={cand_prac['accuracy']*100:.1f}% ({cand_prac['avg_probes']:.1f}p), "
                         f"test={cand_test['accuracy']*100:.1f}% ({cand_test['avg_probes']:.1f}p)",
                         flush=True,
                     )
@@ -590,7 +636,10 @@ def run_single_cycle(
                         or (cand_test["accuracy"] >= test_ml["accuracy"] and cand_test["avg_probes"] < test_ml["avg_probes"] * 0.92)
                     )
 
+                    prac_gain = cand_prac["accuracy"] - base_prac_acc
+                    test_gain = cand_test["accuracy"] - base_test_acc
                     diff_chunks = []
+
                     if improves_prac and improves_test:
                         if win_strategy != current_strategy:
                             diff_chunks.append("".join(difflib.unified_diff(
@@ -613,12 +662,11 @@ def run_single_cycle(
                             f"test={cand_test['accuracy']*100:.1f}%)"
                         )
                     diff_text = "".join(diff_chunks)
-                    prac_gain = cand_prac["accuracy"] - (prac_ml["accuracy"] if not promoted else prac_blind["accuracy"])
-                    test_gain = cand_test["accuracy"] - (test_ml["accuracy"] if not promoted else test_blind["accuracy"])
                 else:
                     diff_text, prac_gain, test_gain = "", 0.0, 0.0
                     rej_str = "; ".join(reject_reasons)[:90] or "No valid variant"
                     summary = f"Rejected by Path-B AST gate ({rej_str})"
+                    audit_rationale = f"AST Rejected ({rej_str}) | {proposal['rationale']}"
 
                 print(f"[GEMINI] Done ({level}) -> promoted={promoted}, cost=£{tok['cost_gbp']:.4f} (${tok['cost_usd']:.4f})", flush=True)
 
@@ -633,7 +681,7 @@ def run_single_cycle(
                         (
                             bits, approx_digits, tok["model"], level, tok["input_tokens"], tok["thought_tokens"],
                             tok["cached_tokens"], tok["output_tokens"], tok["total_tokens"],
-                            tok["cost_usd"], tok["cost_gbp"], promoted, proposal["rationale"], diff_text[:4000],
+                            tok["cost_usd"], tok["cost_gbp"], promoted, audit_rationale[:1200], diff_text[:4000],
                         ),
                     )
                     for pat in proposal.get("discovered_patterns", []):
@@ -832,21 +880,16 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v6 (Path B) — Fair Algebraic, SQUFOF & Lucas AI Report",
+        "# Prime Ladder v7 (Path B) — Autonomous Compression, ECM & Theorist Report",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
         f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg fair probes (Cap: `{PROBE_LIMIT}`, anti-unroll & anti-primorial enforced) | `{state['best_keys_per_sec']:.0f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
         f"- **Open Cost & Budget Ledger:** This run: **`£{run_spent_gbp:.4f}`** (cap `£{MAX_RUN_BUDGET_GBP:.2f}`, rem `£{run_rem:.2f}`) | Lifetime: **`£{proj_gbp:.4f}` / `${proj_usd:.4f}`** (cap `£{MAX_PROJECT_BUDGET_GBP:.2f}`, rem `£{proj_rem:.2f}`) | `{int(state['api_calls_made'])}` API calls vs `{int(state['api_calls_saved'])}` £0.00 local cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
         f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{atlas210_total['cnt']}` Mod-210 wheel rules (`{atlas210_total['tot']}` hits) | `{elim_total['cnt']}` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`",
     ]
-    if latest_sim and latest_sim.get("corpus_size", 0) > 0:
-        lines.append(
-            f"- **Latest £0.00 Algebraic Simulation Sandbox (`{latest_sim['corpus_size']}` hard keys):** "
-            f"`(p+1)` Lucas (`{latest_sim['lucas_p_plus_1_best']['rule']}`): `{latest_sim['lucas_p_plus_1_best']['hit_rate']*100:.1f}%` | "
-            f"`(p-1)` Smooth Power: `{latest_sim['pollard_p_minus_1_best']['hit_rate']*100:.1f}%` | "
-            f"Fair Orbit: `{latest_sim['fair_twisted_orbit_best']['hit_rate']*100:.1f}%` | "
-            f"Top Empirical `k`: `{latest_sim['empirical_lehman_top_k'][:8]}`"
-        )
+    sim_line = _format_sim_summary(latest_sim)
+    if sim_line:
+        lines.append(f"- **Latest £0.00 Compression & Algebraic Simulation (`{latest_sim['corpus_size']}` hard keys):** {sim_line}")
     lines.append("")
 
     if all_user_runs:
@@ -870,7 +913,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     if eq_rows:
         lines += [
             "",
-            "## 3. Evolved Equations & Simulated Loop-Around Formulas (£0.00 Local Discovery)",
+            "## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)",
             "| Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |",
             "|---:|---|---|---|---:|---:|:---:|",
         ]
@@ -921,7 +964,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
 
     if apis:
         ap = apis[0]
-        lvl = ap["thinking_level"] if "thinking_level" in ap.keys() else "medium"
+        lvl = ap["thinking_level"] if "thinking_level" in ap.keys() else "high"
         c_gbp = float(ap["cost_gbp"] or 0.0) if "cost_gbp" in ap.keys() else 0.0
         lines += [
             "",
@@ -936,7 +979,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v6 — Complete Permanent History (Never Truncated)",
+        "# Prime Ladder v7 — Complete Permanent History (Never Truncated)",
         f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
         "## All Interactive Decrypt Runs",
@@ -959,7 +1002,7 @@ def main():
     parser.add_argument("--expected-answer", type=str, default="")
     args = parser.parse_args()
 
-    _init_v6_extensions()
+    _init_v7_extensions()
     _backfill_historical_spend()
 
     state = get_state()
@@ -977,7 +1020,7 @@ def main():
                 break
             prev = bits
             bits, used_api, run_spent_gbp, run_api_calls, latest_sim = run_single_cycle(
-                bits, 6000 + int(get_state()["total_cycles"]) + step, run_spent_gbp, run_api_calls
+                bits, 7000 + int(get_state()["total_cycles"]) + step, run_spent_gbp, run_api_calls
             )
             if bits == prev and not used_api:
                 break
