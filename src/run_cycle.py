@@ -1,9 +1,27 @@
 import argparse
 import difflib
 import json
+import os
 from pathlib import Path
+import numpy as np
+
 from db import init_db, get_conn, get_state, update_state
-from ml_engine import generate_disjoint_splits, train_and_build_hints, benchmark_solver_code
+from message_codec import (
+    get_stage_capacity,
+    encode_user_message,
+    try_decode_base42,
+    parse_public_bundle,
+    sync_workflow_and_readme_capacity,
+)
+from ml_engine import (
+    SealedChallengeVault,
+    generate_disjoint_splits,
+    generate_single_keypair_for_message,
+    train_open_book_models,
+    predict_hints_from_public_only,
+    run_blind_subprocess,
+    evaluate_blind_vault,
+)
 from gemini_evolver import propose_upgrade
 
 SOLVER_PATH = Path("src/active_solver.py")
@@ -11,96 +29,81 @@ REPORT_PATH = Path("reports/CHAT_REPORT.md")
 PROBE_LIMIT = 128
 
 
-def build_chat_report():
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state = get_state()
-    with get_conn() as conn:
-        cycles = conn.execute("SELECT * FROM cycle_runs ORDER BY cycle_id DESC LIMIT 12").fetchall()
-        hyps = conn.execute("SELECT * FROM hypothesis_ledger ORDER BY hyp_id DESC LIMIT 12").fetchall()
-        apis = conn.execute("SELECT * FROM api_ledger ORDER BY call_id DESC LIMIT 5").fetchall()
-        fails = conn.execute("SELECT * FROM failure_forensics ORDER BY fail_id DESC LIMIT 5").fetchall()
-        tok_sum = conn.execute(
-            "SELECT COALESCE(SUM(input_tokens),0) AS inp, COALESCE(SUM(thought_tokens),0) AS th, "
-            "COALESCE(SUM(output_tokens),0) AS outp, COALESCE(SUM(total_tokens),0) AS tot FROM api_ledger"
-        ).fetchone()
+def execute_user_decrypt_box(digits: int, user_message: str, user_public_bundle: str) -> None:
+    """Runs the user's custom workflow test in strict Public-Key-Only mode ($0 API credits)."""
+    train_records, _, _ = generate_disjoint_splits(digits=digits, target_unique_n=240, seed=777)
+    models = train_open_book_models(train_records)
+    solver_code = SOLVER_PATH.read_text()
 
-    lines = [
-        "# RSA ML Evolver v2 — Deep Diagnostic Chat Report",
-        f"- **Active Target Stage:** `{state['current_digits']}` digits (Strict Cap: `{PROBE_LIMIT}` probes/key, Disjoint Unseen `n`)",
-        f"- **Current Stage Benchmark:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg probes/key",
-        f"- **Total Autonomous Cycles Run:** `{state['total_cycles']}`",
-        f"- **Cost Optimization Ledger:** `{state['api_calls_made']}` Gemini calls used vs. `{state['api_calls_saved']}` cycles solved locally for **$0.00**",
-        f"- **Cumulative API Tokens:** `{tok_sum['tot']}` total (`{tok_sum['inp']}` in / `{tok_sum['th']}` thought / `{tok_sum['outp']}` out)",
-        "",
-        "## 1. Multi-Cycle Learning & ML Lift Progression (Unseen Test Moduli)",
-        "| Cycle | Digits | Test Keys | ML R² | Blind Acc | ML+Math Acc | ML Lift | Avg Probes (Blind->ML) | Gemini | Promoted | Escalated | Winning Methods |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|---|",
-    ]
-    for r in cycles:
-        lines.append(
-            f"| #{r['cycle_id']} | {r['digits']} | {r['unique_test_n']} | {r['ml_r2']:.3f} | "
-            f"{r['blind_acc']*100:.1f}% | **{r['ml_acc']*100:.1f}%** | `{r['ml_lift_acc']*100:+.1f}%` | "
-            f"`{r['blind_probes']:.1f} -> {r['ml_probes']:.1f}` | "
-            f"{'Yes' if r['used_gemini'] else 'Saved'} | {'Yes' if r['code_promoted'] else '-'} | "
-            f"{'UP!' if r['escalated'] else '-'} | `{r['method_breakdown']}` |"
-        )
+    if user_public_bundle.strip():
+        parsed = parse_public_bundle(user_public_bundle, digits)
+        pub_challenge = [{"id": 0, "e": parsed["e"], "n": parsed["n"], "c": parsed["c"]}]
+        hints, _ = predict_hints_from_public_only(models, pub_challenge)
+        sub = run_blind_subprocess(solver_code, pub_challenge, hints, probe_limit=PROBE_LIMIT)
+        out = sub["outputs"][0] if sub["ok"] and sub["outputs"] else {"m": None, "d": None, "tag": sub.get("error", "err"), "probes": PROBE_LIMIT}
 
-    lines += [
-        "",
-        "## 2. Practice -> Predict -> Verify Pattern Ledger",
-        "| Digits | Source | Pattern / Hypothesis | Rule / Formula | Practice Lift | Unseen Test Lift | Status |",
-        "|---:|---|---|---|---:|---:|:---:|",
-    ]
-    for h in hyps:
-        status = "VERIFIED" if h["verified"] else "REJECTED"
-        lines.append(
-            f"| {h['digits']} | `{h['source']}` | {h['title']} | {h['formula_or_rule']} | "
-            f"`{h['practice_gain']*100:+.1f}%` | `{h['test_gain']*100:+.1f}%` | **{status}** |"
-        )
+        m_rec, d_rec = out["m"], out["d"]
+        pub_verified = 1 if (m_rec is not None and pow(m_rec, parsed["e"], parsed["n"]) == parsed["c"]) else 0
+        decoded = try_decode_base42(m_rec) if pub_verified and m_rec else None
+        h = hints[0]
+        hint_str = f"pred_q/p={h['pred_ratio_q50']:.2f}, a_est={h['pred_a_center']}, lehman_k={h['lehman_multipliers'][:4]}"
 
-    if fails:
-        lines += [
-            "",
-            "## 3. Hardest Uncracked Keys (Failure Forensics for Next Math Upgrade)",
-            "| Cycle | Digits | e | Modulus `n` | Ciphertext `c` | True `q/p` | ML Pred `q/p` | Probes | Stop Reason |",
-            "|---:|---:|---:|---:|---:|---:|---:|---:|---|",
-        ]
-        for f in fails:
-            lines.append(
-                f"| #{f['cycle_id']} | {f['digits']} | {f['e']} | `{f['n']}` | `{f['c']}` | "
-                f"`{f['true_ratio']:.3f}` | `{f['pred_ratio_q50']:.3f}` | {f['probes_used']} | `{f['reason']}` |"
+        with get_conn() as conn:
+            conn.execute(
+                "INSERT INTO user_decrypt_runs (mode, digits_limit, input_desc, e, n, c, ml_hint_summary, method_used, probes_used, recovered_m, decoded_text, recovered_d, vault_hash, unsealed_d, unsealed_m, verified) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ("EXTERNAL_PUBLIC_ONLY", digits, f"Raw bundle: ({parsed['e']}, {parsed['n']}, {parsed['c']})",
+                 parsed["e"], parsed["n"], parsed["c"], hint_str, out["tag"], out["probes"],
+                 m_rec, decoded, d_rec, "NONE (External Key)", None, None, pub_verified),
             )
+    elif user_message.strip():
+        enc = encode_user_message(user_message, digits)
+        full_key = generate_single_keypair_for_message(digits=digits, m_val=enc["m"])
+        vault = SealedChallengeVault([full_key])
+        hints, _ = predict_hints_from_public_only(models, vault.public_challenges)
+        res = evaluate_blind_vault(solver_code, vault, hints, probe_limit=PROBE_LIMIT)
+        tr = res["audit_traces"][0]
+        decoded = try_decode_base42(tr["recovered_m"]) if tr["recovered_m"] else None
 
-    if apis:
-        latest_api = apis[0]
-        lines += [
-            "",
-            f"## 4. Latest Gemini Code Evolution Audit (Call #{latest_api['call_id']} — {'PROMOTED' if latest_api['promoted'] else 'REJECTED'})",
-            f"- **Rationale:** {latest_api['rationale']}",
-            f"- **Tokens:** `{latest_api['total_tokens']}` (`{latest_api['thought_tokens']}` thinking)",
-        ]
-        if latest_api["diff_text"]:
-            lines += ["```diff", latest_api["diff_text"].strip(), "```"]
-
-    lines += ["", "## 5. Active Solver (`src/active_solver.py`)", "```python", SOLVER_PATH.read_text().strip(), "```"]
-    REPORT_PATH.write_text("\n".join(lines) + "\n")
+        with get_conn() as conn:
+            conn.execute(
+                "INSERT INTO user_decrypt_runs (mode, digits_limit, input_desc, e, n, c, ml_hint_summary, method_used, probes_used, recovered_m, decoded_text, recovered_d, vault_hash, unsealed_d, unsealed_m, verified) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ("USER_MESSAGE_VAULT", digits, f"{enc['mode']}: '{enc['original']}'",
+                 tr["e"], tr["n"], tr["c"], tr["ml_hint_summary"], tr["method_used"], tr["probes_used"],
+                 tr["recovered_m"], decoded, tr["recovered_d"], tr["vault_hash"],
+                 tr["unsealed_d"], tr["unsealed_m"], tr["verified_match"]),
+            )
 
 
 def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[int, bool]:
-    train_data, val_data, test_data = generate_disjoint_splits(digits=digits, target_unique_n=360, seed=cycle_seed)
-    top_feats, splits = train_and_build_hints(train_data, {"val": val_data, "test": test_data})
-    val_hints, test_hints = splits["val"]["hints"], splits["test"]["hints"]
-    ml_r2 = splits["test"]["r2"]
+    # 1. Generate Open-Book Train + Sealed Disjoint Practice & Final-Test Vaults
+    train_records, prac_records, test_records = generate_disjoint_splits(digits=digits, target_unique_n=360, seed=cycle_seed)
+    prac_vault = SealedChallengeVault(prac_records)
+    test_vault = SealedChallengeVault(test_records)
+
+    # 2. ROOM 1 (Open Book): Train ML using (p, q, d, phi, m) on Train ONLY
+    models = train_open_book_models(train_records)
+    top_feats = models["top_features"]
+
+    # 3. ROOM 2 (Blind): Predict hints from public (e, n, c) ONLY
+    prac_hints, _ = predict_hints_from_public_only(models, prac_vault.public_challenges)
+    test_hints, test_pred_log_r = predict_hints_from_public_only(models, test_vault.public_challenges)
+
+    y_true_r = np.array([r["log_ratio"] for r in test_records])
+    ss_res = float(np.sum((y_true_r - test_pred_log_r) ** 2))
+    ss_tot = float(np.sum((y_true_r - np.mean(y_true_r)) ** 2)) or 1.0
+    ml_r2 = 1.0 - (ss_res / ss_tot)
 
     current_code = SOLVER_PATH.read_text()
 
-    # Step 1: Practice & Predict Ablation (ML-Guided vs. Blind on Practice-Val & Unseen Test)
-    val_blind = benchmark_solver_code(current_code, val_data, None, PROBE_LIMIT)
-    val_ml = benchmark_solver_code(current_code, val_data, val_hints, PROBE_LIMIT)
-    test_blind = benchmark_solver_code(current_code, test_data, None, PROBE_LIMIT)
-    test_ml = benchmark_solver_code(current_code, test_data, test_hints, PROBE_LIMIT)
+    # 4. Blind Practice & Final-Test Ablation (With ML Hints vs. Blind No-Hints)
+    prac_blind = evaluate_blind_vault(current_code, prac_vault, None, PROBE_LIMIT)
+    prac_ml = evaluate_blind_vault(current_code, prac_vault, prac_hints, PROBE_LIMIT)
+    test_blind = evaluate_blind_vault(current_code, test_vault, None, PROBE_LIMIT)
+    test_ml = evaluate_blind_vault(current_code, test_vault, test_hints, PROBE_LIMIT)
 
-    prac_lift = val_ml["accuracy"] - val_blind["accuracy"]
+    prac_lift = prac_ml["accuracy"] - prac_blind["accuracy"]
     test_lift = test_ml["accuracy"] - test_blind["accuracy"]
     probe_saving = test_blind["avg_probes"] - test_ml["avg_probes"]
     ml_verified = 1 if (prac_lift > 0.01 or probe_saving > 3.0) and (test_lift >= 0.0 or probe_saving > 3.0) else 0
@@ -108,62 +111,50 @@ def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[
     with get_conn() as conn:
         top_f = top_feats[0]
         conn.execute(
-            "INSERT INTO hypothesis_ledger (digits, source, title, formula_or_rule, practice_gain, test_gain, verified) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                digits,
-                "python_ml",
-                f"3-Head Lehman Warp + Top Signal `{top_f['name']}`",
-                f"Continued-fraction 4uvn multipliers from log(q/p) quantiles ({top_f['name']} imp={top_f['importance']:.3f}); saved {probe_saving:.1f} probes",
-                prac_lift,
-                test_lift,
-                ml_verified,
-            ),
+            "INSERT INTO hypothesis_ledger (digits, source, title, formula_or_rule, practice_gain, test_gain, verified) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (digits, "python_ml", f"Open-Book->Blind Transfer (`{top_f['name']}`)",
+             f"Trained on private (p,q,d,phi); predicted blind totient jump & 4uvn multipliers ({top_f['name']} imp={top_f['importance']:.3f}, saved {probe_saving:.1f} probes)",
+             prac_lift, test_lift, ml_verified),
         )
 
     used_gemini, promoted = 0, 0
     state = get_state()
-    summary = f"Local ML+Math solved {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f} probes)"
+    summary = f"Blind test solved {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f} probes)"
 
-    # Step 2: Cost Gate — Call Gemini ONLY if accuracy < 90% under strict 128-probe cap
+    # 5. Cost Gate: Call Gemini Hydrogen ONLY if blind test accuracy < 90%
     if test_ml["accuracy"] < 0.90 and allow_gemini:
         used_gemini = 1
-        proposal, tok = propose_upgrade(digits, current_code, val_ml, top_feats, val_ml["failures"])
+        proposal, tok = propose_upgrade(digits, current_code, prac_ml, top_feats, prac_ml["failures"])
         cand_code = proposal["candidate_code"]
 
-        # Practice -> Predict -> Verify candidate code on BOTH Practice-Val and Locked-Test
-        cand_val = benchmark_solver_code(cand_code, val_data, val_hints, PROBE_LIMIT)
-        cand_test = benchmark_solver_code(cand_code, test_data, test_hints, PROBE_LIMIT)
+        cand_prac = evaluate_blind_vault(cand_code, prac_vault, prac_hints, PROBE_LIMIT)
+        cand_test = evaluate_blind_vault(cand_code, test_vault, test_hints, PROBE_LIMIT)
 
-        improves_val = cand_val["ok"] and (
-            cand_val["accuracy"] > val_ml["accuracy"] + 0.01
-            or (cand_val["accuracy"] >= val_ml["accuracy"] and cand_val["avg_probes"] < val_ml["avg_probes"] * 0.90)
+        improves_prac = cand_prac["ok"] and (
+            cand_prac["accuracy"] > prac_ml["accuracy"] + 0.01
+            or (cand_prac["accuracy"] >= prac_ml["accuracy"] and cand_prac["avg_probes"] < prac_ml["avg_probes"] * 0.90)
         )
         improves_test = cand_test["ok"] and (
             cand_test["accuracy"] > test_ml["accuracy"]
             or (cand_test["accuracy"] >= test_ml["accuracy"] and cand_test["avg_probes"] < test_ml["avg_probes"] * 0.92)
         )
 
-        diff_text = "".join(
-            difflib.unified_diff(
-                current_code.splitlines(keepends=True),
-                cand_code.splitlines(keepends=True),
-                fromfile="a/src/active_solver.py",
-                tofile="b/src/active_solver.py",
-            )
-        )
+        diff_text = "".join(difflib.unified_diff(
+            current_code.splitlines(keepends=True),
+            cand_code.splitlines(keepends=True),
+            fromfile="a/src/active_solver.py", tofile="b/src/active_solver.py",
+        ))
 
-        if improves_val and improves_test:
+        prac_gain = cand_prac["accuracy"] - prac_ml["accuracy"]
+        test_gain = cand_test["accuracy"] - test_ml["accuracy"]
+
+        if improves_prac and improves_test:
             SOLVER_PATH.write_text(cand_code)
             promoted = 1
-            prac_code_gain = cand_val["accuracy"] - val_ml["accuracy"]
-            test_code_gain = cand_test["accuracy"] - test_ml["accuracy"]
-            test_ml = cand_test
-            summary = f"Promoted verified Hydrogen upgrade: {proposal['rationale'][:65]}"
+            prac_ml, test_ml = cand_prac, cand_test
+            summary = f"Promoted Hydrogen upgrade: {proposal['rationale'][:65]}"
         else:
-            prac_code_gain = cand_val["accuracy"] - val_ml["accuracy"]
-            test_code_gain = cand_test["accuracy"] - test_ml["accuracy"]
-            err = cand_val.get("error") or f"val={cand_val['accuracy']*100:.1f}%, test={cand_test['accuracy']*100:.1f}%"
+            err = cand_prac.get("error") or f"prac={cand_prac['accuracy']*100:.1f}%, test={cand_test['accuracy']*100:.1f}%"
             summary = f"Rejected unverified edit ({err})"
 
         with get_conn() as conn:
@@ -175,15 +166,13 @@ def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[
             )
             for pat in proposal.get("discovered_patterns", []):
                 conn.execute(
-                    "INSERT INTO hypothesis_ledger (digits, source, title, formula_or_rule, practice_gain, test_gain, verified) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (digits, "gemini_hydrogen", pat["title"], pat["formula_or_rule"], prac_code_gain, test_code_gain, promoted),
+                    "INSERT INTO hypothesis_ledger (digits, source, title, formula_or_rule, practice_gain, test_gain, verified) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (digits, "gemini_hydrogen", pat["title"], pat["formula_or_rule"], prac_gain, test_gain, promoted),
                 )
         update_state(api_calls_made=state["api_calls_made"] + 1)
     else:
         update_state(api_calls_saved=state["api_calls_saved"] + 1)
 
-    # Step 3: Escalate digit stage if verified >= 90% under strict 128-probe cap
     escalated = 1 if test_ml["accuracy"] >= 0.90 else 0
     next_digits = digits + 1 if escalated else digits
 
@@ -191,13 +180,30 @@ def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[
         cur = conn.execute(
             "INSERT INTO cycle_runs (digits, unique_test_n, ml_r2, blind_acc, ml_acc, ml_lift_acc, blind_probes, ml_probes, method_breakdown, used_gemini, code_promoted, escalated, summary) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                digits, len(test_data), ml_r2, test_blind["accuracy"], test_ml["accuracy"],
-                test_ml["accuracy"] - test_blind["accuracy"], test_blind["avg_probes"], test_ml["avg_probes"],
-                json.dumps(test_ml["methods"]), used_gemini, promoted, escalated, summary,
-            ),
+            (digits, len(test_records), ml_r2, test_blind["accuracy"], test_ml["accuracy"],
+             test_ml["accuracy"] - test_blind["accuracy"], test_blind["avg_probes"], test_ml["avg_probes"],
+             json.dumps(test_ml["methods"]), used_gemini, promoted, escalated, summary),
         )
         cycle_id = cur.lastrowid
+
+        # Log 1 Open-Book Training sample + Blind Practice & Blind Final-Test audit samples
+        tr0 = train_records[0]
+        conn.execute(
+            "INSERT INTO blind_audit_logs (cycle_id, phase, digits, e, n, c, ml_hint_summary, method_used, probes_used, recovered_m, recovered_d, vault_hash, unsealed_p, unsealed_q, unsealed_d, unsealed_m, verified_match) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cycle_id, "OPEN_BOOK_TRAIN", digits, tr0["e"], tr0["n"], tr0["c"],
+             f"Targets learned: q/p={tr0['q']/tr0['p']:.2f}, a_mod12={tr0['a_mod12']}, kd={tr0['kd_wrap']}",
+             "open_book_fit", 0, tr0["m"], tr0["d"], "OPEN (Train Phase)", tr0["p"], tr0["q"], tr0["d"], tr0["m"], 1),
+        )
+        for phase_label, traces in [("BLIND_PRACTICE", prac_ml["audit_traces"][:2]), ("BLIND_FINAL_TEST", test_ml["audit_traces"][:2])]:
+            for t in traces:
+                conn.execute(
+                    "INSERT INTO blind_audit_logs (cycle_id, phase, digits, e, n, c, ml_hint_summary, method_used, probes_used, recovered_m, recovered_d, vault_hash, unsealed_p, unsealed_q, unsealed_d, unsealed_m, verified_match) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (cycle_id, phase_label, digits, t["e"], t["n"], t["c"], t["ml_hint_summary"],
+                     t["method_used"], t["probes_used"], t["recovered_m"], t["recovered_d"],
+                     t["vault_hash"], t["unsealed_p"], t["unsealed_q"], t["unsealed_d"], t["unsealed_m"], t["verified_match"]),
+                )
         for fail in test_ml["failures"][:3]:
             conn.execute(
                 "INSERT INTO failure_forensics (cycle_id, digits, e, n, c, true_p, true_q, true_ratio, pred_ratio_q50, probes_used, reason) "
@@ -206,7 +212,6 @@ def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[
                  fail["true_ratio"], fail["pred_ratio_q50"], fail["probes_used"], fail["reason"]),
             )
 
-    # Benchmark next stage baseline immediately so header metrics are never 0.0% / 999999
     latest_state = get_state()
     update_state(
         current_digits=next_digits,
@@ -217,41 +222,167 @@ def run_single_cycle(digits: int, cycle_seed: int, allow_gemini: bool) -> tuple[
     return next_digits, bool(used_gemini)
 
 
+def build_chat_report() -> str:
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    state = get_state()
+    cap = get_stage_capacity(state["current_digits"])
+
+    with get_conn() as conn:
+        user_runs = conn.execute("SELECT * FROM user_decrypt_runs ORDER BY test_id DESC LIMIT 5").fetchall()
+        cycles = conn.execute("SELECT * FROM cycle_runs ORDER BY cycle_id DESC LIMIT 10").fetchall()
+        audits = conn.execute("SELECT * FROM blind_audit_logs ORDER BY audit_id DESC LIMIT 10").fetchall()
+        hyps = conn.execute("SELECT * FROM hypothesis_ledger ORDER BY hyp_id DESC LIMIT 10").fetchall()
+        fails = conn.execute("SELECT * FROM failure_forensics ORDER BY fail_id DESC LIMIT 5").fetchall()
+        apis = conn.execute("SELECT * FROM api_ledger ORDER BY call_id DESC LIMIT 3").fetchall()
+        tok_sum = conn.execute(
+            "SELECT COALESCE(SUM(input_tokens),0) AS inp, COALESCE(SUM(thought_tokens),0) AS th, "
+            "COALESCE(SUM(output_tokens),0) AS outp, COALESCE(SUM(total_tokens),0) AS tot FROM api_ledger"
+        ).fetchone()
+
+    lines = [
+        "# RSA ML Evolver — Blind-Vault & Live Decryptor Chat Report",
+        f"- **Verified Solver Stage:** `{state['current_digits']}` digits | **Interactive Decrypt Limit:** `<= {cap['max_chars']}` char(s) text OR integer `<= {cap['max_safe_m']:,}` (`n <= {cap['max_n']:,}`)",
+        f"- **Stage Blind Benchmark:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg probes/key (Cap: `{PROBE_LIMIT}`)",
+        f"- **Cost Ledger:** `{state['api_calls_made']}` Gemini calls vs. `{state['api_calls_saved']}` local **$0.00** cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
+        "",
+    ]
+
+    if user_runs:
+        lines += [
+            "## 0. Interactive User Decrypt Box Results (Public-Key-Only Execution)",
+            "| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Solver Method & Probes | Recovered `m` (Decoded) | Derived Private `d` | Vault Unsealed After (`d_true`, `m_true`) | Verified |",
+            "|---:|---|---|---|---|---|---|---|---|",
+        ]
+        for u in user_runs:
+            dec = f"{u['recovered_m']} (`'{u['decoded_text']}'`)" if u["decoded_text"] else f"{u['recovered_m']}"
+            d_der = f"`{u['recovered_d']}`" if u["recovered_d"] else "`None (Root)`"
+            vault_after = (
+                f" Seal `{u['vault_hash'][:8]}` -> `d={u['unsealed_d']}, m={u['unsealed_m']}`"
+                if u["unsealed_m"] is not None else "External (`pow(m,e,n)==c`)"
+            )
+            lines.append(
+                f"| #{u['test_id']} | `{u['mode']}` | {u['input_desc']} | `e={u['e']}, n={u['n']}, c={u['c']}` | "
+                f"`{u['method_used']}` ({u['probes_used']}p) | {dec} | {d_der} | {vault_after} | **{'PASS' if u['verified'] else 'FAIL'}** |"
+            )
+        lines.append("")
+
+    lines += [
+        "## 1. Multi-Cycle Progression (Strictly Sealed Test Vault)",
+        "| Cycle | Digits | Unseen Keys | ML R² | Blind Acc | ML+Math Acc | ML Lift | Probes (Blind->ML) | Gemini | Promoted | Escalated | Methods |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|---|",
+    ]
+    for r in cycles:
+        lines.append(
+            f"| #{r['cycle_id']} | {r['digits']} | {r['unique_test_n']} | {r['ml_r2']:.3f} | "
+            f"{r['blind_acc']*100:.1f}% | **{r['ml_acc']*100:.1f}%** | `{r['ml_lift_acc']*100:+.1f}%` | "
+            f"`{r['blind_probes']:.1f}->{r['ml_probes']:.1f}` | {'Yes' if r['used_gemini'] else 'Saved'} | "
+            f"{'Yes' if r['code_promoted'] else '-'} | {'UP!' if r['escalated'] else '-'} | `{r['method_breakdown']}` |"
+        )
+
+    lines += [
+        "",
+        "## 2. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Practice/Test)",
+        "> **Protocol Proof:** `OPEN_BOOK_TRAIN` uses `(p, q, d, m)` to train ML. In `BLIND_PRACTICE` and `BLIND_FINAL_TEST`, secrets are locked behind `vault_hash` BEFORE inference; the solver subprocess receives ONLY `(e, n, c)` and unseals the vault AFTER outputting `(recovered_m, recovered_d)`.",
+        "",
+        "| Cycle | Phase | Public Sent `(e, n, c)` | ML Hint (From Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run `(p*q, d_true, m_true)` | Audit |",
+        "|---:|---|---|---|---|---|---|---|",
+    ]
+    for a in audits:
+        lines.append(
+            f"| #{a['cycle_id']} | `{a['phase']}` | `({a['e']}, {a['n']}, {a['c']})` | {a['ml_hint_summary']} | "
+            f"`{a['method_used']}` ({a['probes_used']}p) | `m={a['recovered_m']}, d={a['recovered_d']}` | "
+            f"`[{a['vault_hash'][:8]}]` `{a['unsealed_p']}*{a['unsealed_q']}, d={a['unsealed_d']}, m={a['unsealed_m']}` | "
+            f"**{'OK' if a['verified_match'] else 'MISS'}** |"
+        )
+
+    lines += [
+        "",
+        "## 3. Verified Pattern & Hypothesis Ledger",
+        "| Digits | Source | Pattern | Formula / Rule | Practice Lift | Blind Test Lift | Status |",
+        "|---:|---|---|---|---:|---:|:---:|",
+    ]
+    for h in hyps:
+        lines.append(
+            f"| {h['digits']} | `{h['source']}` | {h['title']} | {h['formula_or_rule']} | "
+            f"`{h['practice_gain']*100:+.1f}%` | `{h['test_gain']*100:+.1f}%` | **{'VERIFIED' if h['verified'] else 'REJECTED'}** |"
+        )
+
+    if fails:
+        lines += [
+            "",
+            "## 4. Failure Forensics (Hardest Uncracked Keys)",
+            "| Cycle | Digits | Public `(e, n, c)` | Unsealed `q/p` | ML Pred `q/p` | Probes | Stop Reason |",
+            "|---:|---:|---|---:|---:|---:|---|",
+        ]
+        for f in fails:
+            lines.append(
+                f"| #{f['cycle_id']} | {f['digits']} | `({f['e']}, {f['n']}, {f['c']})` | "
+                f"`{f['true_ratio']:.3f}` | `{f['pred_ratio_q50']:.3f}` | {f['probes_used']} | `{f['reason']}` |"
+            )
+
+    if apis:
+        ap = apis[0]
+        lines += [
+            "",
+            f"## 5. Latest Gemini Code Audit (Call #{ap['call_id']} — {'PROMOTED' if ap['promoted'] else 'REJECTED'})",
+            f"- **Rationale:** {ap['rationale']} (`{ap['total_tokens']}` tokens)",
+        ]
+        if ap["diff_text"]:
+            lines += ["```diff", ap["diff_text"].strip(), "```"]
+
+    lines += ["", "## 6. Active Solver (`src/active_solver.py`)", "```python", SOLVER_PATH.read_text().strip(), "```"]
+    report_md = "\n".join(lines) + "\n"
+    REPORT_PATH.write_text(report_md)
+
+    # Also publish directly onto the GitHub Actions run summary screen!
+    summary_env = os.getenv("GITHUB_STEP_SUMMARY")
+    if summary_env:
+        Path(summary_env).write_text(report_md)
+    return report_md
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--use-gemini", action="store_true", help="Allow at most 1 Gemini call if stuck < 90%")
-    parser.add_argument("--max-cycles", type=int, default=4, help="Autonomous local cycles per GitHub Action run")
-    parser.add_argument("--force-digits", type=int, default=0, help="Override starting digit level")
+    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt_only", "learn_plus_decrypt"], default="learn_and_evolve")
+    parser.add_argument("--use-gemini", action="store_true")
+    parser.add_argument("--max-cycles", type=int, default=4)
+    parser.add_argument("--force-digits", type=int, default=0)
+    parser.add_argument("--user-message", type=str, default="")
+    parser.add_argument("--user-public-bundle", type=str, default="")
     args = parser.parse_args()
 
     init_db()
     state = get_state()
-    digits = args.force_digits if args.force_digits >= 3 else max(3, state["current_digits"])
-    gemini_budget_left = 1 if args.use_gemini else 0
+    digits = args.force_digits if args.force_digits >= 3 else max(3, int(state["current_digits"]))
 
-    for step in range(args.max_cycles):
-        prev_digits = digits
-        digits, called_api = run_single_cycle(
-            digits=digits,
-            cycle_seed=5000 + state["total_cycles"] + step,
-            allow_gemini=(gemini_budget_left > 0),
-        )
-        if called_api:
-            gemini_budget_left -= 1
-        # If stuck at the same digit level after attempting (or without) Gemini, pause cleanly for review
-        if digits == prev_digits and gemini_budget_left == 0:
-            break
+    if args.mode in ("learn_and_evolve", "learn_plus_decrypt"):
+        gemini_left = 1 if args.use_gemini else 0
+        start_digits = digits
+        for step in range(args.max_cycles):
+            prev = digits
+            digits, used_api = run_single_cycle(digits, 5000 + int(state["total_cycles"]) + step, gemini_left > 0)
+            if used_api:
+                gemini_left -= 1
+            if digits == prev and gemini_left == 0:
+                break
 
-    # Refresh header benchmark on the active target digit stage if we just escalated
-    final_state = get_state()
-    if final_state["current_digits"] != prev_digits:
-        tr, va, te = generate_disjoint_splits(digits=final_state["current_digits"], target_unique_n=180, seed=99999)
-        _, sp = train_and_build_hints(tr, {"test": te})
-        snap = benchmark_solver_code(SOLVER_PATH.read_text(), te, sp["test"]["hints"], PROBE_LIMIT)
-        update_state(best_accuracy=snap["accuracy"], best_avg_probes=snap["avg_probes"])
+        final_digits = int(get_state()["current_digits"])
+        if final_digits != start_digits:
+            tr, _, te = generate_disjoint_splits(digits=final_digits, target_unique_n=160, seed=88888)
+            mods = train_open_book_models(tr)
+            tv = SealedChallengeVault(te)
+            th, _ = predict_hints_from_public_only(mods, tv.public_challenges)
+            snap = evaluate_blind_vault(SOLVER_PATH.read_text(), tv, th, PROBE_LIMIT)
+            update_state(best_accuracy=snap["accuracy"], best_avg_probes=snap["avg_probes"])
 
+    active_digits = int(get_state()["current_digits"])
+    if args.mode in ("decrypt_only", "learn_plus_decrypt") and (args.user_message.strip() or args.user_public_bundle.strip()):
+        execute_user_decrypt_box(active_digits, args.user_message, args.user_public_bundle)
+
+    # Auto-update workflow input labels & README banner to match current verified digit limit
+    sync_workflow_and_readme_capacity(active_digits)
     build_chat_report()
-    print(f"Completed multi-cycle run. Active stage: {get_state()['current_digits']} digits.")
+    print(f"Run complete! Current verified stage: {active_digits} digits.")
 
 
 if __name__ == "__main__":
