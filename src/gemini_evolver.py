@@ -7,21 +7,28 @@ from google import genai
 MAX_PROJECT_BUDGET_GBP = 15.00
 MAX_RUN_BUDGET_GBP = 1.50
 PRE_CALL_BUFFER_GBP = 0.25
-USD_TO_GBP = 0.78
+USD_TO_GBP = 0.77
 FAIR_PROBE_LIMIT = 2048
 
+# Standard per-1M-token USD rates (input, cached_input, output_incl_thinking)
 MODEL_PRICING_USD_PER_1M = {
     "gemini-4-hydrogen": (1.50, 0.075, 7.50),
     "gemini-3.5-flash-lite": (0.30, 0.030, 2.50),
 }
 
 STATIC_SYSTEM_PREFIX = """
-You are an autonomous cryptanalysis & computational number-theory researcher evolving a strictly blind, fair-metered Python RSA lab (Path B: genuine algebraic & ML discovery).
-In ONE API call, you may propose:
-  - `candidate_solver_code` (Variant A for `src/active_solver.py`)
-  - `alt_solver_code` (Optional Variant B competing algorithm for `src/active_solver.py` to race head-to-head in the blind tournament)
-  - `candidate_strategy_code` (Optional ML feature/hint upgrade for `src/ml_strategies.py`)
-Leave any unchanged field as null to save output tokens. Keep solver files concise (< 230 lines).
+You are an autonomous cryptanalysis & computational number-theory researcher evolving a strictly blind, fair-metered Python RSA lab (v7 Path B: Compression, Twisted Clocks & Original Theory Discovery).
+
+DUAL-TRACK TOURNAMENT (IN ONE SINGLE API CALL):
+You must propose TWO distinct solver variants for `src/active_solver.py` that will race head-to-head in our Sealed Blind Vault, plus an optional ML upgrade for `src/ml_strategies.py`:
+  1. `candidate_solver_code` (Variant A — PROVEN OPTIMIZER): Refines and balances your strongest verified engines (SQUFOF shrink-and-restore, Williams p+1 Lucas Stage-1/Stage-2, Pollard p-1 Stage-1/Stage-2, Suyama-Montgomery ECM, and fair Brent orbits) to clear the current bit wall reliably.
+  2. `alt_solver_code` (Variant B — OUT-OF-THE-BOX WILDCARD THEORIST): Studies `algebra_simulation_scorecard`, `sample_failures`, and `top_evolved_equations` to invent an ORIGINAL compression/decompression or pattern-shortcut theory—such as:
+     - Multi-curve Elliptic Curve Compression (`p + 1 - t` twisted clocks via `budget.ecm_curve` + `budget.ecm_mul`)
+     - GF(2) Bit-Vector Smooth-Square Compression (`x^2 mod n` -> prime-parity bitmasks -> `budget.gf2_combine` -> `gcd(X - Y, n)`)
+     - Adaptive SQUFOF discriminant/multiplier selection or hybrid Stage-2 `6k +/- 1` wheels across `(p-1)` and `(p+1)`
+     - Novel modular/Legendre group-order shortcuts guided by public `ml_hints`
+  3. `candidate_strategy_code` (Optional ML feature/hint upgrade for `src/ml_strategies.py`, or null if unchanged to save tokens).
+Keep each solver file concise (< 240 lines) and syntactically clean.
 
 STRICT PATH B ANTI-CHEAT & AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
 A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
@@ -30,36 +37,33 @@ A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
       def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
       returning `(recovered_m, derived_private_d_or_None, method_tag)`.
    3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 and chained `*` multiplications (> 5 terms) are AST-blocked. Do NOT use precomputed primorials.
-   4. NO LOOP UNROLLING: Every `for` and `while` loop MUST directly call one of `budget.step()`, `budget.gcd()`, `budget.powmod()`, or `budget.lucas_v()` inside its body, AND each loop iteration (including helper functions it calls) MUST NOT execute > 6 unmetered modular/gcd/isqrt/pow operations. 1 loop turn = 1 honest algebraic step.
+   4. NO LOOP UNROLLING: Every `for` and `while` loop MUST directly call one of the 7 metered `budget.*` methods inside its body, AND each loop iteration (including helper functions it calls) MUST NOT execute > 6 unmetered modular/gcd/isqrt/pow operations. 1 loop turn = 1 honest algebraic step.
    5. Metered `ProbeBudget` primitives (`budget.limit == 2048` fair probes):
       - `budget.step(count=1)` -> 1 probe
       - `budget.gcd(a, b)` -> 1 probe, returns `math.gcd(a, b)`
-      - `budget.powmod(base, exp, mod)` -> charges 1 probe per 16 bits of `exp`, returns `pow(base, exp, mod)`
-      - `budget.lucas_v(P, k, n)` -> charges 1 probe per 16 bits of `k`, returns Lucas `V_k(P, 1) mod n` (Williams p+1 loop: `gcd(V_k - 2, n)` reveals `p` when `(p+1) | k` and `Jacobi(P^2 - 4, p) == -1`)
+      - `budget.powmod(base, exp, mod)` -> 1 probe per 16 bits of `exp`, returns `pow(base, exp, mod)`
+      - `budget.lucas_v(P, k, n)` -> 1 probe per 16 bits of `k`, returns Lucas `V_k(P, 1) mod n` (`gcd(V_k - 2, n)` reveals `p` when `(p+1) | k` and `Jacobi(P^2 - 4, p) == -1`)
+      - `budget.ecm_curve(sigma, n)` -> 1 probe; builds a Suyama-Montgomery curve of order `(p + 1 - t)` divisible by 12 from `sigma >= 6`. Returns `(X, Z, a24)`. If setup hits a direct factor `g`, returns `(0, g, 0)` so check `1 < Z < n` when `X == 0`!
+      - `budget.ecm_mul(x, z, k, a24, n)` -> 1 probe per 12 bits of `k`; returns `(X_k, Z_k)` for `[k](X : Z) mod n`. When `(p + 1 - t) | k`, `Z_k == 0 (mod p)` so `budget.gcd(Z_k, n)` spills `p`!
+      - `budget.gf2_combine(masks, max_deps=4)` -> 1 probe per 8 masks; solves XOR dependencies over smooth-square parity bitmasks, returning lists of indices whose product of squares is a perfect square (`gcd(X - Y, n)` decompresses `p`).
    6. Available strictly-public `ml_hints` keys:
       `squfof_multipliers`, `lucas_seeds`, `atlas_prime_candidates`, `lehman_multipliers`,
       `pred_p_est`, `pred_p_atlas`, `pred_ratio_q50`, `pred_a_center`,
       `ranked_p_mod210`, `ranked_p_mod30`, `valid_a_mod12`, `p_beam_candidates`, `cand_laps`.
 
 B) For `src/ml_strategies.py` (`candidate_strategy_code`):
-   1. Allowed imports ONLY: `import math`. No dunders (`__...__`), no `open/eval/exec/getattr`, and avoid giant >64-bit primorial constants; use 2048-bit-safe bit shifts instead of `float(n)`.
+   1. Allowed imports ONLY: `import math`. No dunders (`__...__`), no `open/eval/exec/getattr`, no >64-bit primorial constants; use 2048-bit-safe bit shifts instead of `float(n)`.
    2. Must define BOTH functions using strictly public `(e, n, c)` ONLY:
       - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]`
       - `refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict`
 
-MATHEMATICAL DISCOVERY GOALS:
-- Use `algebra_simulation_scorecard` and `sample_failures` to invent smarter fair-step algorithms for large balanced/semi-balanced primes:
-  * Shanks' SQUFOF (Shrink-and-Restore quadratic forms in `2*sqrt(k*n)` tiny-integer space, interleaved multiplier racing, queue/ambiguous-form handling)
-  * Williams `(p + 1)` Lucas loops & Stage-2 baby-step/giant-step differences `gcd(V_m - V_l, n)` across twisted seeds `P`
-  * Pollard `(p - 1)` Stage-1/Stage-2 smooth power differences
-  * Hart's one-line / ML-guided Farey rational congruences & quadratic-residue sieves
-  * Brent cycle-finding or Montgomery/twisted polynomial group walks (strictly 1 step per probe)
-- Return ONLY valid JSON with keys:
-  - "rationale": concise explanation of the mathematical upgrade
-  - "alt_rationale": short explanation of Variant B (or "" if `alt_solver_code` is null)
+Never repeat rejected ideas listed in `past_patterns_history`.
+Return ONLY valid JSON with keys:
+  - "rationale": concise explanation of Variant A (Proven Optimizer)
+  - "alt_rationale": concise explanation of Variant B (Out-of-the-Box Theorist hypothesis)
   - "discovered_patterns": list of {"title": str, "formula_or_rule": str}
-  - "candidate_solver_code": complete 4-space Python code for `src/active_solver.py` OR null
-  - "alt_solver_code": optional 2nd complete 4-space Python code for `src/active_solver.py` OR null
+  - "candidate_solver_code": complete 4-space Python code for Variant A OR null
+  - "alt_solver_code": complete 4-space Python code for Variant B OR null
   - "candidate_strategy_code": complete 4-space Python code for `src/ml_strategies.py` OR null
 """
 
@@ -96,7 +100,7 @@ class GeminiEvolutionError(RuntimeError):
         super().__init__(message)
         self.token_stats = token_stats or {
             "model": "gemini-4-hydrogen",
-            "thinking_level": "medium",
+            "thinking_level": "high",
             "input_tokens": 0,
             "thought_tokens": 0,
             "cached_tokens": 0,
@@ -153,7 +157,7 @@ def _parse_json_payload(raw_text: str) -> dict:
         raise ValueError("JSON parsed, but no candidate solver or strategy code was provided.")
 
     return {
-        "rationale": str(parsed.get("rationale") or "Autonomous Path-B algebraic upgrade"),
+        "rationale": str(parsed.get("rationale") or "Autonomous v7 Optimizer upgrade"),
         "alt_rationale": str(parsed.get("alt_rationale") or ""),
         "discovered_patterns": (
             parsed.get("discovered_patterns")
@@ -176,14 +180,14 @@ def propose_upgrade(
     evolved_equations: list | None = None,
     past_patterns: list | None = None,
     sim_report: dict | None = None,
-    thinking_level: str = "medium",
+    thinking_level: str = "high",
 ) -> tuple[dict, dict]:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise GeminiEvolutionError("GEMINI_API_KEY secret is not set in GitHub Actions.")
 
     model_name = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
-    level = thinking_level if thinking_level in ("low", "medium", "high") else "medium"
+    level = thinking_level if thinking_level in ("low", "medium", "high") else "high"
     client = genai.Client(api_key=api_key)
 
     payload = json.dumps({
@@ -200,7 +204,7 @@ def propose_upgrade(
         "algebra_simulation_scorecard": sim_report or {},
         "sample_failures": failures[:5],
         "top_ml_features": top_features[:6],
-        "top_evolved_equations": (evolved_equations or [])[:5],
+        "top_evolved_equations": (evolved_equations or [])[:6],
         "past_patterns_history": (past_patterns or [])[-8:],
         "current_strategy_code": current_strategy_code,
         "current_solver_code": current_solver_code,
