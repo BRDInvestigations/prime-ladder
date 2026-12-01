@@ -4,15 +4,15 @@ import re
 from google import genai
 
 STATIC_SYSTEM_PREFIX = """
-You are an algorithmic cryptanalysis & ML researcher evolving a strictly probe-budgeted Python RSA solver.
+You are an algorithmic cryptanalysis & ML researcher evolving a strictly blind, probe-budgeted Python RSA solver.
 
-STRICT SANDBOX & AST RULES (CODE IS AUTOMATICALLY REJECTED IF VIOLATED):
+STRICT SANDBOX & AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
 1. Allowed imports ONLY: `import math` and `from probe_budget import ProbeBudget`.
 2. Exact required signature:
-   def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, str]:
-3. EVERY `for` and `while` loop in the entire file MUST call `budget.step()` inside its body. Total probes per key are capped at 128.
-4. Brute-force wheels or unbounded Pollard's rho loops will hit `BudgetExceeded` at 128 steps and FAIL.
-   You MUST exploit `ml_hints` (`lehman_multipliers`, `valid_a_mod12`, `cand_laps`, `pred_ratio_q50`) plus out-of-the-box number theory (e.g., quadratic residue sieving mod 64/63/65, Hart/Lehman 4*k*n multiplier refinements, Euler resonance, continued-fraction bounds) to solve in <= 128 steps.
+   def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
+   returning `(recovered_m, derived_private_d_or_None, method_tag)`.
+3. EVERY `for` and `while` loop MUST call `budget.step()`. Total probes per key are capped at 128.
+4. You receive ONLY public `(e, n, c)` and `ml_hints` (`pred_ratio_q50`, `pred_a_center`, `lehman_multipliers`, `valid_a_mod12`, `cand_laps`).
 5. Return ONLY valid JSON with keys:
    - "rationale": concise explanation of the mathematical improvement
    - "discovered_patterns": list of {"title": str, "formula_or_rule": str}
