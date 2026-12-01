@@ -1,238 +1,151 @@
-# RSA ML Evolver — Chat Paste Report
-- **Current Digit Level:** `3` digits
-- **Total Automated Runs:** `1`
-- **Best Accuracy (Current Stage):** `0.0%` (999999.000 ms/key)
+# RSA ML Evolver — Blind-Vault & Live Decryptor Chat Report
+- **Verified Solver Stage:** `3` digits | **Interactive Decrypt Limit:** `<= 1` char(s) text OR integer `<= 800` (`n <= 999`)
+- **Stage Blind Benchmark:** `0.0%` accuracy | `128.0` avg probes/key (Cap: `128`)
+- **Cost Ledger:** `1` Gemini calls vs. `0` local **$0.00** cycles | Tokens: `26796` (`24576` thinking)
 
-## Recent Learning Runs
-| Run | Digits | ML R² | Solver Acc | Avg ms | Gemini Used | Promoted | Escalated | Notes |
-|---:|---:|---:|---:|---:|:---:|:---:|:---:|---|
-| #1 | 2 | 1.000 | 100.0% | 0.004 | Yes | Yes | UP! | Promoted Hydrogen edit: Implemented a multi-stage pure-Python RSA solver combining exact integ -> Escalated to 3 digits! |
+## 0. Interactive User Decrypt Box Results (Public-Key-Only Execution)
+| Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Solver Method & Probes | Recovered `m` (Decoded) | Derived Private `d` | Vault Unsealed After (`d_true`, `m_true`) | Verified |
+|---:|---|---|---|---|---|---|---|---|
+| #1 | `INPUT_GUARD` | HI | `e=0, n=0, c=0` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |
 
-## Discovered Math & ML Patterns (Latest 12)
-| Digits | Source | Pattern | Rule / Formula |
-|---:|---|---|---|
-| 2 | `gemini_hydrogen` | Balanced Factor Fermat Proximity | For balanced RSA primes where p and q lie near isqrt(n), stepping a >= ceil(sqrt(n)) until a^2 - n is a perfect square recovers p = a - b directly. |
-| 2 | `gemini_hydrogen` | ML-Guided Factor Neighborhood Search | When ml_hints provides pred_p_est derived from modular residue features (such as n_mod_11, n_mod_3, n_mod_29), searching outward from round(pred_p_est) locates p with minimal trial divisions. |
-| 2 | `gemini_hydrogen` | Small-Prime & Mod-30 Wheel Filtering | Testing small primes (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, ...) and wheel residues mod 30 eliminates trivial composite moduli and resolves 2-digit to 6-digit RSA keys in microseconds. |
-| 2 | `python_ml` | ML High-Signal Feature: n_mod_3 | Feature `n_mod_3` predicts p/isqrt(n) with importance 0.1643 |
-| 2 | `python_ml` | ML High-Signal Feature: n_mod_11 | Feature `n_mod_11` predicts p/isqrt(n) with importance 0.6303 |
+## 1. Multi-Cycle Progression (Strictly Sealed Test Vault)
+| Cycle | Digits | Unseen Keys | ML R² | Blind Acc | ML+Math Acc | ML Lift | Probes (Blind->ML) | Gemini | Promoted | Escalated | Methods |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|---|
+| #1 | 3 | 29 | 0.824 | 0.0% | **0.0%** | `+0.0%` | `128.0->128.0` | Yes | - | - | `{}` |
 
-## Active Solver (`src/active_solver.py`)
+## 2. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Practice/Test)
+> **Protocol Proof:** `OPEN_BOOK_TRAIN` uses `(p, q, d, m)` to train ML. In `BLIND_PRACTICE` and `BLIND_FINAL_TEST`, secrets are locked behind `vault_hash` BEFORE inference; the solver subprocess receives ONLY `(e, n, c)` and unseals the vault AFTER outputting `(recovered_m, recovered_d)`.
+
+| Cycle | Phase | Public Sent `(e, n, c)` | ML Hint (From Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run `(p*q, d_true, m_true)` | Audit |
+|---:|---|---|---|---|---|---|---|
+| #1 | `OPEN_BOOK_TRAIN` | `(11, 377, 45)` | Targets learned: q/p=2.23, a_mod12=9, kd=9 | `open_book_fit` (0p) | `m=24, d=275` | `[OPEN (Tr]` `13*29, d=275, m=24` | **OK** |
+
+## 3. Verified Pattern & Hypothesis Ledger
+| Digits | Source | Pattern | Formula / Rule | Practice Lift | Blind Test Lift | Status |
+|---:|---|---|---|---:|---:|:---:|
+| 3 | `python_ml` | Open-Book->Blind Transfer (`n_mod_3`) | Trained on private (p,q,d,phi); predicted blind totient jump & 4uvn multipliers (n_mod_3 imp=0.484, saved 0.0 probes) | `+0.0%` | `+0.0%` | **REJECTED** |
+
+## 5. Latest Gemini Code Audit (Call #1 — REJECTED/SKIPPED)
+- **Rationale:** API/Parse Guard caught error: JSON parse failed (status=incomplete, thought_tokens=24576): Empty response text (model output was truncated or blank). (`26796` tokens, `24576` thinking)
+
+## 6. Active Solver (`src/active_solver.py`)
 ```python
 import math
+from probe_budget import ProbeBudget
 
 
-def _int_root(x: int, k: int) -> int | None:
-    if x < 0 or k <= 0:
+def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
+    if val < 0 or e <= 0:
         return None
-    if x in (0, 1) or k == 1:
-        return x
-    if x.bit_length() <= k:
-        return None
-    lo, hi = 1, 1 << ((x.bit_length() + k - 1) // k)
+    if val in (0, 1):
+        return val
+    lo = 1 << ((val.bit_length() - 1) // e)
+    hi = lo << 1
     while lo <= hi:
+        budget.step()
         mid = (lo + hi) // 2
-        val = pow(mid, k)
-        if val == x:
+        p = pow(mid, e)
+        if p == val:
             return mid
-        if val < x:
+        if p < val:
             lo = mid + 1
         else:
             hi = mid - 1
     return None
 
 
-def _is_prime(n: int) -> bool:
-    if n < 2:
-        return False
-    small_primes = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
-    for p in small_primes:
-        if n == p:
-            return True
-        if n % p == 0:
-            return False
-    if n < 1369:
-        return True
-    d = n - 1
-    s = 0
-    while d % 2 == 0:
-        d //= 2
-        s += 1
-    for a in small_primes:
-        if a >= n:
-            continue
-        x = pow(a, d, n)
-        if x == 1 or x == n - 1:
-            continue
-        for _ in range(s - 1):
-            x = (x * x) % n
-            if x == n - 1:
-                break
-        else:
-            return False
-    return True
-
-
-def _fermat_factor(n: int, max_steps: int = 2000) -> int | None:
-    if n % 2 == 0:
-        return 2
-    a = math.isqrt(n)
-    if a * a == n:
-        return a
-    a += 1
-    for _ in range(max_steps):
-        b2 = a * a - n
-        b = math.isqrt(b2)
-        if b * b == b2:
-            factor = a - b
-            if 1 < factor < n:
-                return factor
-        a += 1
-    return None
-
-
-def _pollard_rho(n: int) -> int | None:
-    if n % 2 == 0:
-        return 2
-    for c_val in (1, 3, 5, 7, 11, 13):
-        y, r, q = 2, 1, 1
-        g = 1
-        x = 2
-        ys = 2
-        m = 128
-        while g == 1:
-            x = y
-            for _ in range(r):
-                y = (y * y + c_val) % n
-            k = 0
-            while k < r and g == 1:
-                ys = y
-                lim = min(m, r - k)
-                for _ in range(lim):
-                    y = (y * y + c_val) % n
-                    q = (q * abs(x - y)) % n
-                g = math.gcd(q, n)
-                k += m
-            r <<= 1
-        if g == n:
-            while True:
-                ys = (ys * ys + c_val) % n
-                g = math.gcd(abs(x - ys), n)
-                if g > 1:
-                    break
-        if 1 < g < n:
-            return g
-    return None
-
-
-def _find_factor(n: int, ml_hints: dict | None = None) -> int | None:
-    small_primes = (
-        2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37,
-        41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
-    )
-    for p in small_primes:
-        if n % p == 0:
-            return p if p < n else None
-
-    root = math.isqrt(n)
-    if root * root == n:
-        return root
-
-    # ML-guided neighborhood search around pred_p_est
-    if isinstance(ml_hints, dict) and "pred_p_est" in ml_hints:
-        try:
-            est = int(round(float(ml_hints["pred_p_est"])))
-            est = max(2, min(est, root))
-            if n % est == 0:
-                return est
-            window = min(5000, root)
-            for delta in range(1, window + 1):
-                cand_lo = est - delta
-                if cand_lo >= 2 and n % cand_lo == 0:
-                    return cand_lo
-                cand_hi = est + delta
-                if cand_hi <= root and n % cand_hi == 0:
-                    return cand_hi
-        except (TypeError, ValueError):
-            pass
-
-    # Wheel trial division mod 30 up to min(root, 10000)
-    wheel_limit = min(root, 10000)
-    wheel_offsets = (1, 7, 11, 13, 17, 19, 23, 29)
-    base = 90
-    while base <= wheel_limit:
-        for off in wheel_offsets:
-            d = base + off
-            if d > wheel_limit:
-                break
-            if n % d == 0:
-                return d
-        base += 30
-
-    # Fermat's method for close factors
-    f = _fermat_factor(n, max_steps=2000)
-    if f is not None:
-        return f
-
-    # Pollard's rho fallback
-    return _pollard_rho(n)
-
-
-def _factorize_prime_powers(n: int, ml_hints: dict | None = None) -> dict[int, int]:
-    factors: dict[int, int] = {}
-    stack = [n]
-    while stack:
-        cur = stack.pop()
-        if cur <= 1:
-            continue
-        if _is_prime(cur):
-            factors[cur] = factors.get(cur, 0) + 1
-            continue
-        f = _find_factor(cur, ml_hints)
-        if f is None or f <= 1 or f >= cur:
-            factors[cur] = factors.get(cur, 0) + 1
-        else:
-            stack.append(f)
-            stack.append(cur // f)
-            ml_hints = None
-    return factors
-
-
-def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None = None) -> int | None:
-    if n <= 1 or e <= 0:
-        return None
-    c_mod = c % n
-    if c_mod in (0, 1) or e == 1:
-        return c_mod
-
-    # Shortcut 1: Small plaintext / low-exponent exact e-th root check
-    if e <= 17:
-        direct_m = _int_root(c_mod, e)
-        if direct_m is not None and direct_m < n:
-            return direct_m
-
-    # Shortcut 2: Shared factor between ciphertext and modulus
-    g = math.gcd(c_mod, n)
-    if 1 < g < n:
-        p = g
-        q = n // g
-        prime_factors = _factorize_prime_powers(p) if not _is_prime(p) else {p: 1}
-        q_factors = _factorize_prime_powers(q) if not _is_prime(q) else {q: 1}
-        for k, v in q_factors.items():
-            prime_factors[k] = prime_factors.get(k, 0) + v
-    else:
-        prime_factors = _factorize_prime_powers(n, ml_hints)
-
-    if not prime_factors:
-        return None
-
-    phi = 1
-    for p, exp in prime_factors.items():
-        phi *= (p - 1) * (p ** (exp - 1))
-
+def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
+    q = n // p
+    if p <= 1 or q <= 1 or p * q != n:
+        return None, None
+    phi = (p - 1) * (q - 1)
     if math.gcd(e, phi) != 1:
-        return None
-
+        return None, None
     d = pow(e, -1, phi)
-    return pow(c_mod, d, n)
+    m = pow(c, d, n)
+    return m, d
+
+
+def crack_public_key(
+    e: int,
+    n: int,
+    c: int,
+    ml_hints: dict | None,
+    budget: ProbeBudget,
+) -> tuple[int | None, int | None, str]:
+    """
+    Strictly blind public-key cracker. Receives ONLY (e, n, c) and public ML hints.
+    Every loop MUST call budget.step().
+    Returns (recovered_m, derived_private_d_or_None, method_tag).
+    """
+    hints = ml_hints or {}
+    g = math.gcd(c, n)
+    if 1 < g < n:
+        m, d = _derive_private_and_decrypt(g, n, e, c)
+        return m, d, "gcd_shared"
+
+    # Stage 1: ML Ciphertext Low-Lap Root (recovers m directly WITHOUT needing private key d)
+    if e <= 17:
+        for k in hints.get("cand_laps", [0, 1])[:4]:
+            budget.step()
+            if k < 0:
+                continue
+            m_cand = _exact_eth_root(c + k * n, e, budget)
+            if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
+                return m_cand, None, "ml_cipher_lap_root"
+
+    # Stage 2: Tiny prime filter (6 steps)
+    for sp in (3, 5, 7, 11, 13, 17):
+        budget.step()
+        if sp < n and n % sp == 0:
+            m, d = _derive_private_and_decrypt(sp, n, e, c)
+            return m, d, "tiny_prime"
+
+    # Stage 3: ML Direct Totient / Prime-Sum Jump (from ML's learned q/p -> phi(n) estimate)
+    a_est = hints.get("pred_a_center", 0)
+    valid_mod12 = set(hints.get("valid_a_mod12", range(12)))
+    min_a = math.isqrt(n - 1) + 1
+    if a_est >= min_a:
+        for delta in range(16):
+            budget.step()
+            for cand_a in (a_est + delta, a_est - delta):
+                if cand_a >= min_a and (cand_a % 12) in valid_mod12:
+                    b2 = cand_a * cand_a - n
+                    if (b2 & 63) in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
+                        b = math.isqrt(b2)
+                        if b * b == b2 and 1 < (cand_a - b) < n:
+                            m, d = _derive_private_and_decrypt(cand_a - b, n, e, c)
+                            return m, d, "ml_totient_jump"
+
+    # Stage 4: ML Warped Lehman-Fermat (4*u*v*n = A^2 - B^2 from continued-fraction quantiles)
+    for k in hints.get("lehman_multipliers", [1])[:18]:
+        budget.step()
+        kn4 = 4 * k * n
+        a_start = math.isqrt(kn4 - 1) + 1
+        for offset in range(3):
+            budget.step()
+            a = a_start + offset
+            b2 = a * a - kn4
+            if (b2 & 63) not in (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57):
+                continue
+            b = math.isqrt(b2)
+            if b * b == b2:
+                f = math.gcd(a - b, n)
+                if 1 < f < n:
+                    m, d = _derive_private_and_decrypt(f, n, e, c)
+                    return m, d, "ml_lehman_warp"
+
+    # Stage 5: ML Residue-Sieved Fermat on (p + q) mod 24
+    a = min_a
+    while budget.used < budget.limit:
+        budget.step()
+        if (a % 12) in valid_mod12:
+            b2 = a * a - n
+            b = math.isqrt(b2)
+            if b * b == b2 and 1 < (a - b) < n:
+                m, d = _derive_private_and_decrypt(a - b, n, e, c)
+                return m, d, "ml_residue_fermat"
+        a += 1
+
+    return None, None, "budget_exhausted"
 ```
