@@ -1,0 +1,55 @@
+name: RSA ML & Gemini Hydrogen Learning Loop
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_gemini:
+        description: "Call Gemini 4 Hydrogen (high thinking) for pattern + code evolution?"
+        type: boolean
+        default: true
+      force_digits:
+        description: "Override digit size (0 = use database progression)"
+        type: number
+        default: 0
+  schedule:
+    - cron: "0 6 * * *" # Optional: runs once daily at 06:00 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  evolve-rsa-solver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Python ML + Gemini Hydrogen cycle
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.use_gemini || 'true' }}" = "true" ]; then
+            FLAGS="$FLAGS --use-gemini"
+          fi
+          if [ "${{ inputs.force_digits || 0 }}" -ge 2 ]; then
+            FLAGS="$FLAGS --force-digits ${{ inputs.force_digits }}"
+          fi
+          python src/run_cycle.py $FLAGS
+
+      - name: Commit updated DB, evolved solver, and Chat Report
+        run: |
+          git config user.name "rsa-ml-bot"
+          git config user.email "actions@github.com"
+          git add data/rsa_lab.db src/active_solver.py reports/CHAT_REPORT.md
+          git diff --staged --quiet || git commit -m "chore(ml-loop): log run results & update CHAT_REPORT.md"
+          git push
