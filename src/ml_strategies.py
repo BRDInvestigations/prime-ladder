@@ -1,6 +1,6 @@
 import math
 
-STRATEGY_VERSION = "v5.0-regime-lehman"
+STRATEGY_VERSION = "v6.0-farey-regime-lehman"
 
 FEATURE_PRIMES = (
     3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43,
@@ -12,10 +12,31 @@ _PRIMORIAL_199 = (
     _PRIMORIAL_97 * 101 * 103 * 107 * 109 * 113 * 127 * 131 * 137 * 139
     * 149 * 151 * 157 * 163 * 167 * 173 * 179 * 181 * 191 * 193 * 197 * 199
 )
-_PRIMORIAL_251 = _PRIMORIAL_199 * 211 * 223 * 227 * 229 * 233 * 239 * 241 * 251
 _PRIMORIAL_397 = (
-    _PRIMORIAL_251 * 257 * 263 * 269 * 271 * 277 * 281 * 283 * 293 * 307
+    _PRIMORIAL_199 * 211 * 223 * 227 * 229 * 233 * 239 * 241 * 251
+    * 257 * 263 * 269 * 271 * 277 * 281 * 283 * 293 * 307
     * 311 * 313 * 317 * 331 * 337 * 347 * 349 * 353 * 359 * 367 * 373 * 379 * 383 * 389 * 397
+)
+_PRIMORIAL_751 = (
+    _PRIMORIAL_397 * 401 * 409 * 419 * 421 * 431 * 433 * 439 * 443 * 449 * 457 * 461 * 463
+    * 467 * 479 * 487 * 491 * 499 * 503 * 509 * 521 * 523 * 541 * 547 * 557 * 563 * 569
+    * 571 * 577 * 587 * 593 * 599 * 601 * 607 * 613 * 617 * 619 * 631 * 641 * 643 * 647
+    * 653 * 659 * 661 * 673 * 677 * 683 * 691 * 701 * 709 * 719 * 727 * 733 * 739 * 743 * 751
+)
+_PRIMORIAL_1511 = (
+    _PRIMORIAL_751 * 757 * 761 * 769 * 773 * 787 * 797 * 809 * 811 * 821 * 823 * 827 * 829
+    * 839 * 853 * 857 * 859 * 863 * 877 * 881 * 883 * 887 * 907 * 911 * 919 * 929 * 937
+    * 941 * 947 * 953 * 967 * 971 * 977 * 983 * 991 * 997 * 1009 * 1013 * 1019 * 1021
+    * 1031 * 1033 * 1039 * 1049 * 1051 * 1061 * 1063 * 1069 * 1087 * 1091 * 1093 * 1097
+    * 1103 * 1109 * 1117 * 1123 * 1129 * 1151 * 1153 * 1163 * 1171 * 1181 * 1187 * 1193
+    * 1201 * 1213 * 1217 * 1223 * 1229 * 1231 * 1237 * 1249 * 1259 * 1277 * 1279 * 1283
+    * 1289 * 1291 * 1297 * 1301 * 1303 * 1307 * 1319 * 1321 * 1327 * 1361 * 1367 * 1373
+    * 1381 * 1399 * 1409 * 1423 * 1427 * 1429 * 1433 * 1439 * 1447 * 1451 * 1453 * 1459
+    * 1471 * 1481 * 1483 * 1487 * 1489 * 1493 * 1499 * 1511
+)
+_DENSE_FAREY_K = (
+    30, 20, 12, 35, 6, 40, 15, 28, 45, 2, 55, 36,
+    21, 10, 24, 44, 3, 14, 4, 18, 5, 7, 8, 1,
 )
 
 
@@ -61,15 +82,18 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     has_mid_97 = 1.0 if (has_small_53 == 0.0 and math.gcd(n, _PRIMORIAL_97) > 1) else 0.0
     has_101_199 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and math.gcd(n, _PRIMORIAL_199) > 1) else 0.0
     has_211_397 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and math.gcd(n, _PRIMORIAL_397) > 1) else 0.0
+    has_401_751 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and math.gcd(n, _PRIMORIAL_751) > 1) else 0.0
+    has_757_1511 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and has_401_751 == 0.0 and math.gcd(n, _PRIMORIAL_1511) > 1) else 0.0
 
     vals: list[float] = [
         mantissa, frac_above_sq, frac_below_ceil_sq, c_norm, euler_res, euler_half,
         xor_norm, pop_n, pop_c, has_small_53, has_mid_97, has_101_199, has_211_397,
+        has_401_751, has_757_1511,
     ]
     names: list[str] = [
         "mantissa_2", "frac_above_isqrt", "frac_below_ceil_sq", "c_over_n", "euler_resonance_c_n1", "euler_half_pow",
         "xor_nc_norm", "popcount_n", "popcount_c", "has_factor_le_53", "has_factor_59_97",
-        "has_factor_101_199", "has_factor_211_397",
+        "has_factor_101_199", "has_factor_211_397", "has_factor_401_751", "has_factor_757_1511",
     ]
 
     for i in range(8):
@@ -121,30 +145,30 @@ def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
     hints = dict(base_hints)
     root = math.isqrt(n)
 
-    g_mid = math.gcd(n, _PRIMORIAL_251)
-    if 1 < g_mid < n and g_mid <= root:
+    g_hi = math.gcd(n, _PRIMORIAL_1511)
+    if 1 < g_hi < n and g_hi <= root:
         beam = list(hints.get("p_beam_candidates", []))
-        if g_mid not in beam:
-            beam.insert(0, g_mid)
+        if g_hi not in beam:
+            beam.insert(0, g_hi)
         hints["p_beam_candidates"] = beam[:14]
 
-    if math.gcd(n, _PRIMORIAL_251) == 1 and hints.get("pred_p_est", 0) < 257:
-        hints["pred_p_est"] = min(root, max(257, int(hints.get("pred_p_est", 257))))
+    if g_hi == 1 and hints.get("pred_p_est", 0) < 1523:
+        hints["pred_p_est"] = min(root, max(1523, int(hints.get("pred_p_est", 1523))))
 
-    # Enrich lehman_multipliers with v=2 half-step multipliers and small-k fallbacks
-    raw_k = list(hints.get("lehman_multipliers", []))
+    raw_k: list[int] = []
     p_est = int(hints.get("pred_p_est", 0))
     if p_est >= 3:
         ratio_est = n / float(p_est * p_est)
-        if ratio_est >= 1.5:
-            u_mid = int(round(2.0 * ratio_est))
-            if (u_mid & 1) == 0:
-                u_mid += 1
-            for u_cand in (u_mid, u_mid - 2, u_mid + 2):
-                if u_cand >= 3:
-                    raw_k.append(2 * u_cand)
-    for k_small in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
-        raw_k.append(k_small)
+        if 1.15 <= ratio_est <= 64.0:
+            for v_step in (1, 2, 3, 4):
+                u_mid = max(1, int(round(v_step * ratio_est)))
+                if math.gcd(u_mid, v_step) == 1:
+                    raw_k.append(u_mid * v_step)
+
+    for k_grid in _DENSE_FAREY_K:
+        raw_k.append(k_grid)
+    for k_ml in hints.get("lehman_multipliers", []):
+        raw_k.append(k_ml)
 
     dedup_k: list[int] = []
     seen_k: set[int] = set()
@@ -152,6 +176,6 @@ def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
         if k_val > 0 and k_val not in seen_k:
             seen_k.add(k_val)
             dedup_k.append(k_val)
-    hints["lehman_multipliers"] = dedup_k[:24]
+    hints["lehman_multipliers"] = dedup_k[:28]
 
     return hints
