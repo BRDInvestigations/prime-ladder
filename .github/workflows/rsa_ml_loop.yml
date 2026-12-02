@@ -6,81 +6,99 @@ on:
       run_mode:
         description: "Select mode: learn_and_evolve OR decrypt"
         required: true
+        default: "learn_and_evolve"
         type: choice
         options:
           - learn_and_evolve
           - decrypt
-        default: learn_and_evolve
       public_key:
         description: "Optional Public Key 'e, n' (e.g. '7, 77') — leave blank to auto-generate at current stage"
         required: false
-        type: string
         default: ""
+        type: string
       message:
         description: "Ciphertext 'c' (if public_key set) OR plain message/number to encrypt & blind-crack"
         required: false
-        type: string
         default: ""
+        type: string
       expected_answer:
         description: "Optional known answer (word/number or 'p*q') — auto-verifies & teaches the AI when filled"
         required: false
-        type: string
         default: ""
-  schedule:
-    - cron: "0 6 * * *"
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: prime-ladder-lab
+  cancel-in-progress: false
+
 jobs:
   rsa-autonomous-lab:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: "pip"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install numpy scikit-learn sympy google-genai
+          fi
 
       - name: Run Autonomous AI Lab or Decryptor
         env:
-          PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          INPUT_MODE: ${{ inputs.run_mode || 'learn_and_evolve' }}
-          INPUT_PUBKEY: ${{ inputs.public_key || '' }}
-          INPUT_MSG: ${{ inputs.message || '' }}
-          INPUT_EXPECTED: ${{ inputs.expected_answer || '' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          INPUT_MODE: ${{ inputs.run_mode }}
+          INPUT_PUBLIC_KEY: ${{ inputs.public_key }}
+          INPUT_MESSAGE: ${{ inputs.message }}
+          INPUT_EXPECTED_ANSWER: ${{ inputs.expected_answer }}
         run: |
           python src/run_cycle.py \
             --mode "$INPUT_MODE" \
             --max-cycles 6 \
             --time-budget-sec 180 \
-            --public-key "$INPUT_PUBKEY" \
-            --message "$INPUT_MSG" \
-            --expected-answer "$INPUT_EXPECTED"
+            --public-key "$INPUT_PUBLIC_KEY" \
+            --message "$INPUT_MESSAGE" \
+            --expected-answer "$INPUT_EXPECTED_ANSWER"
 
       - name: Commit DB, Evolved Code, History Archive & Report
         env:
-          HAS_GH_PAT: ${{ secrets.GH_PAT != '' && 'true' || 'false' }}
+          HAS_GH_PAT: ${{ secrets.GH_PAT != '' }}
         run: |
           git config user.name "rsa-ml-bot"
-          git config user.email "actions@github.com"
-          git add data/rsa_lab.db src/active_solver.py src/ml_strategies.py reports/CHAT_REPORT.md reports/FULL_HISTORY.md README.md
+          git config user.email "rsa-ml-bot@users.noreply.github.com"
+
+          git add data/ src/active_solver.py src/ml_strategies.py reports/
+          if [ -f README.md ]; then
+            git add README.md
+          fi
+
           if [ "$HAS_GH_PAT" = "true" ]; then
-            git add .github/workflows/rsa_ml_loop.yml
+            git add .github/workflows/rsa_ml_loop.yml || true
           else
             git checkout -- .github/workflows/rsa_ml_loop.yml || true
           fi
-          if ! git diff --staged --quiet; then
-            git commit -m "chore(prime-ladder): save autonomous AI evolution, spend ledger & report"
-            git pull --rebase origin "${GITHUB_REF_NAME}" || true
-            git push
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(prime-ladder): save autonomous AI evolution, discovery dossier & report"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to commit."
           fi
