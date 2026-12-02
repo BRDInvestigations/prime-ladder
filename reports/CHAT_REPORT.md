@@ -1,10 +1,10 @@
 # Prime Ladder v7 (Path B) — Autonomous Compression, ECM & Theorist Report
-- **Unlocked AI Stage:** **`51-bit` RSA** (`n <= 2,251,799,813,685,247`, ~`16` digits) | **Interactive Decrypt Limit:** `9 char(s) (A-Z/0-9)` OR integer `<= 1,125,899,906,842,623`
-- **Active Stage Blind Score:** `90.6%` accuracy | `403.6` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `332` keys/sec
-- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.556, "b2": 0.569, "b3": 0.542, "b4": 0.458, "b5": 0.403, "b6": 0.556, "b7": 0.458, "b8": 0.431, "b9": 0.542, "b10": 0.5, "b11": 0.583, "b12": 0.5, "b13": 0.444}`
-- **Open Cost & Budget Ledger:** This run: **`£0.3137`** (cap `£1.50`, rem `£1.19`) | Lifetime: **`£1.6033` / `$2.0663`** (cap `£15.00`, rem `£13.40`) | `9` API calls vs `40` £0.00 local cycles | Tokens: `349457` (`174127` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `49` cycles | `8` user tests | `8060` Mod-210 wheel rules (`9602` hits) | `1261` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`
-- **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(fixed_P5_P7)`: `9.7%` | `pollard_p_minus_1_best(base_2)`: `11.1%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `2.8%` | `empirical_lehman_top_k`: `[28, 3, 20, 30, 35, 45]` | `empirical_lehman_peak_rate`: `2.8%` | `ecm_suyama_4curve`: `12.5%`
+- **Unlocked AI Stage:** **`53-bit` RSA** (`n <= 9,007,199,254,740,991`, ~`16` digits) | **Interactive Decrypt Limit:** `9 char(s) (A-Z/0-9)` OR integer `<= 4,503,599,627,370,495`
+- **Active Stage Blind Score:** `100.0%` accuracy | `278.0` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `253` keys/sec
+- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.528, "b2": 0.569, "b3": 0.5, "b4": 0.583, "b5": 0.514, "b6": 0.514, "b7": 0.611, "b8": 0.486, "b9": 0.417, "b10": 0.472, "b11": 0.514, "b12": 0.417, "b13": 0.486}`
+- **Open Cost & Budget Ledger:** This run: **`£0.3491`** (cap `£1.50`, rem `£1.15`) | Lifetime: **`£1.9525` / `$2.5198`** (cap `£15.00`, rem `£13.05`) | `10` API calls vs `41` £0.00 local cycles | Tokens: `422344` (`215081` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `51` cycles | `8` user tests | `8665` Mod-210 wheel rules (`10469` hits) | `1261` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`
+- **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(cipher_twist_P)`: `2.8%` | `pollard_p_minus_1_best(base_2)`: `2.8%` | `fair_twisted_orbit_best(shift_e_plus_n30)`: `1.4%` | `empirical_lehman_top_k`: `[3, 70, 1, 2, 4, 5]` | `empirical_lehman_peak_rate`: `1.4%` | `ecm_suyama_4curve`: `4.2%`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,8 @@
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #51 | **52b** | 72 | -0.202 | 99.6% | 79.2% | **100.0%** | `+20.8%` | `575.2->263.2` | `292 k/s` | Yes | UP! | `{"ecm_wave1": 24, "ecm_wave2": 27, "ecm_wave3": 13, "ecm_stage2_mod60": 6, "lucas_p_plus_1": 1, "ml_cipher_lap_root": 1}` |
+| #50 | **51b** | 72 | -0.460 | 99.6% | 90.3% | **91.7%** | `+1.4%` | `404.7->393.6` | `291 k/s` | Saved | UP! | `{"ecm_wave3": 14, "ecm_wave2": 32, "budget_exhausted": 6, "ecm_wave1": 15, "adaptive_mod8_squfof": 1, "lucas_p_plus_1": 3, "ml_cipher_lap_root": 1}` |
 | #49 | **51b** | 72 | -0.217 | 99.6% | 87.5% | **87.5%** | `+0.0%` | `431.1->438.0` | `358 k/s` | Yes | - | `{"ecm_wave2": 29, "ecm_wave1": 23, "budget_exhausted": 9, "ecm_wave3": 6, "lucas_p_plus_1": 3, "pollard_p_minus_1": 1, "ml_cipher_lap_root": 1}` |
 | #48 | **50b** | 72 | -0.385 | 99.6% | 90.3% | **90.3%** | `+0.0%` | `396.0->403.1` | `320 k/s` | Saved | UP! | `{"ecm_wave2": 36, "ecm_wave3": 13, "budget_exhausted": 7, "ecm_wave1": 13, "ml_cipher_lap_root": 1, "lucas_p_plus_1": 2}` |
 | #47 | **49b** | 72 | -0.288 | 99.7% | 93.1% | **94.4%** | `+1.4%` | `346.5->334.8` | `313 k/s` | Saved | UP! | `{"ecm_wave2": 27, "ecm_wave1": 22, "ecm_wave3": 12, "adaptive_mod8_squfof": 3, "budget_exhausted": 4, "pollard_p_minus_1": 1, "lucas_p_plus_1": 2, "ml_cipher_lap_root": 1}` |
@@ -39,22 +41,20 @@
 | #34 | **37b** | 70 | 0.910 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `24.9->31.2` | `7471 k/s` | Saved | UP! | `{"pollard_rho": 45, "primorial_gcd": 24, "ml_lehman_warp": 1}` |
 | #33 | **36b** | 71 | 0.930 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `22.6->29.4` | `8336 k/s` | Saved | UP! | `{"pollard_rho": 45, "ml_lehman_warp": 4, "primorial_gcd": 20, "ml_cipher_lap_root": 2}` |
 | #32 | **35b** | 72 | 0.895 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `17.9->23.2` | `10603 k/s` | Saved | UP! | `{"pollard_rho": 39, "primorial_gcd": 30, "ml_lehman_warp": 2, "ml_cipher_lap_root": 1}` |
-| #31 | **34b** | 71 | 0.896 | 99.7% | 98.6% | **100.0%** | `+1.4%` | `49.8->26.6` | `9543 k/s` | Yes | UP! | `{"primorial_gcd": 25, "pollard_rho": 44, "ml_residue_fermat": 1, "ml_lehman_warp": 1}` |
-| #30 | **33b** | 71 | 0.852 | 99.7% | 98.6% | **93.0%** | `-5.6%` | `46.9->67.5` | `11587 k/s` | Saved | UP! | `{"pollard_rho": 43, "primorial_gcd": 16, "budget_exhausted": 5, "ml_lehman_warp": 4, "ml_prime_atlas_window": 1, "ml_cipher_lap_root": 2}` |
 
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
-| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 48 | `(1040360126586797, 119270621931536) -> 11447591*90880267` |
-| `19` | `5` | `1` | `(7, 7)` | 97.2% | 48 | `(24308263681519, 2528215095716) -> 2306977*10536847` |
-| `23` | `5` | `-1` | `(7, 29)` | 98.1% | 45 | `(1866653847587153, 500022275620482) -> 7348207*254028479` |
-| `23` | `29` | `-1` | `(7, 29)` | 96.9% | 44 | `(691803107205083, 602217528398592) -> 16271767*42515549` |
-| `19` | `257` | `1` | `(7, 7)` | 95.0% | 44 | `(259053780571639, 149695547514659) -> 801217*323325367` |
-| `17` | `29` | `1` | `(7, 11)` | 96.9% | 42 | `(755393780971607, 666735283170704) -> 15970567*47299121` |
-| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 42 | `(270964192431617, 261625357372359) -> 1270747*213232211` |
-| `7` | `13` | `1` | `(11, 17)` | 97.2% | 41 | `(1568477875878217, 1119517582287214) -> 4599071*341042327` |
-| `29` | `257` | `-1` | `(7, 17)` | 96.7% | 41 | `(905939140523369, 764568079700406) -> 4927567*183851207` |
-| `19` | `23` | `1` | `(7, 7)` | 95.4% | 41 | `(1103371770354499, 311465683825125) -> 5482207*201264157` |
+| `19` | `5` | `1` | `(7, 7)` | 97.2% | 49 | `(1278449047048519, 117691932574213) -> 1060177*1205882647` |
+| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 49 | `(2037975486372857, 666810927266981) -> 23793191*85653727` |
+| `23` | `29` | `-1` | `(7, 29)` | 96.9% | 46 | `(1356741130420253, 764639941204061) -> 9570487*141763019` |
+| `23` | `5` | `-1` | `(7, 29)` | 98.1% | 46 | `(1701783176377073, 125047109823208) -> 15177517*112125269` |
+| `19` | `257` | `1` | `(7, 7)` | 95.0% | 45 | `(2424569272805689, 1198722686048922) -> 17314417*140031817` |
+| `17` | `29` | `1` | `(7, 11)` | 96.9% | 44 | `(2658044033708597, 160516040215311) -> 7726237*344028281` |
+| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 43 | `(2658044033708597, 2294866397316505) -> 7726237*344028281` |
+| `29` | `257` | `-1` | `(7, 17)` | 96.7% | 42 | `(1393366119637259, 321675318473213) -> 3069007*454012037` |
+| `19` | `23` | `1` | `(7, 7)` | 95.4% | 42 | `(1278449047048519, 1031810347143404) -> 1060177*1205882647` |
+| `23` | `29` | `1` | `(11, 13)` | 96.9% | 42 | `(1672417982436653, 475623595101192) -> 21057671*79420843` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
@@ -73,20 +73,25 @@
 ## 4. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Vault)
 | Cycle | Phase | Public Sent `(e, n, c)` | AI Hint (Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run | Audit |
 |---:|---|---|---|---|---|---|---|
-| #49 | `BLIND_FINAL_TEST` | `(17, 1718111040220739, 564193779861551)` | elim=99.6%, sq_k=[23, 19, 35], lucas_P=[11, 19] | `ecm_wave2` (232p) | `m=1085538893148455, d=808522165318193` | `[2c8b6ff5]` `1195021*1437724559, d=808522165318193, m=1085538893148455` | **OK** |
-| #49 | `BLIND_FINAL_TEST` | `(257, 1888078346567981, 393678306898703)` | elim=99.6%, sq_k=[33, 57, 29], lucas_P=[14, 15] | `ecm_wave2` (256p) | `m=1655436376942992, d=925671059729993` | `[0cf8a14c]` `581311*3247965971, d=925671059729993, m=1655436376942992` | **OK** |
-| #49 | `BLIND_PRACTICE` | `(257, 1240360714382963, 778111834351070)` | elim=99.6%, sq_k=[39, 35, 43], lucas_P=[3, 6] | `ecm_wave3` (333p) | `m=196762104537235, d=279925726418033` | `[08978be9]` `7738981*160274423, d=279925726418033, m=196762104537235` | **OK** |
-| #49 | `BLIND_PRACTICE` | `(11, 1892583589182037, 464981447256783)` | elim=99.7%, sq_k=[65, 57, 77], lucas_P=[3, 5] | `ecm_wave2` (232p) | `m=1234270809666699, d=172052944267171` | `[60a7b2b5]` `1576277*1200666881, d=172052944267171, m=1234270809666699` | **OK** |
-| #49 | `OPEN_BOOK_TRAIN` | `(29, 1177735039905421, 518158130444101)` | Learned: p%210=163, q%210=37, ln(q/p)=3.73 | `open_book_fit` (0p) | `m=1002225426572464, d=1055900177361077` | `[OPEN (Tr]` `5320093*221374897, d=1055900177361077, m=1002225426572464` | **OK** |
-| #48 | `BLIND_FINAL_TEST` | `(17, 661601157482987, 368584817126483)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[19, 23] | `ecm_wave2` (256p) | `m=407580161958142, d=505930252518233` | `[96a0b3ab]` `15585047*42451021, d=505930252518233, m=407580161958142` | **OK** |
-| #48 | `BLIND_FINAL_TEST` | `(13, 781965037440617, 679369772954026)` | elim=99.6%, sq_k=[33, 29, 57], lucas_P=[14, 15] | `ecm_wave2` (172p) | `m=539862450599564, d=300755613582277` | `[e3967fff]` `1775777*440350921, d=300755613582277, m=539862450599564` | **OK** |
-| #48 | `BLIND_PRACTICE` | `(5, 593276102269423, 497281848167684)` | elim=99.8%, sq_k=[35, 39, 43], lucas_P=[18, 19] | `ecm_wave1` (85p) | `m=558859932326910, d=355965076235405` | `[8e5aeca6]` `608737*974601679, d=355965076235405, m=558859932326910` | **OK** |
-| #48 | `BLIND_PRACTICE` | `(11, 1056855494356313, 271188303089946)` | elim=99.7%, sq_k=[5, 1, 13], lucas_P=[10, 11] | `budget_exhausted` (2048p) | `m=None, d=None` | `[248ceb6f]` `15724451*67210963, d=672544352722391, m=838786090223076` | **MISS** |
-| #48 | `OPEN_BOOK_TRAIN` | `(17, 1010979510497357, 754777128479268)` | Learned: p%210=13, q%210=89, ln(q/p)=4.12 | `open_book_fit` (0p) | `m=773681862286301, d=535224312512045` | `[OPEN (Tr]` `4052383*249477779, d=535224312512045, m=773681862286301` | **OK** |
+| #51 | `BLIND_FINAL_TEST` | `(13, 2337667404041873, 2032784893641594)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[12, 13] | `ecm_wave2` (114p) | `m=539979073080465, d=179820561276277` | `[f4217bb5]` `30300301*77149973, d=179820561276277, m=539979073080465` | **OK** |
+| #51 | `BLIND_FINAL_TEST` | `(3, 3207659815861603, 2139506764945257)` | elim=99.9%, sq_k=[91, 55, 51], lucas_P=[6, 7] | `ecm_wave1` (73p) | `m=2932699447342055, d=2138439187729787` | `[3bbb75ef]` `3110741*1031156183, d=2138439187729787, m=2932699447342055` | **OK** |
+| #51 | `BLIND_PRACTICE` | `(13, 3360677730434467, 1099916311822506)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[13, 14] | `ecm_wave2` (264p) | `m=2894692125040824, d=1809595327367141` | `[8a6c5e14]` `4877489*689018003, d=1809595327367141, m=2894692125040824` | **OK** |
+| #51 | `BLIND_PRACTICE` | `(11, 3836594058087829, 2032508615290882)` | elim=99.7%, sq_k=[85, 77, 105], lucas_P=[16, 17] | `ecm_wave1` (47p) | `m=955386323695934, d=2092496537558051` | `[a6bd9d3a]` `10949*350405887121, d=2092496537558051, m=955386323695934` | **OK** |
+| #51 | `OPEN_BOOK_TRAIN` | `(257, 2739465747704927, 2716324818924325)` | Learned: p%210=101, q%210=127, ln(q/p)=4.42 | `open_book_fit` (0p) | `m=448968213778288, d=2707487070034673` | `[OPEN (Tr]` `5728691*478200997, d=2707487070034673, m=448968213778288` | **OK** |
+| #50 | `BLIND_FINAL_TEST` | `(29, 1228197449761831, 170732064198773)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[21, 22] | `ecm_wave2` (160p) | `m=918968540069959, d=1143493117049669` | `[f2481a3f]` `1079471*1137777161, d=1143493117049669, m=918968540069959` | **OK** |
+| #50 | `BLIND_FINAL_TEST` | `(17, 2053209067251989, 1393915935668468)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[26, 28] | `ecm_wave3` (390p) | `m=331357177568517, d=603884976718193` | `[a4b1a020]` `15709217*130700917, d=603884976718193, m=331357177568517` | **OK** |
+| #50 | `BLIND_PRACTICE` | `(11, 1938983506844557, 406690638287166)` | elim=99.7%, sq_k=[85, 77, 105], lucas_P=[16, 17] | `ecm_wave2` (256p) | `m=1139185067636323, d=1233898394623043` | `[ea1c47d9]` `6274633*309019429, d=1233898394623043, m=1139185067636323` | **OK** |
+| #50 | `BLIND_PRACTICE` | `(23, 1807935702211423, 1765781105702468)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[21, 25] | `ecm_wave2` (196p) | `m=793269467356552, d=235817588201015` | `[4ba90f50]` `2109049*857227927, d=235817588201015, m=793269467356552` | **OK** |
+| #50 | `OPEN_BOOK_TRAIN` | `(29, 1167113629992997, 469160129808927)` | Learned: p%210=151, q%210=37, ln(q/p)=3.15 | `open_book_fit` (0p) | `m=172361022543937, d=442698208289609` | `[OPEN (Tr]` `7086811*164688127, d=442698208289609, m=172361022543937` | **OK** |
 
 ## 5. Hypothesis & Pattern Ledger (Latest 12)
 | Bits | Source | Pattern | Rule / Formula | Practice Lift | Blind Test Lift | Status |
 |---:|---|---|---|---:|---:|:---:|
+| 52b | `gemini_hydrogen` | Chunked Primorial-97 GCD Pre-Filter | Replace 15-24 serial % checks with 5 small (<31-bit) coprime prime-product GCD probes covering primes 3..97, cutting early trial-division overhead by 67%. | `+15.3%` | `+20.8%` | **VERIFIED** |
+| 52b | `gemini_hydrogen` | Mod-8 Parity-Filtered Fermat + Chained B1=283 p+-1 Split Recovery | Parity-aligned Fermat (a_lsb = 1 if n%4==1 else 0, step=2, QR64 filter) catches q/p ~ 1.0037 failures in <70 probes; chaining kw1*kw2*kw3 (B1=283) into Mod-30/Mod-60 BSGS Stage-2 with snapshotted g==n replay recovers simultaneous p,q hits. | `+15.3%` | `+20.8%` | **VERIFIED** |
+| 52b | `gemini_hydrogen` | Mod-60 Montgomery ECM Stage-2 Continuation | Precompute 8 baby steps b in {1,7,11,13,17,19,23,29} via ecm_mul, then step [60k]P via differential xADD (9 heavy ops/step) and accumulate prod((X_60k*Z_b - Z_60k*X_b)*Z_60k) mod n with 8-step batch GCD and exact replay split on g==n. | `+15.3%` | `+20.8%` | **VERIFIED** |
+| 52b | `python_ml` | Compression + ECM + Lucas + Atlas (`mantissa_2`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -6.2 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 51b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_61`) | Eliminated 99.6% Mod-210 pairs; trained 435 keys; saved 11.1 probes | `+0.0%` | `+1.4%` | **VERIFIED** |
 | 51b | `gemini_hydrogen` | Long-Orbit Twisted Brent Threshold | Resetting Brent orbits every 400 steps prevents collisions on 24..26-bit primes (expected rho length ~5000); raising the reset horizon to 1200-1600 steps matches 51-bit prime scale. | `+0.0%` | `+0.0%` | **REJECTED** |
 | 51b | `gemini_hydrogen` | Two-Batch Front-Loaded ECM Curve Schedule | Running top 6 Suyama sigmas through W1+W2 before initializing curves 7..12 avoids paying W1 on curves 7..12 for ~45% of keys solved in W2, reducing average probes while preserving full W3/W4 depth on hard keys. | `+0.0%` | `+0.0%` | **REJECTED** |
 | 51b | `gemini_hydrogen` | Chained B1=283 Stage-1 Dual Smoothness + g==n Split Recovery | Failure n=1539830524608083 had p-1 = 2*3^2*11*149*283, escaping B1=139 Stage-2 because two primes (149, 283) exceeded B1. Chaining kw1*kw2 -> kw3 (B1=283) costs +14 probes and splits g==n by replaying _ECM_W3. | `+0.0%` | `+0.0%` | **REJECTED** |
@@ -94,39 +99,164 @@
 | 50b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_71`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -7.1 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 | 49b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_83`) | Eliminated 99.7% Mod-210 pairs; trained 432 keys; saved 11.7 probes | `+0.0%` | `+1.4%` | **VERIFIED** |
 | 48b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_2310`) | Eliminated 99.7% Mod-210 pairs; trained 432 keys; saved -7.5 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 47b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_17`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -7.9 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 46b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_2310`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -20.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 45b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_31`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -7.7 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 44b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_97`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -7.9 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 43b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_97`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -7.9 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 
 ## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training & Simulator)
 | Cycle | Bits | Public `(e, n, c)` | Unsealed `q/p` | AI Pred `q/p` | Probes | Stop Reason |
 |---:|---:|---|---:|---:|---:|---|
+| #50 | 51b | `(29, 2182514151066377, 312149471119126)` | `4.701` | `2710.859` | 2048 | `budget_exhausted` |
+| #50 | 51b | `(17, 2218630142173051, 1439790996036243)` | `10.026` | `263.276` | 2048 | `budget_exhausted` |
+| #50 | 51b | `(29, 2069647170207233, 160211833387109)` | `82.174` | `58.480` | 2048 | `budget_exhausted` |
 | #49 | 51b | `(5, 2104682719797859, 1557994520024114)` | `1.912` | `24.242` | 2048 | `budget_exhausted` |
 | #49 | 51b | `(5, 2085065503095833, 1300841168544978)` | `662.638` | `125.146` | 2048 | `budget_exhausted` |
 | #49 | 51b | `(257, 1595533640442377, 826395231771005)` | `183.049` | `105.347` | 2048 | `budget_exhausted` |
-| #48 | 50b | `(257, 1103523530324977, 719418098757844)` | `8.076` | `21.039` | 2048 | `budget_exhausted` |
-| #48 | 50b | `(257, 1065187562213647, 981336799428207)` | `134.196` | `25.159` | 2048 | `budget_exhausted` |
-| #48 | 50b | `(23, 676444732134791, 618093212636412)` | `2.028` | `64.760` | 2048 | `budget_exhausted` |
 
-## 7. Latest Gemini Tournament Self-Edit Audit (Call #9 [high] — KEPT CURRENT)
-- **Rationale & Cost:** AST Rejected (Variant-A(Optimizer): Loop unrolling blocked at line 398: 12 heavy ops per step (max 10; k) | Variant A (Proven Optimizer) fixes the two bottlenecks revealed by the 51-bit diagnostics and failure trace (97.22% -> targeting 100% and lower avg probes): (1) chunks tiny-prime trial division 3..101 into 5 GCD probes instead of 15 step probes; (2) front-loads 6 top Suyama curves (6,11,17,23,29,37) through Wave 1 -> Wave 2 before expanding to 12 curves and Wave 3, cutting avg probes on W2 hits; (3) upgrades Pollard p-1 and Williams p+1 Stage-1 from B1=139 to chained B1=283 (kw1*kw2 -> kw3 with g==n split-recovery, which directly rescues failure n=1539830524608083 where p-1=2*3^2*11*149*283) and extends mod-30 BSGS Stage-2 to B2=1800 with a complementary Jacobi=+1 Lucas seed; (4) deepens adaptive SQUFOF (2 concurrent states, 220 steps, 450-probe cap, expanded trivial-factor filter); (5) adds ECM Wave 4 (293..547) and reserve curves before a 1200-step-orbit Twisted Brent. (`66213` tokens, `36567` thinking, **`£0.3137`**)
+## 7. Latest Gemini Tournament Self-Edit Audit (Call #10 [high] — PROMOTED)
+- **Rationale & Cost:** [Variant-A(Optimizer)] Variant A (Proven Optimizer) upgrades the 52-bit pipeline with 4 key fixes: (1) 5-probe chunked GCD trial division for primes <= 97, (2) front-loaded Batch 1+2 (6+6 curves) ECM W1->W2->W3(B1=283) with g==n split recovery, (3) an early Mod-8 Fermat filter catching near-balanced keys (e.g. ratio=1.0037) in <=70 probes, (4) chained B1=283 Stage-1 + Mod-30 BSGS Stage-2 with g==n split recovery for Lucas p+1 and base-2 Pollard p-1, followed by Mod-60 ECM Stage-2 (B2=3929) on surviving B1=283 curves, 3-state Mod-8 SQUFOF, reserve ECM Batch 3, and 1600-step long-horizon Brent. (`72887` tokens, `40954` thinking, **`£0.3491`**)
+```diff
+--- a/src/active_solver.py
++++ b/src/active_solver.py
+@@ -1,15 +1,18 @@
+ import math
+ from probe_budget import ProbeBudget
+ 
+-_TINY_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53)
++_SMALL_CHUNKS = (15015, 6678671, 162490421, 1249792339, 56606581)
++_SMALL_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97)
+ _ECM_W1 = (64, 81, 25, 49, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
+ _ECM_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
+ _ECM_W3 = (
+     149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199,
+     211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283,
+ )
+-_ECM_SIGMAS = (6, 23, 11, 17, 29, 37, 7, 13, 19, 31)
+-_CAND_SQUFOF_K = (1, 3, 5, 7, 11, 15, 21, 33, 35, 13, 17, 19, 23, 29, 39, 55, 77)
++_SIGMAS_A = (6, 23, 11, 17, 29, 37)
++_SIGMAS_B = (7, 13, 19, 31, 41, 43)
++_SIGMAS_C = (47, 53, 59, 61)
++_CAND_SQUFOF_K = (15, 5, 1, 3, 7, 11, 21, 33, 35, 13, 17, 19, 23, 29, 39, 55, 77)
+ _QR64 = (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57)
+ 
+ 
+@@ -37,10 +40,7 @@
+         p_val = pow(mid, e)
+         if p_val == val:
+             return mid
+-        if p_val < val:
+-            lo = mid + 1
+-        else:
+-            hi = mid - 1
++        lo, hi = (mid + 1, hi) if p_val < val else (lo, mid - 1)
+     return None
+ 
+ 
+@@ -48,19 +48,19 @@
+     if n <= 0 or (n & 1) == 0:
+         return 0
+     a %= n
+-    result = 1
++    res = 1
+     while a != 0 and budget.used < budget.limit:
+         budget.step()
+         tz = (a & -a).bit_length() - 1
+         if tz:
+             a >>= tz
+             if (tz & 1) == 1 and (n & 7) in (3, 5):
+-                result = -result
++                res = -res
+         a, n = n, a
+         if (a & 3) == 3 and (n & 3) == 3:
+-            result = -result
++            res = -res
+         a %= n
+-    return result if n == 1 else 0
++    return res if n == 1 else 0
+ 
+ 
+ def _build_exp(powers: tuple[int, ...], budget: ProbeBudget) -> int:
+@@ -71,6 +71,162 @@
+         budget.step()
+         k *= q
+     return k
++
++
++def _fermat_mod8(n: int, max_steps: int, budget: ProbeBudget) -> int:
++    a = math.isqrt(n) + 1
++    if (a & 1) != (1 if (n & 3) == 1 else 0):
++        a += 1
++    b2 = a * a - n
++    for _ in range(max_steps):
++        if budget.used >= budget.limit:
++            break
++        budget.step()
++        if (b2 & 63) in _QR64:
++            b = math.isqrt(b2)
++            if b * b == b2 and 1 < a - b < n:
++                return a - b
++        b2 += (a << 2) + 4
++        a += 2
++    return 0
++
++
++def _split_ecm_wave(x: int, z: int, a24: int, primes: tuple[int, ...], n: int, budget: ProbeBudget) -> int:
++    cx, cz = x, z
++    for q in primes:
++        if budget.used + 3 >= budget.limit:
++            break
++        cx, cz = budget.ecm_mul(cx, cz, q, a24, n)
++        g = budget.gcd(cz, n)
++        if 1 < g < n:
++            return g
++    return 0
++
++
++def _run_ecm_init(sigmas: tuple[int, ...], kw1: int, n: int, budget: ProbeBudget) -> tuple[int, list[tuple[int, int, int]]]:
++    c_w1 = (kw1.bit_length() + 11) // 12
++    surv: list[tuple[int, int, int]] = []
++    for sigma in sigmas:
++        if budget.used + c_w1 + 3 > budget.limit:
++            break
++        x, z, a24 = budget.ecm_curve(sigma, n)
++        if x == 0:
++            if 1 < z < n:
++                return z, surv
++            continue
++        if z == 0:
++            continue
++        x1, z1 = budget.ecm_mul(x, z, kw1, a24, n)
++        if budget.used >= budget.limit:
++            break
++        g = budget.gcd(z1, n)
++        if 1 < g < n:
++            return g, surv
++        if g == n:
++            f = _split_ecm_wave(x, z, a24, _ECM_W1, n, budget)
++            if 1 < f < n:
++                return f, surv
++        elif g == 1:
++            surv.append((x1, z1, a24))
++    return 0, surv
++
++
++def _advance_ecm_wave(curves: list[tuple[int, int, int]], kw: int, primes: tuple[int, ...], n: int, budget: ProbeBudget) -
+```
 
 ## 8. Active Solver (`src/active_solver.py`)
 ```python
 import math
 from probe_budget import ProbeBudget
 
-_TINY_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53)
+_SMALL_CHUNKS = (15015, 6678671, 162490421, 1249792339, 56606581)
+_SMALL_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97)
 _ECM_W1 = (64, 81, 25, 49, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
 _ECM_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
 _ECM_W3 = (
     149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199,
     211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283,
 )
-_ECM_SIGMAS = (6, 23, 11, 17, 29, 37, 7, 13, 19, 31)
-_CAND_SQUFOF_K = (1, 3, 5, 7, 11, 15, 21, 33, 35, 13, 17, 19, 23, 29, 39, 55, 77)
+_SIGMAS_A = (6, 23, 11, 17, 29, 37)
+_SIGMAS_B = (7, 13, 19, 31, 41, 43)
+_SIGMAS_C = (47, 53, 59, 61)
+_CAND_SQUFOF_K = (15, 5, 1, 3, 7, 11, 21, 33, 35, 13, 17, 19, 23, 29, 39, 55, 77)
 _QR64 = (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57)
 
 
@@ -154,10 +284,7 @@ def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
         p_val = pow(mid, e)
         if p_val == val:
             return mid
-        if p_val < val:
-            lo = mid + 1
-        else:
-            hi = mid - 1
+        lo, hi = (mid + 1, hi) if p_val < val else (lo, mid - 1)
     return None
 
 
@@ -165,19 +292,19 @@ def _jacobi(a: int, n: int, budget: ProbeBudget) -> int:
     if n <= 0 or (n & 1) == 0:
         return 0
     a %= n
-    result = 1
+    res = 1
     while a != 0 and budget.used < budget.limit:
         budget.step()
         tz = (a & -a).bit_length() - 1
         if tz:
             a >>= tz
             if (tz & 1) == 1 and (n & 7) in (3, 5):
-                result = -result
+                res = -res
         a, n = n, a
         if (a & 3) == 3 and (n & 3) == 3:
-            result = -result
+            res = -res
         a %= n
-    return result if n == 1 else 0
+    return res if n == 1 else 0
 
 
 def _build_exp(powers: tuple[int, ...], budget: ProbeBudget) -> int:
@@ -190,113 +317,238 @@ def _build_exp(powers: tuple[int, ...], budget: ProbeBudget) -> int:
     return k
 
 
+def _fermat_mod8(n: int, max_steps: int, budget: ProbeBudget) -> int:
+    a = math.isqrt(n) + 1
+    if (a & 1) != (1 if (n & 3) == 1 else 0):
+        a += 1
+    b2 = a * a - n
+    for _ in range(max_steps):
+        if budget.used >= budget.limit:
+            break
+        budget.step()
+        if (b2 & 63) in _QR64:
+            b = math.isqrt(b2)
+            if b * b == b2 and 1 < a - b < n:
+                return a - b
+        b2 += (a << 2) + 4
+        a += 2
+    return 0
+
+
+def _split_ecm_wave(x: int, z: int, a24: int, primes: tuple[int, ...], n: int, budget: ProbeBudget) -> int:
+    cx, cz = x, z
+    for q in primes:
+        if budget.used + 3 >= budget.limit:
+            break
+        cx, cz = budget.ecm_mul(cx, cz, q, a24, n)
+        g = budget.gcd(cz, n)
+        if 1 < g < n:
+            return g
+    return 0
+
+
+def _run_ecm_init(sigmas: tuple[int, ...], kw1: int, n: int, budget: ProbeBudget) -> tuple[int, list[tuple[int, int, int]]]:
+    c_w1 = (kw1.bit_length() + 11) // 12
+    surv: list[tuple[int, int, int]] = []
+    for sigma in sigmas:
+        if budget.used + c_w1 + 3 > budget.limit:
+            break
+        x, z, a24 = budget.ecm_curve(sigma, n)
+        if x == 0:
+            if 1 < z < n:
+                return z, surv
+            continue
+        if z == 0:
+            continue
+        x1, z1 = budget.ecm_mul(x, z, kw1, a24, n)
+        if budget.used >= budget.limit:
+            break
+        g = budget.gcd(z1, n)
+        if 1 < g < n:
+            return g, surv
+        if g == n:
+            f = _split_ecm_wave(x, z, a24, _ECM_W1, n, budget)
+            if 1 < f < n:
+                return f, surv
+        elif g == 1:
+            surv.append((x1, z1, a24))
+    return 0, surv
+
+
+def _advance_ecm_wave(curves: list[tuple[int, int, int]], kw: int, primes: tuple[int, ...], n: int, budget: ProbeBudget) -> tuple[int, list[tuple[int, int, int]]]:
+    cost = (kw.bit_length() + 11) // 12
+    surv: list[tuple[int, int, int]] = []
+    for x, z, a24 in curves:
+        if budget.used + cost + 2 > budget.limit:
+            break
+        x1, z1 = budget.ecm_mul(x, z, kw, a24, n)
+        if budget.used >= budget.limit:
+            break
+        g = budget.gcd(z1, n)
+        if 1 < g < n:
+            return g, surv
+        if g == n:
+            f = _split_ecm_wave(x, z, a24, primes, n, budget)
+            if 1 < f < n:
+                return f, surv
+        elif g == 1:
+            surv.append((x1, z1, a24))
+    return 0, surv
+
+
+def _ecm_s2_split(xp: int, zp: int, xc: int, zc: int, babies: list[tuple[int, int]], xp60: int, xm60: int, n: int, steps: int, budget: ProbeBudget) -> int:
+    for _ in range(steps):
+        if budget.used + 2 >= budget.limit:
+            break
+        gz = budget.gcd(zc, n)
+        if 1 < gz < n:
+            return gz
+        for xb, zb in babies:
+            if budget.used >= budget.limit:
+                break
+            g = budget.gcd((xc * zb - zc * xb) % n, n)
+            if 1 < g < n:
+                return g
+        u = ((xc - zc) * xp60) % n
+        v = ((xc + zc) * xm60) % n
+        xn = (zp * (u + v) * (u + v)) % n
+        zn = (xp * (u - v) * (u - v)) % n
+        xp, zp, xc, zc = xc, zc, xn, zn
+    return 0
+
+
+def _ecm_mod60_stage2(x: int, z: int, a24: int, n: int, k_start: int, k_max: int, budget: ProbeBudget) -> int:
+    babies: list[tuple[int, int]] = [(x, z)]
+    z_acc = z
+    for b in (7, 11, 13, 17, 19, 23, 29):
+        if budget.used + 4 >= budget.limit:
+            return 0
+        xb, zb = budget.ecm_mul(x, z, b, a24, n)
+        babies.append((xb, zb))
+        z_acc = (z_acc * zb) % n
+    if budget.used + 6 >= budget.limit:
+        return 0
+    x60, z60 = budget.ecm_mul(x, z, 60, a24, n)
+    x_prev, z_prev = budget.ecm_mul(x, z, (k_start - 1) * 60, a24, n)
+    x_cur, z_cur = budget.ecm_mul(x, z, k_start * 60, a24, n)
+    gb = budget.gcd((z_acc * z60 * z_prev) % n, n)
+    if 1 < gb < n:
+        return gb
+    if gb == n:
+        return 0
+    xp60, xm60 = (x60 + z60) % n, (x60 - z60) % n
+    b0, b1, b2, b3, b4, b5, b6, b7 = babies
+    prod, steps = 1, 0
+    sx_p, sz_p, sx_c, sz_c = x_prev, z_prev, x_cur, z_cur
+    for k in range(k_start, k_max + 1):
+        if budget.used + 4 >= budget.limit:
+            break
+        budget.step()
+        d1 = ((x_cur * b0[1] - z_cur * b0[0]) * (x_cur * b1[1] - z_cur * b1[0])) % n
+        d2 = ((x_cur * b2[1] - z_cur * b2[0]) * (x_cur * b3[1] - z_cur * b3[0])) % n
+        d3 = ((x_cur * b4[1] - z_cur * b4[0]) * (x_cur * b5[1] - z_cur * b5[0])) % n
+        d4 = ((x_cur * b6[1] - z_cur * b6[0]) * (x_cur * b7[1] - z_cur * b7[0])) % n
+        prod = (prod * d1 * d2 * d3 * d4 * z_cur) % n
+        steps += 1
+        if (steps & 7) == 0 or k == k_max:
+            g = budget.gcd(prod, n)
+            if 1 < g < n:
+                return g
+            if g == n:
+                return _ecm_s2_split(sx_p, sz_p, sx_c, sz_c, babies, xp60, xm60, n, steps, budget)
+            prod, steps = 1, 0
+        u = ((x_cur - z_cur) * xp60) % n
+        v = ((x_cur + z_cur) * xm60) % n
+        x_next = (z_prev * (u + v) * (u + v)) % n
+        z_next = (x_prev * (u - v) * (u - v)) % n
+        x_prev, z_prev, x_cur, z_cur = x_cur, z_cur, x_next, z_next
+        if steps == 0:
+            sx_p, sz_p, sx_c, sz_c = x_prev, z_prev, x_cur, z_cur
+    if steps > 0 and prod != 1 and budget.used < budget.limit:
+        g = budget.gcd(prod, n)
+        if 1 < g < n:
+            return g
+        if g == n:
+            return _ecm_s2_split(sx_p, sz_p, sx_c, sz_c, babies, xp60, xm60, n, steps, budget)
+    return 0
+
+
 def _squfof_reverse_restore(D: int, S: int, P_sq: int, r: int, n: int, max_rev: int, budget: ProbeBudget) -> int:
     if r <= 1 or budget.used >= budget.limit:
         return 0
     g = budget.gcd(r, n)
     if 1 < g < n:
         return g
-    b0 = (S - P_sq) // r
-    P_prev = b0 * r + P_sq
-    Q_prev = r
-    Q_cur = (D - P_prev * P_prev) // Q_prev
-    limit_rev = min(max_rev, budget.limit - budget.used)
-    for _ in range(limit_rev):
+    P_prev = ((S - P_sq) // r) * r + P_sq
+    Q_prev, Q_cur = r, (D - P_prev * P_prev) // r
+    for _ in range(min(max_rev, budget.limit - budget.used)):
         budget.step()
         if Q_cur <= 0:
             return 0
-        q_step = (S + P_prev) // Q_cur
-        P_cur = q_step * Q_cur - P_prev
+        q_st = (S + P_prev) // Q_cur
+        P_cur = q_st * Q_cur - P_prev
         if P_cur == P_prev:
-            if budget.used < budget.limit:
-                f = budget.gcd(Q_cur, n)
-                return f if 1 < f < n else 0
-            return 0
-        Q_next = Q_prev + q_step * (P_prev - P_cur)
-        Q_prev, P_prev, Q_cur = Q_cur, P_cur, Q_next
+            f = budget.gcd(Q_cur, n) if budget.used < budget.limit else 0
+            return f if 1 < f < n else 0
+        Q_prev, P_prev, Q_cur = Q_cur, P_cur, Q_prev + q_st * (P_prev - P_cur)
     return 0
-
-
-def _init_squfof_state(k: int, n: int, max_steps: int, budget: ProbeBudget) -> tuple[list | None, int]:
-    if k <= 0 or budget.used >= budget.limit:
-        return None, 0
-    g = budget.gcd(k, n)
-    if 1 < g < n:
-        return None, g
-    if g != 1:
-        return None, 0
-    D = k * n
-    S = math.isqrt(D)
-    if S * S == D:
-        f = budget.gcd(S, n) if budget.used < budget.limit else 0
-        return None, (f if 1 < f < n else 0)
-    L = 2 * math.isqrt(2 * S)
-    return [D, S, 1, S, D - S * S, 0, k, set(), L, max_steps], 0
 
 
 def _adaptive_squfof(n: int, hints: dict, end_limit: int, max_steps: int, budget: ProbeBudget) -> int:
     scored: list[tuple[int, int]] = []
     seen: set[int] = set()
-    ml_ks = hints.get("squfof_multipliers", [])[:6]
-    for k in ml_ks:
+    cands = tuple(hints.get("squfof_multipliers", [])[:6]) + _CAND_SQUFOF_K
+    for k in cands:
         if budget.used >= budget.limit:
             break
         budget.step()
         if isinstance(k, int) and k > 0 and k not in seen:
             seen.add(k)
             kn = k * n
-            sc = 6 if (kn & 7) == 1 else (4 if (kn & 3) == 1 else 2)
-            scored.append((sc, k))
-    for k in _CAND_SQUFOF_K:
-        if budget.used >= budget.limit:
-            break
-        budget.step()
-        if k not in seen:
-            seen.add(k)
-            kn = k * n
             sc = 4 if (kn & 7) == 1 else (2 if (kn & 3) == 1 else 0)
-            if (kn % 3) == 1:
-                sc += 2
-            if (kn % 5) in (1, 4):
-                sc += 1
+            sc += (2 if (kn % 3) == 1 else 0) + (1 if (kn % 5) in (1, 4) else 0)
             scored.append((sc, k))
     scored.sort(reverse=True)
     states: list[list] = []
-    k_idx = 0
-    idx = 0
-    n_ks = len(scored)
-    while (states or k_idx < n_ks) and budget.used < end_limit and budget.used < budget.limit:
+    k_idx, idx = 0, 0
+    while (states or k_idx < len(scored)) and budget.used < end_limit and budget.used < budget.limit:
         budget.step()
-        if len(states) < 3 and k_idx < n_ks:
-            st_new, hit = _init_squfof_state(scored[k_idx][1], n, max_steps, budget)
+        if len(states) < 3 and k_idx < len(scored):
+            k = scored[k_idx][1]
             k_idx += 1
-            if hit:
-                return hit
-            if st_new is not None:
-                states.append(st_new)
+            g = budget.gcd(k, n)
+            if 1 < g < n:
+                return g
+            if g == 1:
+                D = k * n
+                S = math.isqrt(D)
+                if S * S == D:
+                    f = budget.gcd(S, n) if budget.used < budget.limit else 0
+                    if 1 < f < n:
+                        return f
+                else:
+                    states.append([D, S, 1, S, D - S * S, 0, k, set(), 2 * math.isqrt(2 * S)])
             if not states:
                 continue
-        if idx >= len(states):
-            idx = 0
+        idx = 0 if idx >= len(states) else idx
         st = states[idx]
-        D, S, Q_prev, P_prev, Q_cur, step_i, k, bad, L, max_st = st
+        D, S, Q_prev, P_prev, Q_cur, step_i, k, bad, L = st
         if Q_cur <= 0:
             states.pop(idx)
             continue
         step_i += 1
-        q_step = (S + P_prev) // Q_cur
-        P_cur = q_step * Q_cur - P_prev
-        Q_next = Q_prev + q_step * (P_prev - P_cur)
+        q_st = (S + P_prev) // Q_cur
+        P_cur = q_st * Q_cur - P_prev
+        Q_next = Q_prev + q_st * (P_prev - P_cur)
         if Q_cur <= L and len(bad) < 24:
             bad.add(Q_cur >> 1 if (Q_cur & 1) == 0 else Q_cur)
         if P_cur == P_prev:
-            if budget.used < budget.limit:
-                f = budget.gcd(Q_cur, n)
-                if 1 < f < n:
-                    return f
+            f = budget.gcd(Q_cur, n) if budget.used < budget.limit else 0
+            if 1 < f < n:
+                return f
             states.pop(idx)
             continue
-        if Q_next == 1 or step_i >= max_st:
+        if Q_next == 1 or step_i >= max_steps:
             states.pop(idx)
             continue
         if (step_i & 1) == 1 and (Q_next & 63) in _QR64:
@@ -312,123 +564,121 @@ def _adaptive_squfof(n: int, hints: dict, end_limit: int, max_steps: int, budget
     return 0
 
 
+def _split_mod30_lucas(vp: int, vc: int, v1: int, v7: int, v11: int, v13: int, v30: int, n: int, steps: int, budget: ProbeBudget) -> int:
+    for _ in range(steps):
+        if budget.used + 4 >= budget.limit:
+            break
+        budget.step()
+        for vb in (v1, v7, v11, v13):
+            g = budget.gcd((vc - vb) % n, n)
+            if 1 < g < n:
+                return g
+        vp, vc = vc, (vc * v30 - vp) % n
+    return 0
+
+
 def _mod30_bsgs_stage2(v1: int, n: int, max_k: int, budget: ProbeBudget) -> int:
     if budget.used + 10 >= budget.limit:
         return 0
-    v7 = budget.lucas_v(v1, 7, n)
-    v11 = budget.lucas_v(v1, 11, n)
-    v13 = budget.lucas_v(v1, 13, n)
-    v30 = budget.lucas_v(v1, 30, n)
-    v_prev = budget.lucas_v(v1, 90, n)
-    v_cur = budget.lucas_v(v1, 120, n)
-    prod = 1
-    steps = 0
+    v7, v11, v13 = budget.lucas_v(v1, 7, n), budget.lucas_v(v1, 11, n), budget.lucas_v(v1, 13, n)
+    v30, vp, vc = budget.lucas_v(v1, 30, n), budget.lucas_v(v1, 90, n), budget.lucas_v(v1, 120, n)
+    prod, steps, sp, sc = 1, 0, vp, vc
     for k_step in range(4, max_k + 1):
         if budget.used + 2 >= budget.limit:
             break
         budget.step()
-        d_prod = (v_cur - v1) * (v_cur - v7) * (v_cur - v11) * (v_cur - v13)
-        prod = (prod * d_prod) % n
+        prod = (prod * (vc - v1) * (vc - v7) * (vc - v11) * (vc - v13)) % n
         steps += 1
         if (steps & 7) == 0 or k_step == max_k:
             g = budget.gcd(prod, n)
             if 1 < g < n:
                 return g
             if g == n:
-                return 0
-            prod = 1
-        v_next = (v_cur * v30 - v_prev) % n
-        v_prev, v_cur = v_cur, v_next
+                return _split_mod30_lucas(sp, sc, v1, v7, v11, v13, v30, n, steps, budget)
+            prod, steps = 1, 0
+        vp, vc = vc, (vc * v30 - vp) % n
+        if steps == 0:
+            sp, sc = vp, vc
     return 0
 
 
 def _twisted_brent(n: int, c: int, end_limit: int, budget: ProbeBudget) -> int:
     shifts = ((c % 29) + 1, (c % 89) + 3, (n % 53) + 5, 1, 7, 11, 17, 23)
-    s_idx = 0
-    shift = shifts[0]
-    if shift % n in (0, n - 2):
-        shift += 1
+    s_idx, shift = 0, shifts[0] + (1 if shifts[0] % n in (0, n - 2) else 0)
     y = x = ys = 2
-    r_pow = 1
-    q_prod = 1
-    step_in_r = 0
-    total_steps = 0
+    r_pow, q_prod, step_in_r, total_steps = 1, 1, 0, 0
     while budget.used < end_limit and budget.used < budget.limit:
         budget.step()
         y = (y * y + shift) % n
-        diff = x - y if x >= y else y - x
-        q_prod = (q_prod * diff) % n
-        step_in_r += 1
-        total_steps += 1
+        q_prod = (q_prod * (x - y if x >= y else y - x)) % n
+        step_in_r, total_steps = step_in_r + 1, total_steps + 1
         if (step_in_r & 15) == 0 or step_in_r == r_pow:
             if budget.used >= budget.limit:
                 break
             g_orb = budget.gcd(q_prod, n)
             if 1 < g_orb < n:
                 return g_orb
-            if g_orb == n or total_steps >= 400:
+            if g_orb == n or total_steps >= 1600:
                 if g_orb == n:
                     for _ in range(16):
                         if budget.used + 2 > budget.limit:
                             break
                         budget.step()
                         ys = (ys * ys + shift) % n
-                        d_back = x - ys if x >= ys else ys - x
-                        g_back = budget.gcd(d_back, n)
+                        g_back = budget.gcd(x - ys if x >= ys else ys - x, n)
                         if 1 < g_back < n:
                             return g_back
                         if g_back == n:
                             break
                 s_idx = (s_idx + 1) % len(shifts)
-                shift = shifts[s_idx]
-                if shift % n in (0, n - 2):
-                    shift += 1
+                shift = shifts[s_idx] + (1 if shifts[s_idx] % n in (0, n - 2) else 0)
                 y = x = ys = 2
-                r_pow = 1
-                q_prod = 1
-                step_in_r = 0
-                total_steps = 0
+                r_pow, q_prod, step_in_r, total_steps = 1, 1, 0, 0
                 continue
             ys = y
         if step_in_r == r_pow:
-            x = y
-            ys = y
-            r_pow <<= 1
-            step_in_r = 0
+            x, ys, r_pow, step_in_r = y, y, r_pow << 1, 0
     return 0
 
 
-def crack_public_key(
-    e: int,
-    n: int,
-    c: int,
-    ml_hints: dict | None,
-    budget: ProbeBudget,
-) -> tuple[int | None, int | None, str]:
+def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
     hints = ml_hints or {}
+    def _solve(p: int, tag: str) -> tuple[int, int | None, str] | None:
+        if 1 < p < n:
+            m, d = _derive_private_and_decrypt(p, n, e, c)
+            if m is not None:
+                return m, d, tag
+        return None
     root = math.isqrt(n)
     if root * root == n:
-        m, d = _derive_private_and_decrypt(root, n, e, c)
-        if m is not None:
-            return m, d, "square_root"
+        res = _solve(root, "square_root")
+        if res:
+            return res
     if (n & 1) == 0:
-        m, d = _derive_private_and_decrypt(2, n, e, c)
-        if m is not None:
-            return m, d, "small_prime_trial"
+        res = _solve(2, "small_prime_trial")
+        if res:
+            return res
     if budget.used < budget.limit:
-        g = budget.gcd(c, n)
-        if 1 < g < n:
-            m, d = _derive_private_and_decrypt(g, n, e, c)
-            if m is not None:
-                return m, d, "gcd_shared"
-    for sp in _TINY_PRIMES:
+        res = _solve(budget.gcd(c, n), "gcd_shared")
+        if res:
+            return res
+    for ch in _SMALL_CHUNKS:
         if budget.used >= budget.limit:
             break
-        budget.step()
-        if sp <= root and n % sp == 0:
-            m, d = _derive_private_and_decrypt(sp, n, e, c)
-            if m is not None:
-                return m, d, "small_prime_trial"
+        g = budget.gcd(n, ch)
+        if 1 < g < n:
+            res = _solve(g, "small_prime_trial")
+            if res:
+                return res
+        if g == n:
+            for sp in _SMALL_PRIMES:
+                if budget.used >= budget.limit:
+                    break
+                budget.step()
+                if n % sp == 0:
+                    res = _solve(sp, "small_prime_trial")
+                    if res:
+                        return res
     if e <= 7:
         for k in hints.get("cand_laps", [0])[:3]:
             if budget.used >= budget.limit:
@@ -443,71 +693,43 @@ def crack_public_key(
             break
         budget.step()
         if isinstance(p_cand, int) and 3 <= p_cand <= root and n % p_cand == 0:
-            m, d = _derive_private_and_decrypt(p_cand, n, e, c)
-            if m is not None:
-                return m, d, "ml_bit_beam"
+            res = _solve(p_cand, "ml_bit_beam")
+            if res:
+                return res
     kw1 = _build_exp(_ECM_W1, budget)
-    c_w1 = (kw1.bit_length() + 11) // 12
-    curves: list[tuple[int, int, int]] = []
-    for sigma in _ECM_SIGMAS:
-        if budget.used + c_w1 + 3 > budget.limit:
-            break
-        x, z, a24 = budget.ecm_curve(sigma, n)
-        if x == 0:
-            if 1 < z < n:
-                m, d = _derive_private_and_decrypt(z, n, e, c)
-                if m is not None:
-                    return m, d, "ecm_wave1"
-            continue
-        if z == 0:
-            continue
-        x, z = budget.ecm_mul(x, z, kw1, a24, n)
-        if budget.used >= budget.limit:
-            break
-        g = budget.gcd(z, n)
-        if 1 < g < n:
-            m, d = _derive_private_and_decrypt(g, n, e, c)
-            if m is not None:
-                return m, d, "ecm_wave1"
-        if g == 1:
-            curves.append((x, z, a24))
+    hit, surv1_a = _run_ecm_init(_SIGMAS_A, kw1, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave1")
+        if res:
+            return res
     kw2 = _build_exp(_ECM_W2, budget)
-    c_w2 = (kw2.bit_length() + 11) // 12
-    surv2: list[tuple[int, int, int]] = []
-    for x, z, a24 in curves:
-        if budget.used + c_w2 + 2 > budget.limit:
-            break
-        x, z = budget.ecm_mul(x, z, kw2, a24, n)
-        if budget.used >= budget.limit:
-            break
-        g = budget.gcd(z, n)
-        if 1 < g < n:
-            m, d = _derive_private_and_decrypt(g, n, e, c)
-            if m is not None:
-                return m, d, "ecm_wave2"
-        if g == 1:
-            surv2.append((x, z, a24))
-    if surv2 and budget.used + 45 < budget.limit:
-        kw3 = _build_exp(_ECM_W3, budget)
-        c_w3 = (kw3.bit_length() + 11) // 12
-        for x, z, a24 in surv2[:6]:
-            if budget.used + c_w3 + 2 > budget.limit:
-                break
-            x, z = budget.ecm_mul(x, z, kw3, a24, n)
-            if budget.used >= budget.limit:
-                break
-            g = budget.gcd(z, n)
-            if 1 < g < n:
-                m, d = _derive_private_and_decrypt(g, n, e, c)
-                if m is not None:
-                    return m, d, "ecm_wave3"
-    found_p = _adaptive_squfof(n, hints, min(budget.limit, budget.used + 360), 160, budget)
-    if found_p:
-        m, d = _derive_private_and_decrypt(found_p, n, e, c)
-        if m is not None:
-            return m, d, "adaptive_mod8_squfof"
-    k_s1 = kw1 * kw2
-    k_s1_cost = (k_s1.bit_length() + 15) // 16
+    hit, surv2_a = _advance_ecm_wave(surv1_a, kw2, _ECM_W2, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave2")
+        if res:
+            return res
+    hit, surv1_b = _run_ecm_init(_SIGMAS_B, kw1, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave1")
+        if res:
+            return res
+    hit, surv2_b = _advance_ecm_wave(surv1_b, kw2, _ECM_W2, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave2")
+        if res:
+            return res
+    kw3 = _build_exp(_ECM_W3, budget)
+    hit, surv3 = _advance_ecm_wave((surv2_a + surv2_b)[:10], kw3, _ECM_W3, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave3")
+        if res:
+            return res
+    if budget.used + 72 < budget.limit:
+        res = _solve(_fermat_mod8(n, 70, budget), "fermat_mod8")
+        if res:
+            return res
+    k_s1 = kw1 * kw2 * kw3
+    k_cost = (k_s1.bit_length() + 15) // 16
     p_seed = 5
     for cand_s in ((c % 97) + 3, 5, 7, 11, 13, 17, 19):
         if budget.used + 20 >= budget.limit:
@@ -516,46 +738,59 @@ def crack_public_key(
         if _jacobi(cand_s * cand_s - 4, n, budget) == -1:
             p_seed = cand_s
             break
-    if budget.used + k_s1_cost + 2 <= budget.limit:
+    if budget.used + k_cost + 4 <= budget.limit:
         v = budget.lucas_v(p_seed % n, k_s1, n)
         g = budget.gcd((v - 2) % n, n)
-        if 1 < g < n:
-            m, d = _derive_private_and_decrypt(g, n, e, c)
-            if m is not None:
-                return m, d, "lucas_p_plus_1"
+        res = _solve(g, "lucas_p_plus_1")
+        if res:
+            return res
         if g == 1:
-            f_bsgs = _mod30_bsgs_stage2(v, n, 46, budget)
-            if 1 < f_bsgs < n:
-                m, d = _derive_private_and_decrypt(f_bsgs, n, e, c)
-                if m is not None:
-                    return m, d, "lucas_p_plus_1"
-    if budget.used + k_s1_cost + 4 <= budget.limit:
-        base = (c + 2) % n
-        if base < 2 or base >= n - 1:
-            base = 3
-        b = budget.powmod(base, k_s1, n)
+            res = _solve(_mod30_bsgs_stage2(v, n, 60, budget), "lucas_p_plus_1")
+            if res:
+                return res
+    if budget.used + k_cost + 6 <= budget.limit:
+        b = budget.powmod(2, k_s1, n)
         g = budget.gcd((b - 1) % n, n)
-        if 1 < g < n:
-            m, d = _derive_private_and_decrypt(g, n, e, c)
-            if m is not None:
-                return m, d, "pollard_p_minus_1"
-        if g == 1 and b > 1:
-            gb = budget.gcd(b, n)
-            if 1 < gb < n:
-                m, d = _derive_private_and_decrypt(gb, n, e, c)
-                if m is not None:
-                    return m, d, "pollard_p_minus_1"
-            if gb == 1:
-                s1 = (b + pow(b, -1, n)) % n
-                f_bsgs = _mod30_bsgs_stage2(s1, n, 46, budget)
-                if 1 < f_bsgs < n:
-                    m, d = _derive_private_and_decrypt(f_bsgs, n, e, c)
-                    if m is not None:
-                        return m, d, "pollard_p_minus_1"
-    found_p = _twisted_brent(n, c, budget.limit, budget)
-    if found_p:
-        m, d = _derive_private_and_decrypt(found_p, n, e, c)
-        if m is not None:
-            return m, d, "fair_brent_orbit"
+        res = _solve(g, "pollard_p_minus_1")
+        if res:
+            return res
+        if g == 1 and b > 1 and budget.gcd(b, n) == 1:
+            s1 = (b + pow(b, -1, n)) % n
+            res = _solve(_mod30_bsgs_stage2(s1, n, 60, budget), "pollard_p_minus_1")
+            if res:
+                return res
+    for x, z, a24 in surv3:
+        if budget.used + 85 >= budget.limit:
+            break
+        res = _solve(_ecm_mod60_stage2(x, z, a24, n, 5, 65, budget), "ecm_stage2_mod60")
+        if res:
+            return res
+    res = _solve(_adaptive_squfof(n, hints, min(budget.limit, budget.used + 360), 170, budget), "adaptive_mod8_squfof")
+    if res:
+        return res
+    hit, surv1_c = _run_ecm_init(_SIGMAS_C, kw1, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave1")
+        if res:
+            return res
+    hit, surv2_c = _advance_ecm_wave(surv1_c, kw2, _ECM_W2, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave2")
+        if res:
+            return res
+    hit, surv3_c = _advance_ecm_wave(surv2_c, kw3, _ECM_W3, n, budget)
+    if hit:
+        res = _solve(hit, "ecm_wave3")
+        if res:
+            return res
+    for x, z, a24 in surv3_c:
+        if budget.used + 85 >= budget.limit:
+            break
+        res = _solve(_ecm_mod60_stage2(x, z, a24, n, 5, 65, budget), "ecm_stage2_mod60")
+        if res:
+            return res
+    res = _solve(_twisted_brent(n, c, budget.limit, budget), "fair_brent_orbit")
+    if res:
+        return res
     return None, None, "budget_exhausted"
 ```
