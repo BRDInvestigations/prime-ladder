@@ -19,11 +19,15 @@ from bit_codec import (
 )
 from db import (
     _ensure_columns,
+    build_discovery_observation,
+    export_discovery_dossier,
     get_conn,
+    get_discovery_insights_for_gemini,
     get_state,
     get_top_evolved_equations,
     init_db,
     record_mod210_batch,
+    record_number_discovery_batch,
     record_prime_elimination_batch,
     update_state,
 )
@@ -130,6 +134,29 @@ def _pick_thinking_level(bits: int) -> str:
     return "medium"
 
 
+def _evaluate_blind_vault_with_outputs(
+    code: str,
+    vault: SealedChallengeVault,
+    hints: list[dict] | None,
+    probe_limit: int = PROBE_LIMIT,
+) -> tuple[dict, list[dict]]:
+    """Evaluates blind vault in one subprocess call and returns both summary metrics and per-key outputs."""
+    eff_hints = hints if hints is not None else [{} for _ in vault.public_challenges]
+    sub = run_blind_subprocess(code, vault.public_challenges, eff_hints, probe_limit=probe_limit)
+    if not sub["ok"]:
+        return (
+            {
+                "ok": False, "error": sub["error"], "accuracy": 0.0,
+                "avg_probes": float(probe_limit), "keys_per_sec": 0.0,
+                "avg_eliminated_pct": 0.0, "bit_accuracy_map": {},
+                "methods": {}, "failures": [], "audit_traces": [],
+            },
+            [],
+        )
+    res = vault.verify_after_decryption(sub["outputs"], eff_hints, sub["elapsed_s"])
+    return res, sub["outputs"]
+
+
 def _attach_sim_priors(hints: list[dict], sim_report: dict | None) -> list[dict]:
     """Merges leak-free empirical multipliers from local algebraic simulation into public hints."""
     if not sim_report or not isinstance(sim_report, dict):
@@ -166,7 +193,7 @@ def _format_sim_summary(sim_report: dict | None) -> str:
     if not sim_report or not isinstance(sim_report, dict) or not sim_report.get("corpus_size"):
         return ""
     parts: list[str] = []
-    skip_keys = {"corpus_size", "sample_hard_q_over_p_ratios"}
+    skip_keys = {"corpus_size", "sample_hard_q_over_p_ratios", "number_discovery_atlas"}
     for key, val in sim_report.items():
         if key in skip_keys:
             continue
@@ -194,11 +221,10 @@ def load_hard_replay_samples(bits: int, excluded_moduli: set[int], limit: int = 
         ).fetchall()
 
     for r in rows:
-        try:
-            n, e, c = int(r["n"]), int(r["e"]), int(r["c"])
-            p, q = int(r["true_p"]), int(r["true_q"])
-        except (TypeError, ValueError):
+        raw_vals = [str(r[k] or "").strip() for k in ("n", "e", "c", "true_p", "true_q")]
+        if not all(v.isdigit() for v in raw_vals):
             continue
+        n, e, c, p, q = (int(v) for v in raw_vals)
         if n in excluded_moduli or p <= 2 or q <= 2 or p * q != n:
             continue
         p, q = min(p, q), max(p, q)
@@ -324,7 +350,7 @@ def execute_decrypt_request(
     exp_raw = expected_answer_input.strip()
 
     try:
-        print(f"[DECRYPT] Preparing {bits}-bit v7 blind brain (£0.00 API, {PROBE_LIMIT} fair probes)...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit v7.2 blind brain (£0.00 API, {PROBE_LIMIT} fair probes)...", flush=True)
         train_records, _, _ = generate_bit_splits(bits=bits, target_unique_n=240, seed=777)
         models = train_open_book_brain(bits, train_records, record_db=True)
         solver_code = SOLVER_PATH.read_text()
@@ -378,8 +404,11 @@ def execute_decrypt_request(
                     (
                         "DECRYPT_PUBLIC_KEY", bits, cap["approx_digits"],
                         f"key=({e},{n}), c={c}" + (f", exp='{exp_raw}'" if exp_raw else ""),
-                        e, n, c, hint_str, out["tag"], out["probes"],
-                        m_rec, decoded, d_rec, note, None, None, verified_flag,
+                        str(e), str(n), str(c), hint_str, out["tag"], out["probes"],
+                        str(m_rec) if m_rec is not None else None,
+                        decoded,
+                        str(d_rec) if d_rec is not None else None,
+                        note, None, None, verified_flag,
                     ),
                 )
             print(f"[DECRYPT] Result -> m={m_rec} ('{decoded}'), method={out['tag']} ({out['probes']}p), verified={verified_flag}", flush=True)
@@ -417,9 +446,14 @@ def execute_decrypt_request(
                     (
                         "DECRYPT_BLIND_VAULT", bits, cap["approx_digits"],
                         f"{enc['mode']}: '{enc['original']}'",
-                        tr["e"], tr["n"], tr["c"], tr["ml_hint_summary"], tr["method_used"], tr["probes_used"],
-                        tr["recovered_m"], decoded, tr["recovered_d"], vault_note,
-                        tr["unsealed_d"], tr["unsealed_m"], verified_flag,
+                        str(tr["e"]), str(tr["n"]), str(tr["c"]), tr["ml_hint_summary"], tr["method_used"], tr["probes_used"],
+                        str(tr["recovered_m"]) if tr["recovered_m"] is not None else None,
+                        decoded,
+                        str(tr["recovered_d"]) if tr["recovered_d"] is not None else None,
+                        vault_note,
+                        str(tr["unsealed_d"]) if tr["unsealed_d"] is not None else None,
+                        str(tr["unsealed_m"]) if tr["unsealed_m"] is not None else None,
+                        verified_flag,
                     ),
                 )
             print(f"[DECRYPT] Vault crack -> recovered='{decoded}', method={tr['method_used']} ({tr['probes_used']}p), verified={verified_flag}", flush=True)
@@ -438,7 +472,7 @@ def execute_decrypt_request(
                 (
                     "INPUT_GUARD", bits, cap["approx_digits"],
                     f"pub='{pub_raw}' msg='{msg_raw}'",
-                    0, 0, 0, str(exc)[:180], "input_guard", 0,
+                    "0", "0", "0", str(exc)[:180], "input_guard", 0,
                     None, None, None, "SKIPPED", None, None, 0,
                 ),
             )
@@ -449,7 +483,7 @@ def _record_optional_learn_seed(public_key_input: str, message_input: str, expec
         return
     try:
         if public_key_input.strip() and message_input.strip().isdigit():
-            e, n = _parse_public_key_pair(public_key_input, max(bits, 64))
+            e, n = _parse_public_key_pair(public_key_input, max(bits, 2048))
             c = int(message_input.strip())
             exp_m, exp_label, ok = _resolve_expected_m(expected_answer_input, n, e, c)
             if ok:
@@ -467,14 +501,14 @@ def run_single_cycle(
 ) -> tuple[int, bool, float, int, dict]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v7 Theory & Compression cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v7.2 Theory, Compression & Atlas cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
     replay_rows = load_hard_replay_samples(bits, held_out_n)
     if replay_rows:
         train_records = train_records + replay_rows
-        print(f"[CYCLE] Replayed {len(replay_rows)} hard keys into Open-Book training.", flush=True)
+        print(f"[CYCLE] Replayed {len(replay_rows)} exact hard keys into Open-Book training.", flush=True)
 
     # £0.00 Local Algebraic & Compression Simulation Sandbox
     sim_report = run_algebraic_simulations(bits, train_records, held_out_n)
@@ -506,7 +540,7 @@ def run_single_cycle(
     prac_blind = evaluate_blind_vault(current_solver, prac_vault, None, PROBE_LIMIT)
     prac_ml = evaluate_blind_vault(current_solver, prac_vault, prac_hints, PROBE_LIMIT)
     test_blind = evaluate_blind_vault(current_solver, test_vault, None, PROBE_LIMIT)
-    test_ml = evaluate_blind_vault(current_solver, test_vault, test_hints, PROBE_LIMIT)
+    test_ml, test_outputs = _evaluate_blind_vault_with_outputs(current_solver, test_vault, test_hints, PROBE_LIMIT)
 
     print(
         f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Blind={test_blind['accuracy']*100:.1f}% ({test_blind['avg_probes']:.1f}p) "
@@ -555,10 +589,12 @@ def run_single_cycle(
             print(f"[GEMINI] Auto-calling gemini-4-hydrogen ({level} thinking, Optimizer vs Theorist) for {bits}-bit...", flush=True)
             try:
                 past_pats = load_past_patterns()
+                gemini_sim_bundle = dict(sim_report or {})
+                gemini_sim_bundle["number_discovery_atlas"] = get_discovery_insights_for_gemini(bits)
                 proposal, tok = propose_upgrade(
                     bits, current_solver, current_strategy, prac_ml, top_feats,
                     prac_ml["failures"], evolved_eqs, past_pats,
-                    sim_report=sim_report, thinking_level=level,
+                    sim_report=gemini_sim_bundle, thinking_level=level,
                 )
                 run_spent_gbp += float(tok["cost_gbp"])
 
@@ -619,7 +655,9 @@ def run_single_cycle(
 
                     tournament_entries.sort(key=lambda item: (item[5]["accuracy"], -item[5]["avg_probes"]), reverse=True)
                     win_label, win_solver, win_strategy, _, win_test_hints, cand_prac, win_rat = tournament_entries[0]
-                    cand_test = evaluate_blind_vault(win_solver, test_vault, win_test_hints, PROBE_LIMIT)
+                    cand_test, cand_test_outputs = _evaluate_blind_vault_with_outputs(
+                        win_solver, test_vault, win_test_hints, PROBE_LIMIT
+                    )
                     audit_rationale = f"[{win_label}] {win_rat}"
                     print(
                         f"[TOURNAMENT WINNER] {win_label} -> prac={cand_prac['accuracy']*100:.1f}% ({cand_prac['avg_probes']:.1f}p), "
@@ -654,7 +692,7 @@ def run_single_cycle(
                             )))
                             SOLVER_PATH.write_text(win_solver)
                         promoted = 1
-                        prac_ml, test_ml = cand_prac, cand_test
+                        prac_ml, test_ml, test_outputs = cand_prac, cand_test, cand_test_outputs
                         summary = f"Promoted {win_label} ({level}): {win_rat[:55]}"
                     else:
                         summary = (
@@ -762,10 +800,10 @@ def run_single_cycle(
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                cycle_id, "OPEN_BOOK_TRAIN", bits, approx_digits, tr0["e"], tr0["n"], tr0["c"],
+                cycle_id, "OPEN_BOOK_TRAIN", bits, approx_digits, str(tr0["e"]), str(tr0["n"]), str(tr0["c"]),
                 f"Learned: p%210={tr0['p']%210}, q%210={tr0['q']%210}, ln(q/p)={tr0['log_ratio']:.2f}",
-                "open_book_fit", 0, tr0["m"], tr0["d"], "OPEN (Train Phase)",
-                tr0["p"], tr0["q"], tr0["d"], tr0["m"], 1,
+                "open_book_fit", 0, str(tr0["m"]), str(tr0["d"]), "OPEN (Train Phase)",
+                str(tr0["p"]), str(tr0["q"]), str(tr0["d"]), str(tr0["m"]), 1,
             ),
         )
         for phase_label, traces in [
@@ -781,13 +819,16 @@ def run_single_cycle(
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        cycle_id, phase_label, bits, approx_digits, t["e"], t["n"], t["c"],
+                        cycle_id, phase_label, bits, approx_digits, str(t["e"]), str(t["n"]), str(t["c"]),
                         t["ml_hint_summary"], t["method_used"], t["probes_used"],
-                        t["recovered_m"], t["recovered_d"], t["vault_hash"],
-                        t["unsealed_p"], t["unsealed_q"], t["unsealed_d"], t["unsealed_m"], t["verified_match"],
+                        str(t["recovered_m"]) if t["recovered_m"] is not None else None,
+                        str(t["recovered_d"]) if t["recovered_d"] is not None else None,
+                        t["vault_hash"],
+                        str(t["unsealed_p"]), str(t["unsealed_q"]), str(t["unsealed_d"]), str(t["unsealed_m"]),
+                        t["verified_match"],
                     ),
                 )
-        for fail in test_ml["failures"][:3]:
+        for fail in test_ml["failures"][:5]:
             conn.execute(
                 """
                 INSERT INTO failure_forensics
@@ -795,11 +836,35 @@ def run_single_cycle(
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    cycle_id, bits, approx_digits, fail["e"], fail["n"], fail["c"],
-                    fail["true_p"], fail["true_q"], fail["true_ratio"],
+                    cycle_id, bits, approx_digits, str(fail["e"]), str(fail["n"]), str(fail["c"]),
+                    str(fail["true_p"]), str(fail["true_q"]), fail["true_ratio"],
                     fail["pred_ratio_q50"], fail["probes_used"], fail["reason"],
                 ),
             )
+
+    # Record ALL exact unseen blind test keys into the permanent Number Discovery Atlas
+    if test_outputs and len(test_outputs) == len(test_records):
+        atlas_batch = []
+        for rec, out_row in zip(test_records, test_outputs):
+            m_rec, d_rec = out_row["m"], out_row["d"]
+            ok_sol = (
+                m_rec is not None
+                and pow(m_rec, rec["e"], rec["n"]) == rec["c"]
+                and m_rec == rec["m"]
+                and (d_rec is None or d_rec == rec["d"])
+            )
+            atlas_batch.append(
+                build_discovery_observation(
+                    cycle_id=int(cycle_id),
+                    bits=bits,
+                    outcome="SOLVED" if ok_sol else "FAILED",
+                    method_used=str(out_row["tag"]),
+                    probes_used=int(out_row["probes"]),
+                    e=rec["e"], n=rec["n"], c=rec["c"], p=rec["p"], q=rec["q"],
+                )
+            )
+        record_number_discovery_batch(atlas_batch)
+        print(f"[DISCOVERY ATLAS] Cataloged {len(atlas_batch)} exact {bits}-bit numbers & shadows into SQLite.", flush=True)
 
     latest_state = get_state()
     update_state(
@@ -815,6 +880,7 @@ def run_single_cycle(
 
 def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) -> str:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    export_discovery_dossier()
     state = get_state()
     cur_bits = int(state["current_bits"])
     cap = get_bit_capacity(cur_bits)
@@ -832,6 +898,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
         ).fetchall()
         elim_total = conn.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(hits),0) AS tot FROM prime_elimination_table").fetchone()
         atlas210_total = conn.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(hits),0) AS tot FROM prime_atlas_mod210").fetchone()
+        disc_total = conn.execute("SELECT COUNT(*) AS cnt FROM number_discovery_atlas").fetchone()
         eq_rows = get_top_evolved_equations(10)
         audits = conn.execute("SELECT * FROM blind_audit_logs ORDER BY audit_id DESC LIMIT 10").fetchall()
         hyps = conn.execute("SELECT * FROM hypothesis_ledger ORDER BY hyp_id DESC LIMIT 12").fetchall()
@@ -880,12 +947,12 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v7 (Path B) — Autonomous Compression, ECM & Theorist Report",
+        "# Prime Ladder v7.2 (Path B) — Autonomous Compression, ECM & Number Discovery Report",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
         f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg fair probes (Cap: `{PROBE_LIMIT}`, anti-unroll & anti-primorial enforced) | `{state['best_keys_per_sec']:.0f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
         f"- **Open Cost & Budget Ledger:** This run: **`£{run_spent_gbp:.4f}`** (cap `£{MAX_RUN_BUDGET_GBP:.2f}`, rem `£{run_rem:.2f}`) | Lifetime: **`£{proj_gbp:.4f}` / `${proj_usd:.4f}`** (cap `£{MAX_PROJECT_BUDGET_GBP:.2f}`, rem `£{proj_rem:.2f}`) | `{int(state['api_calls_made'])}` API calls vs `{int(state['api_calls_saved'])}` £0.00 local cycles | Tokens: `{tok_sum['tot']}` (`{tok_sum['th']}` thinking)",
-        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{atlas210_total['cnt']}` Mod-210 wheel rules (`{atlas210_total['tot']}` hits) | `{elim_total['cnt']}` Mod-30 rules | Full archive: `reports/FULL_HISTORY.md`",
+        f"- **Permanent DB Memory (`data/rsa_lab.db`):** `{len(all_cycles)}` cycles | `{len(all_user_runs)}` user tests | `{disc_total['cnt']}` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `{atlas210_total['cnt']}` Mod-210 wheel rules (`{atlas210_total['tot']}` hits) | Full archive: `reports/FULL_HISTORY.md`",
     ]
     sim_line = _format_sim_summary(latest_sim)
     if sim_line:
@@ -979,8 +1046,8 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v7 — Complete Permanent History (Never Truncated)",
-        f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
+        "# Prime Ladder v7.2 — Complete Permanent History (Never Truncated)",
+        f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Discovery Atlas Keys: `{disc_total['cnt']}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
         "## All Interactive Decrypt Runs",
     ] + render_user_table(all_user_runs) + ["", "## All Learning Cycles"] + render_cycle_table(all_cycles)
