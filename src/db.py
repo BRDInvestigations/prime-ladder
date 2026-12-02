@@ -7,7 +7,7 @@ DB_PATH = Path("data/rsa_lab.db")
 SQLITE_MAX_INT64 = (1 << 63) - 1
 SQLITE_MIN_INT64 = -(1 << 63)
 
-# Fast trial primes up to 997 for measuring (p - 1) and (p + 1) shadow collapse
+
 def _sieve_small_primes(limit: int = 997) -> tuple[int, ...]:
     sieve = bytearray(b"\x01") * (limit + 1)
     sieve[0] = sieve[1] = 0
@@ -79,10 +79,10 @@ def _migrate_bigint_columns_to_text(
     bigint_cols: set[str],
 ) -> None:
     """
-    Atomically converts existing INTEGER-affinity big-number columns to TEXT affinity so SQLite
-    never coerces >63-bit integers into rounded IEEE-754 floats (e+19). Runs once, zero data loss.
+    Atomically converts existing INTEGER-affinity big-number columns to TEXT affinity while
+    preserving PRIMARY KEY, UNIQUE constraints, and secondary indexes. Runs once, zero data loss.
     """
-    cols = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+    cols = conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
     if not cols:
         return
     needs_mig = any(
@@ -91,6 +91,28 @@ def _migrate_bigint_columns_to_text(
     )
     if not needs_mig:
         return
+
+    # Capture existing UNIQUE constraints and user-created indexes BEFORE rebuilding
+    unique_col_sets: list[list[str]] = []
+    regular_indexes: list[tuple[str, bool, list[str]]] = []
+    for idx_row in conn.execute(f'PRAGMA index_list("{table_name}")').fetchall():
+        idx_name = str(idx_row["name"])
+        origin = str(idx_row["origin"] or "")
+        is_unique = bool(idx_row["unique"])
+        idx_cols = [
+            str(ic["name"])
+            for ic in sorted(
+                conn.execute(f'PRAGMA index_info("{idx_name}")').fetchall(),
+                key=lambda r: int(r["seqno"]),
+            )
+            if ic["name"] is not None
+        ]
+        if not idx_cols:
+            continue
+        if origin == "u" and is_unique:
+            unique_col_sets.append(idx_cols)
+        elif origin == "c":
+            regular_indexes.append((idx_name, is_unique, idx_cols))
 
     master_row = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -137,6 +159,10 @@ def _migrate_bigint_columns_to_text(
         pk_expr = ", ".join(f'"{c["name"]}"' for c in pk_cols)
         col_defs.append(f"PRIMARY KEY ({pk_expr})")
 
+    for u_cols in unique_col_sets:
+        u_expr = ", ".join(f'"{col}"' for col in u_cols)
+        col_defs.append(f"UNIQUE ({u_expr})")
+
     tmp_table = f"{table_name}__v72_bigint_mig"
     conn.execute(f'DROP TABLE IF EXISTS "{tmp_table}"')
     conn.execute(f'CREATE TABLE "{tmp_table}" ({", ".join(col_defs)})')
@@ -146,6 +172,12 @@ def _migrate_bigint_columns_to_text(
     )
     conn.execute(f'DROP TABLE "{table_name}"')
     conn.execute(f'ALTER TABLE "{tmp_table}" RENAME TO "{table_name}"')
+
+    for idx_name, is_unique, idx_cols in regular_indexes:
+        uniq_kw = "UNIQUE " if is_unique else ""
+        c_expr = ", ".join(f'"{col}"' for col in idx_cols)
+        conn.execute(f'CREATE {uniq_kw}INDEX IF NOT EXISTS "{idx_name}" ON "{table_name}" ({c_expr})')
+
     print(f"[DB MIGRATION] Upgraded `{table_name}` big-integer columns to exact 2048-bit TEXT.", flush=True)
 
 
@@ -423,6 +455,20 @@ def init_db() -> None:
             conn,
             "prime_elimination_table",
             {"sample_n", "sample_c", "sample_p", "sample_q"},
+        )
+
+        # Guarantee UPSERT conflict targets always exist on both wheel tables
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_prime_elim_conflict
+            ON prime_elimination_table (n_mod_30, e_val, c_jacobi, p_mod_30, q_mod_30)
+            """
+        )
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_prime_atlas210_conflict
+            ON prime_atlas_mod210 (n_mod_210, e_val, c_jacobi, p_mod_210, q_mod_210)
+            """
         )
 
 
