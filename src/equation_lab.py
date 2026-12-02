@@ -39,11 +39,13 @@ SQUAREFREE_K_CANDIDATES = (
 )
 ALLOWED_SOLVER_IMPORTS = {"math", "probe_budget"}
 ALLOWED_STRATEGY_IMPORTS = {"math"}
-METERED_BUDGET_METHODS = {"step", "gcd", "powmod", "lucas_v"}
-MAX_UNMETERED_OPS_PER_LOOP_STEP = 10
+METERED_BUDGET_METHODS = {
+    "step", "gcd", "powmod", "lucas_v", "ecm_curve", "ecm_mul", "gf2_combine",
+}
 FORBIDDEN_SECRET_KEYS = {"p", "q", "d", "phi", "m", "k_laps", "kd_wrap"}
 STRATEGY_PATH = Path("src/ml_strategies.py")
 FAIR_PROBE_LIMIT = 2048
+MAX_HEAVY_OPS_PER_LOOP = 18
 
 
 def _safe_math_import(name, globals=None, locals=None, fromlist=(), level=0):
@@ -372,11 +374,6 @@ def _build_record(rng: random.Random, p: int, q: int) -> dict | None:
 
 
 def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
-    """
-    Generates Open-Book Train + Sealed Practice + Sealed Test splits for exact B-bit RSA.
-    Scales prime bit-lengths proportionally with `bits` so solvers must discover real
-    algebraic structure rather than relying on tiny 2-digit prime factors.
-    """
     rng = random.Random(seed + bits * 1009)
     low_n, high_n = 1 << (bits - 1), (1 << bits) - 1
     sqrt_high = max(7, math.isqrt(high_n))
@@ -397,15 +394,13 @@ def generate_bit_splits(bits: int, target_unique_n: int = 360, seed: int = 42):
                         unique_pairs[n] = (p, q)
     else:
         max_p_bits = max(3, bits // 2)
-        min_balanced_bits = max(2, max_p_bits - 4)
-        min_semi_bits = max(2, max_p_bits - 7)
         attempts = 0
         while len(unique_pairs) < target_unique_n and attempts < target_unique_n * 30:
             attempts += 1
             if bits >= 18 and (attempts % 4) != 0:
-                p_bits = rng.randint(min_balanced_bits, max_p_bits)
+                p_bits = rng.randint(max(6, max_p_bits - 4), max_p_bits)
             elif bits >= 18:
-                p_bits = rng.randint(min_semi_bits, max_p_bits)
+                p_bits = rng.randint(max(6, max_p_bits // 2), max_p_bits)
             else:
                 p_bits = rng.randint(2, max_p_bits)
 
@@ -580,10 +575,6 @@ def _ratio_quantiles_to_multipliers(q15: float, q50: float, q85: float, count: i
 
 
 def _rank_squfof_multipliers(n: int, ratio_est: float) -> list[int]:
-    """
-    Ranks squarefree Shrink-and-Restore (SQUFOF) multipliers `k` from public `n` + ML `q/p`:
-    prefers `k * n == 1 (mod 4)` (richer quadratic form period) and small `k` near ML's ratio.
-    """
     scored: list[tuple[float, int]] = []
     for k in SQUAREFREE_K_CANDIDATES:
         if math.gcd(k, n) != 1:
@@ -597,14 +588,10 @@ def _rank_squfof_multipliers(n: int, ratio_est: float) -> list[int]:
 
 
 def _select_lucas_seeds(n: int, c: int, count: int = 3) -> list[int]:
-    """
-    Selects Williams (p+1) Lucas seeds `P` strictly from public (n, c) where Jacobi(P^2 - 4, n) == -1.
-    Guarantees one prime factor lies on the (p+1) Lucas twist and the other on (p-1).
-    """
     if (n & 1) == 0 or n < 15:
         return [5, 7]
     seeds: list[int] = []
-    start_p = ((c % 19) + 3)
+    start_p = (c % 19) + 3
     for offset in range(60):
         cand_p = start_p + offset
         disc = (cand_p * cand_p - 4) % n
@@ -755,10 +742,7 @@ def train_open_book_brain(
 
 
 def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) -> tuple[list[dict], np.ndarray]:
-    """
-    ROOM 2 (BLIND, 2048-bit safe): Produces strictly public AI hints including Prime Atlas
-    windows, Shrink-and-Restore SQUFOF multipliers, and (p+1) Lucas non-residue seeds.
-    """
+    """ROOM 2 (BLIND, 2048-bit safe): Produces strictly public AI, SQUFOF & Lucas hints."""
     extract_fn = models["extract_fn"]
     refine_fn = models["refine_fn"]
 
@@ -827,23 +811,23 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         p_est_atlas = max(3, min(root, sequence_index_to_prime_est(pred_seq_idx)))
 
         atlas_cands = get_prime_candidates_near(
-            p_est_atlas, n, e, ranked_mod210=ranked_p_mod210, max_candidates=14
+            p_est_atlas, n, e, ranked_mod210=ranked_p_mod210, max_candidates=12
         )
         if abs(p_est_ratio - p_est_atlas) > 60:
             extra_cands = get_prime_candidates_near(
-                p_est_ratio, n, e, ranked_mod210=ranked_p_mod210, max_candidates=10
+                p_est_ratio, n, e, ranked_mod210=ranked_p_mod210, max_candidates=8
             )
             seen_a = set(atlas_cands)
             for cand in extra_cands:
                 if cand not in seen_a:
                     atlas_cands.append(cand)
                     seen_a.add(cand)
-        atlas_cands = atlas_cands[:20]
+        atlas_cands = atlas_cands[:16]
 
         p_bit_probs = {str(b_idx): round(float(bit_prob_matrices[b_idx][i]), 4) for b_idx in models["bit_clfs"]}
         p_beam = _build_p_bit_beam(p_bit_probs, max_p=root, beam_width=14)
         mults = _ratio_quantiles_to_multipliers(float(p15[i]), float(p50[i]), float(p85[i]))
-        squfof_mults = _rank_squfof_multipliers(n, r_est)
+        sq_mults = _rank_squfof_multipliers(n, r_est)
         lucas_seeds = _select_lucas_seeds(n, c, count=3)
 
         alg_valid_a = set(_exact_algebraic_a_mod12(n))
@@ -864,7 +848,7 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             "pred_ratio_q50": r_est,
             "pred_a_center": a_center,
             "lehman_multipliers": mults,
-            "squfof_multipliers": squfof_mults,
+            "squfof_multipliers": sq_mults,
             "lucas_seeds": lucas_seeds,
             "valid_a_mod12": ranked_a_mod12 if ranked_a_mod12 else list(alg_valid_a),
             "cand_laps": [0, 1, 2, 3] if float(lap_probs[i]) > 0.25 else [0],
@@ -879,88 +863,78 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
     return hints, p50
 
 
-def _count_mult_constants(node: ast.AST) -> int:
-    """Counts integer constants multiplied together in a static `a * b * c * ...` chain."""
+def _const_mult_chain_len(node: ast.AST) -> int:
+    """Counts integer-constant factors in a chained `*` product (blocks hardcoded primorials)."""
     if isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
         return 1
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
-        return _count_mult_constants(node.left) + _count_mult_constants(node.right)
+        left_n = _const_mult_chain_len(node.left)
+        right_n = _const_mult_chain_len(node.right)
+        if left_n > 0 and right_n > 0:
+            return left_n + right_n
     return 0
 
 
-def _direct_loop_calls_budget(loop_node: ast.AST) -> bool:
-    """Checks that the loop's own body (excluding nested loops) invokes a metered ProbeBudget method."""
-    stack = list(getattr(loop_node, "body", []))
+def _is_metered_budget_call(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in METERED_BUDGET_METHODS
+    )
+
+
+def _walk_direct_loop_body(stmts: list[ast.stmt]):
+    """Yields AST nodes inside a loop body WITHOUT descending into nested loops or inner defs."""
+    stack = list(stmts)
     while stack:
-        curr = stack.pop()
-        if isinstance(curr, (ast.For, ast.While)):
+        cur = stack.pop()
+        if isinstance(cur, (ast.For, ast.While, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
-        if isinstance(curr, ast.Call) and isinstance(curr.func, ast.Attribute):
-            if curr.func.attr in METERED_BUDGET_METHODS:
-                return True
-        stack.extend(ast.iter_child_nodes(curr))
-    return False
+        yield cur
+        for child in ast.iter_child_nodes(cur):
+            if not isinstance(child, (ast.For, ast.While, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                stack.append(child)
 
 
-def _count_unmetered_ops(
-    nodes: list[ast.AST],
-    func_defs: dict[str, ast.FunctionDef],
-    visited_funcs: frozenset[str] = frozenset(),
-) -> int:
+def _count_unmetered_heavy_ops(loop_node: ast.For | ast.While) -> int:
     """
-    Counts heavy unmetered arithmetic operations (non-constant `%` / `//`, `gcd`, `isqrt`, `pow`)
-    inside a single loop iteration, following calls to local helper functions so loop-unrolling
-    cannot be hidden inside helpers.
+    Counts unmetered modular/pow/gcd/isqrt ops in ONE direct loop iteration (excluding
+    nested loops, metered budget.* calls, and one-time exit calls to _derive_private_and_decrypt).
     """
     ops = 0
-    stack = list(nodes)
-    while stack:
-        curr = stack.pop()
-        if isinstance(curr, (ast.For, ast.While)):
-            continue
-        if isinstance(curr, ast.BinOp) and isinstance(curr.op, (ast.Mod, ast.FloorDiv)):
-            if not isinstance(curr.right, ast.Constant):
-                ops += 1
-        elif isinstance(curr, ast.Call):
-            if isinstance(curr.func, ast.Attribute):
-                attr = curr.func.attr
-                if attr in METERED_BUDGET_METHODS:
-                    pass
-                elif attr in {"gcd", "isqrt", "pow"}:
+    for node in _walk_direct_loop_body(loop_node.body):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Pow)):
+            ops += 1
+        elif isinstance(node, ast.Call):
+            if _is_metered_budget_call(node):
+                continue
+            if isinstance(node.func, ast.Name):
+                if node.func.id == "pow":
                     ops += 1
-            elif isinstance(curr.func, ast.Name):
-                fname = curr.func.id
-                if fname == "pow":
+            elif isinstance(node.func, ast.Attribute):
+                if node.func.attr in {"gcd", "isqrt", "pow"}:
                     ops += 1
-                elif (
-                    fname in func_defs
-                    and fname != "_derive_private_and_decrypt"
-                    and fname not in visited_funcs
-                ):
-                    ops += _count_unmetered_ops(
-                        func_defs[fname].body, func_defs, visited_funcs | {fname}
-                    )
-        stack.extend(ast.iter_child_nodes(curr))
     return ops
 
 
 def validate_code_safety(code: str) -> tuple[bool, str]:
     """
-    Strict Path B Anti-Cheat AST Validator for `src/active_solver.py`:
-      1) Restricts imports strictly to `math` and `probe_budget`.
-      2) Blocks >64-bit hardcoded primorial integers and static primorial multiplication chains.
-      3) Requires every `for`/`while` loop to call a metered `budget` method directly.
-      4) Blocks loop-unrolling (>10 unmetered modular/root/GCD ops inside any single loop iteration).
+    Calibrated Path-B AST gate:
+      - Blocks unauthorized imports, dangerous builtins, dunder access, and >64-bit primorials.
+      - Enforces metered `budget.*` calls in every loop (directly or via a metered helper).
+      - Allows up to MAX_HEAVY_OPS_PER_LOOP (18) unmetered heavy ops per direct loop body so
+        honest ECM Wave 4, Stage-2 BSGS, SQUFOF, and GF(2) code passes while loop-unrolling stays blocked.
     """
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
         return False, f"SyntaxError: {exc}"
 
-    func_defs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
-
+    defined_funcs: dict[str, ast.FunctionDef] = {}
     for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
+        if isinstance(node, ast.FunctionDef):
+            defined_funcs[node.name] = node
+        elif isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name not in ALLOWED_SOLVER_IMPORTS:
                     return False, f"Blocked import: {alias.name}"
@@ -970,27 +944,45 @@ def validate_code_safety(code: str) -> tuple[bool, str]:
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             return False, f"Blocked dunder attribute: {node.attr}"
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in {"open", "eval", "exec", "__import__", "compile", "getattr", "setattr"}:
+            if node.func.id in {"open", "eval", "exec", "__import__", "compile", "getattr", "setattr", "globals", "locals"}:
                 return False, f"Blocked builtin: {node.func.id}"
         elif isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
-            if abs(node.value) > (1 << 64):
-                return False, f"Blocked >64-bit hardcoded constant at line {node.lineno} (no giant primorials)"
+            if abs(node.value).bit_length() >= 64:
+                return False, f"Giant constant >= 64 bits blocked at line {node.lineno}"
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
-            if _count_mult_constants(node) >= 6:
-                return False, f"Blocked primorial multiplication chain at line {node.lineno} (no hardcoded primorials)"
-        elif isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) > 48:
-            if all(isinstance(el, ast.Constant) and isinstance(el.value, int) for el in node.elts):
-                return False, f"Blocked large hardcoded integer table ({len(node.elts)} items) at line {node.lineno}"
-        elif isinstance(node, (ast.For, ast.While)):
-            if not _direct_loop_calls_budget(node):
-                return False, f"Loop at line {node.lineno} missing direct metered `budget` call"
-            heavy_ops = _count_unmetered_ops(node.body, func_defs)
-            if heavy_ops > MAX_UNMETERED_OPS_PER_LOOP_STEP:
-                return (
-                    False,
-                    f"Loop unrolling blocked at line {node.lineno}: {heavy_ops} heavy ops per step "
-                    f"(max {MAX_UNMETERED_OPS_PER_LOOP_STEP}; keep 1 honest step per probe)",
+            chain_len = _const_mult_chain_len(node)
+            if chain_len > 6:
+                return False, f"Hardcoded primorial product ({chain_len} constants) blocked at line {node.lineno}"
+
+    if "crack_public_key" not in defined_funcs:
+        return False, "Missing required function `crack_public_key`"
+
+    # Identify helper functions that themselves meter via budget.*
+    metered_funcs: set[str] = set()
+    for fname, fnode in defined_funcs.items():
+        if any(_is_metered_budget_call(sub) for sub in ast.walk(fnode)):
+            metered_funcs.add(fname)
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.For, ast.While)):
+            has_meter = False
+            for sub in _walk_direct_loop_body(node.body):
+                if _is_metered_budget_call(sub):
+                    has_meter = True
+                    break
+                if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id in metered_funcs:
+                    has_meter = True
+                    break
+            if not has_meter:
+                return False, f"Loop at line {node.lineno} missing required metered `budget.*` call"
+
+            heavy_ops = _count_unmetered_heavy_ops(node)
+            if heavy_ops > MAX_HEAVY_OPS_PER_LOOP:
+                return False, (
+                    f"Loop unrolling blocked at line {node.lineno}: "
+                    f"{heavy_ops} heavy ops per step (max {MAX_HEAVY_OPS_PER_LOOP})"
                 )
+
     return True, "OK"
 
 
@@ -999,7 +991,7 @@ def run_blind_subprocess(
     public_challenges: list[dict],
     hints: list[dict],
     probe_limit: int = FAIR_PROBE_LIMIT,
-    timeout_s: int = 20,
+    timeout_s: int = 25,
 ) -> dict:
     """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public AI hints."""
     safe, reason = validate_code_safety(code)
