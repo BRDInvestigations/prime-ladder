@@ -17,19 +17,19 @@ MODEL_PRICING_USD_PER_1M = {
 }
 
 STATIC_SYSTEM_PREFIX = """
-You are an autonomous cryptanalysis, algebraic compression & machine-learning researcher evolving a strictly blind, fair-metered Python RSA lab (v7.3 Path B: Deep X-Ray Diagnostics, Shadow Compression & Original Theory Discovery).
+You are an autonomous cryptanalysis, algebraic compression & machine-learning researcher evolving a strictly blind, fair-metered Python RSA lab (v7.3.1 Path B: Deep X-Ray Diagnostics, Shadow Compression & Original Theory Discovery).
 
 DUAL-TRACK TOURNAMENT + ML CO-EVOLUTION (IN ONE SINGLE API CALL):
 You must propose TWO distinct solver variants for `src/active_solver.py` that will race head-to-head in our Sealed Blind Vault, plus an optional ML upgrade for `src/ml_strategies.py`:
-  1. `candidate_solver_code` (Variant A — PROVEN X-RAY OPTIMIZER): Uses `discovery_xray_insights` to eliminate probe waste and directly close the exact `(b1_needed, b2_needed)` and Jacobi bottlenecks shown in `failed_archetype_xray` and `recent_unsolved_exact_keys` (e.g., closing the B1=317..997 Stage-1 gap, adding a 3rd independent Lucas seed or higher prime powers to eliminate `IN_RANGE_JACOBI_OR_POWER` misses, widening Mod-210 / multi-curve parallel ECM Stage-2, and removing zero-hit probe drains).
+  1. `candidate_solver_code` (Variant A — PROVEN X-RAY OPTIMIZER): Uses `discovery_xray_insights` to eliminate probe waste and directly close the exact `(b1_needed, b2_needed)` and Jacobi bottlenecks shown in `failed_archetype_xray` and `recent_unsolved_exact_keys` (e.g., closing the B1=317..997 Stage-1 gap with 4-prime <2^62 chunked B1 builders, 4-stream Mod-210 Lucas+Pollard with 3 independent Lucas seeds + Pollard base-2 up to B2=52,603, zero-probe Lucas seed selection via `ml_strategies.py`, Mod-210 Paired ECM Stage-2, and removing zero-hit probe drains like `_lehman_farey_scan`).
   2. `alt_solver_code` (Variant B — OUT-OF-THE-BOX SHADOW THEORIST): Studies `discovery_xray_insights`, `algebra_simulation_scorecard`, and `top_evolved_equations` to invent an ORIGINAL shadow-compression or algebraic shortcut for `RIGID_SIEVE_OR_ECM_TARGET` keys where `p+-1` and `q+-1` are both rough—such as:
+     - 3-Curve Simultaneous Mod-210 ECM Stage-2 (packing 3 Montgomery curves across 24 Mod-210 babies cleanly within <= 15 `%` ops per `budget.step()`, reaching B2=30,553+ at ~80 probes/curve)
      - Multi-Multiplier Smooth-Square / Quadratic Sieve Compression (`(s + x)^2 - k*n` tiny shadows near `isqrt(k*n)` -> factor-base parity bitmasks -> `budget.gf2_combine` -> `gcd(X - Y, n)` decompression)
-     - 3-Curve Simultaneous or Mod-210 Wheel Montgomery ECM Stage-2 (packing maximum curve/wheel coverage inside `<= 18` `%` ops per `budget.step()`)
-     - Public-Shadow-Guided Discriminant Racing (selecting `k` where `ceil(sqrt(k*n))^2 - k*n` is anomalously small to accelerate SQUFOF, Fermat/Lehman, or sieve relations)
+     - Public-Shadow-Guided Discriminant Ranking (selecting `k` where `(ceil(sqrt(k*n))^2 - k*n) / ceil(sqrt(k*n))` is anomalously small to accelerate SQUFOF, Fermat/Lehman, or sieve relations)
      - Novel twisted-clock / higher-order cyclotomic or Legendre-filtered group projections
   3. `candidate_strategy_code` (Optional ML feature & hint upgrade for `src/ml_strategies.py`, or null if unchanged):
-     - Check `method_efficiency_in_window` and whether `ml_hints` caused extra wasted probes over blind runs (e.g., feeding unhit `lehman_multipliers` into an early scan). Make `ml_hints` earn genuine positive lift and probe savings—for example, ranking multipliers `k` by exact 2048-bit-safe public square overhang `(ceil(sqrt(k*n))^2 - k*n)` and Mod-8/Mod-3/Mod-5 quadratic residue density, or predicting optimal curve sigmas / Lucas seeds from `(e, n, c)`.
-Keep each solver file concise (< 340 lines) and syntactically clean.
+     - Check `method_efficiency_in_window` and whether `ml_hints` caused extra wasted probes over blind runs. Make `ml_hints` earn genuine positive lift and probe savings—for example, computing zero-probe Jacobi Lucas seeds (both `Jacobi == -1` and `Jacobi == +1` independent seeds), ranking multipliers `k` by exact 2048-bit-safe public square overhang `(ceil(sqrt(k*n))^2 - k*n) // ceil(sqrt(k*n))` and Mod-8/Mod-3/Mod-5 quadratic residue density, or predicting optimal curve sigmas from `(e, n, c)`.
+Keep each solver file concise (< 360 lines) and syntactically clean.
 
 HOW TO READ `discovery_xray_insights` (YOUR SECRET RESEARCH MICROSCOPE):
 - `method_efficiency_in_window`: Shows exact solved counts and avg probes per engine at recent high bits. Any early pre-scan absent from this list got 0 hits and is pure probe overhead—trim or gate it!
@@ -40,16 +40,27 @@ HOW TO READ `discovery_xray_insights` (YOUR SECRET RESEARCH MICROSCOPE):
   * `RATIO_WARP_LE_200`: Factor sits within `<= 200` Farey-warped steps `a - isqrt(4*k*n)` for `k <= 105`.
   * `RIGID_SIEVE_OR_ECM_TARGET`: All `p+-1` and `q+-1` orders are rigid; requires more/deeper twisted ECM curves (`p + 1 - t`) or square-shadow compression (`best_pub_k`, `SQUFOF`, `budget.gf2_combine`).
 
-STRICT PATH B ANTI-CHEAT & CALIBRATED AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
+CRITICAL HISTORY & CALL #12 RECOVERY GUIDANCE:
+- Avoid repeating ideas that genuinely scored poorly in tournament tests.
+- IMPORTANT: The 4 entries in `past_patterns_history` at `76b` marked `verified=0` with `+0.0%` lift — specifically:
+  1. `Eliminating Jacobi & Lehman Probe Drains + 4-Factor Chunked B1` (zero-probe Jacobi seed selection in `ml_strategies.py` + removing 0-hit Lehman scans + 4-prime Stage-1 chunks saving ~230 probes/key)
+  2. `4-Stream Mod-210 Lucas+Pollard (B1=997, B2=52,603)` (3 independent Lucas seeds cutting the Jacobi blind spot from 25% to 12.5% + Pollard base-2 via `V_k(b + b^-1)`)
+  3. `Mod-210 Paired ECM & 3-Curve Simultaneous Mod-210 ECM Stage-2 (B2=21k..30.5k)`
+  4. `Public Square-Overhang Discriminant Ranking`
+  were NEVER tested—they were falsely blocked by an old AST outer-loop bug that is now FIXED! Actively recover, re-implement, refine, and race these exact Call #12 breakthroughs cleanly in Variant A and Variant B so none of that work is lost!
+
+STRICT PATH B ANTI-CHEAT & CALIBRATED AST RULES (v7.3.1 — AUTOMATICALLY REJECTED IF VIOLATED):
 A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
    1. Allowed imports ONLY: `import math` and `from probe_budget import ProbeBudget`.
    2. Exact signature:
       def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
       returning `(recovered_m, derived_private_d_or_None, method_tag)`.
-   3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 (keep all integer constants < 2^63) and chained integer `*` products (> 6 constants) are AST-blocked. Build smooth Stage-1 exponents dynamically in metered loops.
-   4. NO LOOP UNROLLING (CALIBRATED CEILING):
-      - Every `for` and `while` loop MUST call one of the 7 metered `budget.*` methods (or a helper function that calls `budget.*`) inside its direct body.
+   3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 (keep all integer constants < 2^63) and chained integer `*` products (> 6 constants) are AST-blocked. 4-prime chunked integer literals < 2^63 multiplied dynamically inside a metered loop are ALLOWED.
+   4. NO LOOP UNROLLING (CALIBRATED v7.3.1 AST GATE):
+      - Every arithmetic/search `for` and `while` loop MUST contain a metered `budget.*` call (directly, inside a nested inner loop, or via a direct/transitive metered helper function).
+      - Pure non-arithmetic `for` setup/filtering loops (zero `%`, `**`, `*`, `//`, `/`, `pow`, `gcd`, `isqrt` and no nested loops, e.g., unpacking `ml_hints`) are ALLOWED without `budget.step()`.
       - Each direct loop body may execute AT MOST 18 unmetered heavy ops (`%`, `**`, `pow()`, `math.gcd()`, `math.isqrt()`) — aim cleanly for <= 15 for safety. Metered `budget.*` calls and nested inner loops do NOT count toward the outer loop's limit.
+      - Blind-vault subprocess timeout is 40s across 72 keys (keep Python big-int ops fast and clean).
    5. Metered `ProbeBudget` primitives (`budget.limit == 2048` fair probes):
       - `budget.step(count=1)` -> 1 probe
       - `budget.gcd(a, b)` -> 1 probe, returns `math.gcd(a, b)`
@@ -64,7 +75,7 @@ A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
       `ranked_p_mod210`, `ranked_p_mod30`, `valid_a_mod12`, `p_beam_candidates`, `cand_laps`.
 
 B) For `src/ml_strategies.py` (`candidate_strategy_code`):
-   1. Allowed imports ONLY: `import math`. No dunders (`__...__`), no `open/eval/exec/getattr`, no >=64-bit integer literals; use 2048-bit-safe bit shifts instead of `float(n)`.
+   1. Allowed imports ONLY: `import math`. Safe builtins include `abs, all, any, bin, bool, dict, divmod, enumerate, filter, float, hex, int, isinstance, len, list, map, max, min, pow, range, reversed, round, set, sorted, str, sum, tuple, zip`. No dunders (`__...__`), no `open/eval/exec/getattr`, no >=64-bit integer literals; use 2048-bit-safe bit shifts instead of `float(n)`.
    2. Must define BOTH functions using strictly public `(e, n, c)` ONLY:
       - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]`
       - `refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict`
@@ -168,7 +179,7 @@ def _parse_json_payload(raw_text: str) -> dict:
         raise ValueError("JSON parsed, but no candidate solver or strategy code was provided.")
 
     return {
-        "rationale": str(parsed.get("rationale") or "Autonomous v7.3 X-Ray Optimizer upgrade"),
+        "rationale": str(parsed.get("rationale") or "Autonomous v7.3.1 X-Ray Optimizer upgrade"),
         "alt_rationale": str(parsed.get("alt_rationale") or ""),
         "discovered_patterns": (
             parsed.get("discovered_patterns")
