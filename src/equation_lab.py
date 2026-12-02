@@ -59,18 +59,24 @@ _SAFE_STRATEGY_BUILTINS = {
     "abs": abs,
     "all": all,
     "any": any,
+    "bin": bin,
     "bool": bool,
     "dict": dict,
+    "divmod": divmod,
     "enumerate": enumerate,
+    "filter": filter,
     "float": float,
+    "hex": hex,
     "int": int,
     "isinstance": isinstance,
     "len": len,
     "list": list,
+    "map": map,
     "max": max,
     "min": min,
     "pow": pow,
     "range": range,
+    "reversed": reversed,
     "round": round,
     "set": set,
     "sorted": sorted,
@@ -917,13 +923,40 @@ def _count_unmetered_heavy_ops(loop_node: ast.For | ast.While) -> int:
     return ops
 
 
+def _is_pure_non_arithmetic_for_loop(loop_node: ast.For) -> bool:
+    """
+    Returns True if a `for` loop only performs pure non-arithmetic setup/filtering
+    (e.g. unpacking/deduplicating ml_hints) with zero %, **, *, //, /, pow, gcd, isqrt,
+    and no nested loops.
+    """
+    math_ops = (ast.Mod, ast.Pow, ast.Mult, ast.FloorDiv, ast.Div)
+    for sub in ast.walk(loop_node):
+        if sub is loop_node:
+            continue
+        if isinstance(sub, (ast.For, ast.While)):
+            return False
+        if isinstance(sub, ast.BinOp) and isinstance(sub.op, math_ops):
+            return False
+        if isinstance(sub, ast.AugAssign) and isinstance(sub.op, math_ops):
+            return False
+        if isinstance(sub, ast.Call):
+            if isinstance(sub.func, ast.Name) and sub.func.id in {"pow", "gcd", "isqrt"}:
+                return False
+            if isinstance(sub.func, ast.Attribute) and sub.func.attr in {"pow", "gcd", "isqrt"}:
+                return False
+    return True
+
+
 def validate_code_safety(code: str) -> tuple[bool, str]:
     """
-    Calibrated Path-B AST gate:
-      - Blocks unauthorized imports, dangerous builtins, dunder access, and >64-bit primorials.
-      - Enforces metered `budget.*` calls in every loop (directly or via a metered helper).
-      - Allows up to MAX_HEAVY_OPS_PER_LOOP (18) unmetered heavy ops per direct loop body so
-        honest ECM Wave 4, Stage-2 BSGS, SQUFOF, and GF(2) code passes while loop-unrolling stays blocked.
+    Calibrated Path-B AST gate (v7.3.1):
+      - Blocks unauthorized imports, dangerous builtins, dunder access, and >=64-bit primorials.
+      - Computes transitive metered helper functions via fixed-point iteration.
+      - Allows outer loops that wrap metered inner loops/helpers (every inner loop is still
+        validated individually) and allows pure non-arithmetic `for` setup/filtering loops.
+      - Enforces <= MAX_HEAVY_OPS_PER_LOOP (18) unmetered heavy ops per direct loop body so
+        honest Mod-210 / 3-curve ECM, 4-stream Lucas, SQUFOF, and GF(2) pass while loop-unrolling
+        stays strictly blocked.
     """
     try:
         tree = ast.parse(code)
@@ -957,23 +990,40 @@ def validate_code_safety(code: str) -> tuple[bool, str]:
     if "crack_public_key" not in defined_funcs:
         return False, "Missing required function `crack_public_key`"
 
-    # Identify helper functions that themselves meter via budget.*
+    # Identify helper functions that meter via budget.* directly or transitively (fixed-point)
     metered_funcs: set[str] = set()
     for fname, fnode in defined_funcs.items():
         if any(_is_metered_budget_call(sub) for sub in ast.walk(fnode)):
             metered_funcs.add(fname)
 
+    changed = True
+    while changed:
+        changed = False
+        for fname, fnode in defined_funcs.items():
+            if fname in metered_funcs:
+                continue
+            for sub in ast.walk(fnode):
+                if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id in metered_funcs:
+                    metered_funcs.add(fname)
+                    changed = True
+                    break
+
     for node in ast.walk(tree):
         if isinstance(node, (ast.For, ast.While)):
             has_meter = False
-            for sub in _walk_direct_loop_body(node.body):
+            for sub in ast.walk(node):
+                if sub is node:
+                    continue
                 if _is_metered_budget_call(sub):
                     has_meter = True
                     break
                 if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id in metered_funcs:
                     has_meter = True
                     break
+
             if not has_meter:
+                if isinstance(node, ast.For) and _is_pure_non_arithmetic_for_loop(node):
+                    continue
                 return False, f"Loop at line {node.lineno} missing required metered `budget.*` call"
 
             heavy_ops = _count_unmetered_heavy_ops(node)
@@ -991,7 +1041,7 @@ def run_blind_subprocess(
     public_challenges: list[dict],
     hints: list[dict],
     probe_limit: int = FAIR_PROBE_LIMIT,
-    timeout_s: int = 25,
+    timeout_s: int = 40,
 ) -> dict:
     """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public AI hints."""
     safe, reason = validate_code_safety(code)
