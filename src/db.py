@@ -67,10 +67,10 @@ def get_conn() -> BigIntConnection:
 
 
 def _ensure_columns(conn: sqlite3.Connection, table_name: str, columns: dict[str, str]) -> None:
-    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table_name})").fetchall()}
+    existing = {row["name"] for row in conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()}
     for col_name, col_def in columns.items():
         if col_name not in existing:
-            conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}")
+            conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN "{col_name}" {col_def}')
 
 
 def _migrate_bigint_columns_to_text(
@@ -92,7 +92,6 @@ def _migrate_bigint_columns_to_text(
     if not needs_mig:
         return
 
-    # Capture existing UNIQUE constraints and user-created indexes BEFORE rebuilding
     unique_col_sets: list[list[str]] = []
     regular_indexes: list[tuple[str, bool, list[str]]] = []
     for idx_row in conn.execute(f'PRAGMA index_list("{table_name}")').fetchall():
@@ -196,12 +195,27 @@ def init_db() -> None:
                 api_calls_made INTEGER NOT NULL DEFAULT 0,
                 api_calls_saved INTEGER NOT NULL DEFAULT 0,
                 total_spend_usd REAL NOT NULL DEFAULT 0.0,
-                total_spend_gbp REAL NOT NULL DEFAULT 0.0,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                total_spend_gbp REAL NOT NULL DEFAULT 0.0
             )
             """
         )
         conn.execute("INSERT OR IGNORE INTO lab_state (id) VALUES (1)")
+        _ensure_columns(
+            conn,
+            "lab_state",
+            {
+                "current_bits": "INTEGER NOT NULL DEFAULT 6",
+                "current_digits": "INTEGER NOT NULL DEFAULT 2",
+                "best_accuracy": "REAL NOT NULL DEFAULT 0.0",
+                "best_avg_probes": "REAL NOT NULL DEFAULT 0.0",
+                "best_keys_per_sec": "REAL NOT NULL DEFAULT 0.0",
+                "total_cycles": "INTEGER NOT NULL DEFAULT 0",
+                "api_calls_made": "INTEGER NOT NULL DEFAULT 0",
+                "api_calls_saved": "INTEGER NOT NULL DEFAULT 0",
+                "total_spend_usd": "REAL NOT NULL DEFAULT 0.0",
+                "total_spend_gbp": "REAL NOT NULL DEFAULT 0.0",
+            },
+        )
 
         conn.execute(
             """
@@ -395,7 +409,6 @@ def init_db() -> None:
             """
         )
 
-        # v7.2 Number Discovery & Shadow-Compression Atlas (100% lossless arbitrary precision)
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS number_discovery_atlas (
@@ -435,7 +448,6 @@ def init_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_discovery_bits_outcome ON number_discovery_atlas (bits, outcome)"
         )
 
-        # Auto-migrate existing <= 63-bit INTEGER tables to lossless TEXT columns once
         _migrate_bigint_columns_to_text(
             conn,
             "blind_audit_logs",
@@ -457,7 +469,6 @@ def init_db() -> None:
             {"sample_n", "sample_c", "sample_p", "sample_q"},
         )
 
-        # Guarantee UPSERT conflict targets always exist on both wheel tables
         conn.execute(
             """
             CREATE UNIQUE INDEX IF NOT EXISTS idx_prime_elim_conflict
@@ -481,10 +492,10 @@ def get_state() -> dict:
 def update_state(**kwargs) -> None:
     if not kwargs:
         return
-    cols = ", ".join(f"{k} = ?" for k in kwargs)
+    cols = ", ".join(f'"{k}" = ?' for k in kwargs)
     vals = list(kwargs.values())
     with get_conn() as conn:
-        conn.execute(f"UPDATE lab_state SET {cols}, updated_at = CURRENT_TIMESTAMP WHERE id = 1", vals)
+        conn.execute(f"UPDATE lab_state SET {cols} WHERE id = 1", vals)
 
 
 def record_prime_elimination_batch(rows: list[dict]) -> None:
@@ -611,7 +622,7 @@ def get_top_evolved_equations(limit: int = 10) -> list[sqlite3.Row]:
         return conn.execute(
             """
             SELECT * FROM evolved_equations
-            ORDER BY verified DESC, test_score DESC, eq_id DESC
+            ORDER BY verified DESC, test_score DESC, rowid DESC
             LIMIT ?
             """,
             (int(limit),),
