@@ -1,9 +1,9 @@
 # Prime Ladder v7.2 (Path B) — Autonomous Compression, ECM & Number Discovery Report
 - **Unlocked AI Stage:** **`76-bit` RSA** (`n <= 75,557,863,725,914,323,419,135`, ~`23` digits) | **Interactive Decrypt Limit:** `13 char(s) (A-Z/0-9)` OR integer `<= 37,778,931,862,957,161,709,567`
-- **Active Stage Blind Score:** `84.4%` accuracy | `1257.8` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `66` keys/sec
-- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.458, "b2": 0.514, "b3": 0.528, "b4": 0.597, "b5": 0.458, "b6": 0.486, "b7": 0.556, "b8": 0.472, "b9": 0.5, "b10": 0.514, "b11": 0.528, "b12": 0.556, "b13": 0.458}`
-- **Open Cost & Budget Ledger:** This run: **`£0.3788`** (cap `£1.50`, rem `£1.12`) | Lifetime: **`£2.6583` / `$3.4364`** (cap `£15.00`, rem `£12.34`) | `12` API calls vs `63` £0.00 local cycles | Tokens: `577070` (`285597` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `75` cycles | `8` user tests | `864` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `15173` Mod-210 wheel rules (`20837` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Active Stage Blind Score:** `84.7%` accuracy | `1167.7` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `95` keys/sec
+- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.569, "b2": 0.625, "b3": 0.556, "b4": 0.542, "b5": 0.514, "b6": 0.625, "b7": 0.514, "b8": 0.5, "b9": 0.389, "b10": 0.528, "b11": 0.486, "b12": 0.528, "b13": 0.5}`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£1.50`, rem `£1.50`) | Lifetime: **`£2.6583` / `$3.4364`** (cap `£15.00`, rem `£12.34`) | `13` API calls vs `63` £0.00 local cycles | Tokens: `577070` (`285597` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `76` cycles | `8` user tests | `936` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `15417` Mod-210 wheel rules (`21274` hits) | Full archive: `reports/FULL_HISTORY.md`
 - **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(jacobi_nonres_first)`: `0.0%` | `pollard_p_minus_1_best(base_2)`: `0.0%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `0.0%` | `empirical_lehman_top_k`: `[1, 2, 3, 4, 5, 6]` | `empirical_lehman_peak_rate`: `0.0%` | `ecm_suyama_4curve`: `0.0%`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
@@ -21,6 +21,7 @@
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #76 | **76b** | 72 | -0.275 | 99.6% | 84.7% | **84.7%** | `+0.0%` | `1146.7->1167.7` | `95 k/s` | Yes | - | `{"ecm_paired_mod120": 31, "parallel3_lucas_pm1_pp1": 6, "budget_exhausted": 11, "ecm_wave1": 5, "ecm_wave2": 9, "ecm_wave3": 9, "ml_cipher_lap_root": 1}` |
 | #75 | **76b** | 72 | -0.498 | 99.6% | 79.2% | **79.2%** | `+0.0%` | `1327.0->1346.0` | `60 k/s` | Yes | - | `{"ecm_wave3": 9, "budget_exhausted": 15, "ecm_paired_mod120": 33, "ecm_wave2": 7, "parallel3_lucas_pm1_pp1": 6, "ml_cipher_lap_root": 2}` |
 | #74 | **75b** | 72 | -0.242 | 99.6% | 91.7% | **91.7%** | `+0.0%` | `1051.3->1073.3` | `70 k/s` | Saved | UP! | `{"ecm_wave2": 14, "ecm_paired_mod120": 34, "ecm_wave3": 7, "ecm_wave1": 5, "parallel3_lucas_pm1_pp1": 3, "budget_exhausted": 6, "ml_cipher_lap_root": 2, "lucas_p_plus_1": 1}` |
 | #73 | **74b** | 72 | -0.338 | 99.6% | 93.1% | **93.1%** | `+0.0%` | `1218.5->1241.0` | `64 k/s` | Saved | UP! | `{"ecm_wave3": 10, "ecm_paired_mod120": 43, "budget_exhausted": 5, "parallel3_lucas_pm1_pp1": 6, "ecm_wave2": 5, "ecm_wave1": 3}` |
@@ -40,21 +41,20 @@
 | #59 | **60b** | 72 | -0.497 | 99.6% | 98.6% | **98.6%** | `+0.0%` | `557.3->565.0` | `162 k/s` | Saved | UP! | `{"ecm_stage2_mod60": 24, "ecm_wave1": 10, "ecm_wave3": 15, "ecm_wave2": 12, "ml_cipher_lap_root": 2, "lucas_p_plus_1": 6, "pollard_p_minus_1": 2, "budget_exhausted": 1}` |
 | #58 | **59b** | 72 | -0.421 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `458.5->466.1` | `196 k/s` | Saved | UP! | `{"ecm_wave1": 12, "ecm_stage2_mod60": 19, "ecm_wave3": 15, "ecm_wave2": 18, "lucas_p_plus_1": 2, "pollard_p_minus_1": 3, "ml_cipher_lap_root": 3}` |
 | #57 | **58b** | 72 | -0.071 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `424.7->432.4` | `188 k/s` | Saved | UP! | `{"ecm_stage2_mod60": 17, "ecm_wave2": 19, "ecm_wave1": 14, "ecm_wave3": 14, "ml_cipher_lap_root": 2, "lucas_p_plus_1": 5, "pollard_p_minus_1": 1}` |
-| #56 | **57b** | 72 | -0.154 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `355.2->363.1` | `212 k/s` | Saved | UP! | `{"ecm_stage2_mod60": 9, "ecm_wave2": 24, "lucas_p_plus_1": 3, "ecm_wave3": 20, "ecm_wave1": 14, "pollard_p_minus_1": 1, "ml_cipher_lap_root": 1}` |
 
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
-| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 68 | `(71852323298271042981319, 39738314227773216501075) -> 179177313097*401012394127` |
+| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 69 | `(73531647752720702857099, 3982697442251958032853) -> 76223317*964687062263647` |
 | `17` | `257` | `-1` | `(7, 11)` | 96.7% | 66 | `(64600968723843779705207, 45395290242137020223298) -> 46442208067*1390996927421` |
-| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 65 | `(46304334667454231777687, 32681485818025288091009) -> 46511076341*995555001307` |
-| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 65 | `(25873084075964956498937, 16321641873535113066033) -> 121651665727*212681708231` |
+| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 66 | `(70673713192784061028307, 63463380441432427932870) -> 40532651587*1743624224561` |
+| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 66 | `(39165647879339273965727, 31738599895625182045570) -> 8969321*4366623502418887` |
+| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 64 | `(56887747017673475850977, 1104668629099463422723) -> 142875786847*398162265791` |
 | `23` | `5` | `-1` | `(7, 29)` | 98.1% | 64 | `(32359422313213080183353, 13152835931405731505517) -> 4264607587*7587901501619` |
-| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 63 | `(64600968723843779705207, 28157062562863219515710) -> 46442208067*1390996927421` |
 | `19` | `5` | `1` | `(7, 7)` | 97.2% | 61 | `(1904727725075122434559, 1236373715337709852456) -> 31453093717*60557722627` |
 | `17` | `29` | `1` | `(7, 11)` | 96.9% | 59 | `(23136903055838629014467, 10449183671547501825266) -> 5960260837*3881860825991` |
 | `23` | `29` | `-1` | `(7, 29)` | 96.9% | 58 | `(72499936768297831894043, 17227737420268541385629) -> 5204197*13931051566321919` |
-| `23` | `13` | `1` | `(7, 29)` | 97.2% | 57 | `(72499936768297831894043, 36523007732767923913483) -> 5204197*13931051566321919` |
+| `23` | `13` | `1` | `(7, 29)` | 97.2% | 58 | `(41075092271345358593933, 19598258242976911230567) -> 15119768137*2716648291109` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
@@ -73,20 +73,21 @@
 ## 4. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Vault)
 | Cycle | Phase | Public Sent `(e, n, c)` | AI Hint (Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run | Audit |
 |---:|---|---|---|---|---|---|---|
+| #76 | `BLIND_FINAL_TEST` | `(11, 55035245013698658506821, 31012997763597527334140)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[6, 10] | `parallel3_lucas_pm1_pp1` (1162p) | `m=13690270908049308540448, d=5003204092046630948291` | `[7f668ca4]` `48389944381*1137328131241, d=5003204092046630948291, m=13690270908049308540448` | **OK** |
+| #76 | `BLIND_FINAL_TEST` | `(17, 67708072040668252887157, 37248993010174009400360)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[20, 24] | `ecm_paired_mod120` (1205p) | `m=56641640363925281760387, d=47793933202360389828209` | `[510cdc07]` `17037779833*3973996184029, d=47793933202360389828209, m=56641640363925281760387` | **OK** |
+| #76 | `BLIND_PRACTICE` | `(7, 61940948134459997071757, 6814384378184005304075)` | elim=99.7%, sq_k=[85, 77, 105], lucas_P=[18, 20] | `budget_exhausted` (2041p) | `m=None, d=None` | `[fab01922]` `48274199047*1283106697931, d=17697413752322461764223, m=13270509354527977193891` | **MISS** |
+| #76 | `BLIND_PRACTICE` | `(257, 48781451362617082984429, 1928257710562806342934)` | elim=99.5%, sq_k=[85, 77, 105], lucas_P=[15, 17] | `ecm_paired_mod120` (1353p) | `m=33711251507497582181072, d=47262962603745518800925` | `[6245747d]` `123589711627*394704791527, d=47262962603745518800925, m=33711251507497582181072` | **OK** |
+| #76 | `OPEN_BOOK_TRAIN` | `(13, 38046308260496317031963, 15843934717318935955141)` | Learned: p%210=173, q%210=151, ln(q/p)=3.71 | `open_book_fit` (0p) | `m=29266987011296653615986, d=26339751871766325859597` | `[OPEN (Tr]` `30490708253*1247800082071, d=26339751871766325859597, m=29266987011296653615986` | **OK** |
 | #75 | `BLIND_FINAL_TEST` | `(13, 69776668878383693355509, 63758282478561873281289)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[5, 6] | `budget_exhausted` (2036p) | `m=None, d=None` | `[7cf29621]` `229560487141*303957661649, d=64409232810323238652357, m=12094622545892185198231` | **MISS** |
 | #75 | `BLIND_FINAL_TEST` | `(29, 61291387572831156205219, 38924074969862598994187)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[8, 13] | `ecm_wave3` (613p) | `m=52160163310973095479120, d=31702441845739080541469` | `[b91b88fc]` `13966999831*4388300158549, d=31702441845739080541469, m=52160163310973095479120` | **OK** |
 | #75 | `BLIND_PRACTICE` | `(13, 52859857446401214388783, 8053352618112882506709)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[10, 11] | `ecm_wave3` (547p) | `m=18585355692740133776082, d=4066142880350758702397` | `[fe2d627c]` `29169175643*1812182081981, d=4066142880350758702397, m=18585355692740133776082` | **OK** |
 | #75 | `BLIND_PRACTICE` | `(29, 41796898143325654148021, 1967361297746496768841)` | elim=99.6%, sq_k=[65, 77, 57], lucas_P=[6, 8] | `ecm_paired_mod120` (1461p) | `m=31878444596504410391772, d=20177812896580258637621` | `[9ef78338]` `194404785877*214999327073, d=20177812896580258637621, m=31878444596504410391772` | **OK** |
 | #75 | `OPEN_BOOK_TRAIN` | `(7, 51554907211395814620413, 26965139514486575323517)` | Learned: p%210=31, q%210=53, ln(q/p)=4.60 | `open_book_fit` (0p) | `m=34074293107051884677804, d=7364986744158844280923` | `[OPEN (Tr]` `22800768931*2261103885023, d=7364986744158844280923, m=34074293107051884677804` | **OK** |
-| #74 | `BLIND_FINAL_TEST` | `(257, 25275464036283421261153, 10025746638008241404152)` | elim=99.6%, sq_k=[85, 77, 105], lucas_P=[5, 7] | `ecm_wave2` (263p) | `m=10541785161816886270628, d=10424899563274853703497` | `[e5c5bbf8]` `33119641939*763156319227, d=10424899563274853703497, m=10541785161816886270628` | **OK** |
-| #74 | `BLIND_FINAL_TEST` | `(7, 30562532296098784825967, 2625128330064177855272)` | elim=99.7%, sq_k=[91, 55, 51], lucas_P=[5, 7] | `ecm_wave2` (250p) | `m=10850533887641522284319, d=26196378780892255231063` | `[26d9da6d]` `338137*90385057820051591, d=26196378780892255231063, m=10850533887641522284319` | **OK** |
-| #74 | `BLIND_PRACTICE` | `(5, 27406267305297457527253, 15622948400519545456066)` | elim=99.8%, sq_k=[85, 77, 105], lucas_P=[12, 15] | `ecm_paired_mod120` (1339p) | `m=11779229486303243200956, d=16443760380961231449953` | `[14035c97]` `7431253139*3687973857527, d=16443760380961231449953, m=11779229486303243200956` | **OK** |
-| #74 | `BLIND_PRACTICE` | `(257, 32187938107762525353439, 12837149295635250652422)` | elim=99.6%, sq_k=[91, 55, 51], lucas_P=[10, 11] | `ecm_wave3` (547p) | `m=17640262697809870410016, d=12148754848613130022769` | `[8d7005b2]` `8708035177*3696349113607, d=12148754848613130022769, m=17640262697809870410016` | **OK** |
-| #74 | `OPEN_BOOK_TRAIN` | `(29, 21642078243241261989089, 9527337631503660140657)` | Learned: p%210=101, q%210=139, ln(q/p)=6.22 | `open_book_fit` (0p) | `m=16698409376210279281995, d=5223949919983807552709` | `[OPEN (Tr]` `6554649461*3301790335549, d=5223949919983807552709, m=16698409376210279281995` | **OK** |
 
 ## 5. Hypothesis & Pattern Ledger (Latest 12)
 | Bits | Source | Pattern | Rule / Formula | Practice Lift | Blind Test Lift | Status |
 |---:|---|---|---|---:|---:|:---:|
+| 76b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_17`) | Eliminated 99.6% Mod-210 pairs; trained 437 keys; saved -21.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 | 76b | `gemini_hydrogen` | Public Square-Overhang Discriminant Ranking | Ranking multipliers k by (ceil(sqrt(k*n))^2 - k*n) / ceil(sqrt(k*n)) using 2048-bit-safe integer division identifies minimal quadratic shadow overhang without probe spend. | `+0.0%` | `+0.0%` | **REJECTED** |
 | 76b | `gemini_hydrogen` | 3-Curve Simultaneous Mod-210 ECM Stage-2 (<=15 '%' ops/step) | Batching 3 Montgomery curves across 24 Mod-210 babies with a single modular reduction of the 3rd curve's baby product cuts Stage-2 cost to ~80 probes/curve at B2=30,553. | `+0.0%` | `+0.0%` | **REJECTED** |
 | 76b | `gemini_hydrogen` | 4-Stream Mod-210 Lucas+Pollard (B1=997, B2=52,603) | 3 independent Lucas seeds (reducing Jacobi blind spot from 25% to 12.5%) + Pollard base-2 via V_k(b + b^-1) closes B1_GAP_317_TO_997 and IN_RANGE_JACOBI_OR_POWER. | `+0.0%` | `+0.0%` | **REJECTED** |
@@ -98,20 +99,19 @@
 | 72b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_89`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -23.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 | 71b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_29`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -23.3 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 | 70b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_73`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -22.8 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 69b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_67`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved -23.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 
 ## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training & Simulator)
 | Cycle | Bits | Public `(e, n, c)` | Unsealed `q/p` | AI Pred `q/p` | Probes | Stop Reason |
 |---:|---:|---|---:|---:|---:|---|
+| #76 | 76b | `(7, 48207916676280330430453, 46062520290353660879927)` | `561.443` | `346.170` | 2041 | `budget_exhausted` |
+| #76 | 76b | `(257, 69837790126884898938559, 42585011021399932642495)` | `2.958` | `142.479` | 2041 | `budget_exhausted` |
+| #76 | 76b | `(29, 43492253215456934556989, 36155230929738816755341)` | `22.422` | `214.345` | 2044 | `budget_exhausted` |
+| #76 | 76b | `(257, 46496510848346369098537, 22373605443581747111571)` | `264.702` | `453.790` | 2043 | `budget_exhausted` |
+| #76 | 76b | `(257, 53012655142011090997381, 14335770911745641265078)` | `1.923` | `15.952` | 2040 | `budget_exhausted` |
 | #75 | 76b | `(13, 61680686530725144078887, 31245823443446722910964)` | `325.241` | `53.748` | 2045 | `budget_exhausted` |
-| #75 | 76b | `(29, 60383127023148296608201, 55598990233945200810978)` | `17.120` | `1363117.782` | 2046 | `budget_exhausted` |
-| #75 | 76b | `(7, 39436770639870839386159, 2013079622895656059430)` | `1.762` | `4189.172` | 2038 | `budget_exhausted` |
-| #75 | 76b | `(11, 58980348807580132133137, 36413226822429441766725)` | `711.965` | `3318.197` | 2041 | `budget_exhausted` |
-| #75 | 76b | `(13, 69776668878383693355509, 63758282478561873281289)` | `1.324` | `4196.244` | 2036 | `budget_exhausted` |
-| #74 | 75b | `(7, 29421428296240104772121, 18901188929157635490409)` | `24.878` | `661.355` | 2043 | `budget_exhausted` |
 
-## 7. Latest Gemini Tournament Self-Edit Audit (Call #12 [high] — KEPT CURRENT)
-- **Rationale & Cost:** AST Rejected (Variant-A(Optimizer): Loop at line 372 missing required metered `budget.*` call; Variant-B) | Variant A (Proven X-Ray Optimizer) directly eliminates the four failure bottlenecks exposed by discovery_xray_insights: (1) strips the 0-hit _lehman_farey_scan (~40 probes/key) and the ~120-probe _jacobi while-loop, replacing them with zero-probe ml_hints['lucas_seeds'] from ml_strategies.py; (2) reduces _build_exp overhead by >3x using 4-prime chunks (<2^62); (3) upgrades Lucas p+1 / Pollard p-1 to 4 parallel streams (3 independent Lucas seeds + Pollard base-2) at B1=997 and Mod-210 Stage-2 up to B2=52,603, directly closing IN_RANGE_JACOBI_OR_POWER, B1_GAP_317_TO_997, and p+-1 DEEP_STAGE2_11K_TO_65K; and (4) replaces Mod-120 Paired ECM with Mod-210 Paired ECM (13 '%' ops/step, 1.75x deeper B2 per probe, reaching B2=21,103..29,503 across 8+ curves). (`83244` tokens, `36087` thinking, **`£0.3788`**)
+## 7. Latest Gemini Tournament Self-Edit Audit (Call #13 [high] — KEPT CURRENT)
+- **Rationale & Cost:** Guard caught: API request failed: Error code: 400 - {'error': {'message': "This request was blocked by Gemini's filters. They can occasionally trigger by mistake on safe coding, security, or biology-related queries. Please try rephras (`0` tokens, `0` thinking, **`£0.0000`**)
 
 ## 8. Active Solver (`src/active_solver.py`)
 ```python
