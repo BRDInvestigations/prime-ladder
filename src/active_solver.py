@@ -1,17 +1,28 @@
 import math
 from probe_budget import ProbeBudget
 
-_SMALL_CHUNKS = (15015, 6678671, 162490421, 1249792339, 56606581)
-_SMALL_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97)
+_W1_CHUNKS = (512 * 729 * 625 * 343, 121 * 169 * 289 * 19, 23 * 29 * 31 * 37, 41 * 43 * 47)
+_W2_CHUNKS = (53 * 59 * 61 * 67, 71 * 73 * 79 * 83, 89 * 97 * 101 * 103, 107 * 109 * 113 * 127, 131 * 137 * 139)
+_W3_CHUNKS = (
+    149 * 151 * 157 * 163, 167 * 173 * 179 * 181, 191 * 193 * 197 * 199, 211 * 223 * 227 * 229,
+    233 * 239 * 241 * 251, 257 * 263 * 269 * 271, 277 * 281 * 283 * 293, 307 * 311 * 313,
+)
+_W4_CHUNKS = (
+    317 * 331 * 337 * 347, 349 * 353 * 359 * 367, 373 * 379 * 383 * 389, 397 * 401 * 409 * 419,
+    421 * 431 * 433 * 439, 443 * 449 * 457 * 461, 463 * 467 * 479 * 487, 491 * 499 * 503 * 509,
+    521 * 523 * 541 * 547, 557 * 563 * 569 * 571, 577 * 587 * 593 * 599, 601 * 607 * 613 * 617,
+    619 * 631 * 641 * 643, 647 * 653 * 659 * 661, 673 * 677 * 683 * 691, 701 * 709 * 719 * 727,
+    733 * 739 * 743 * 751, 757 * 761 * 769 * 773, 787 * 797 * 809 * 811, 821 * 823 * 827 * 829,
+    839 * 853 * 857 * 859, 863 * 877 * 881 * 883, 887 * 907 * 911 * 919, 929 * 937 * 941 * 947,
+    953 * 967 * 971 * 977, 983 * 991 * 997,
+)
 _ECM_W1 = (512, 729, 625, 343, 121, 169, 289, 19, 23, 29, 31, 37, 41, 43, 47)
 _ECM_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
 _ECM_W3 = (149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313)
-_MOD120_BABIES = (7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 49, 53, 59)
 _MOD210_BABIES = (11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103)
 _SIGMAS_1 = (6, 23, 11, 17, 29, 37, 7, 13, 19)
-_SIGMAS_2 = (31, 41, 43, 47, 53, 59, 61, 67, 71)
-_SIGMAS_3 = (73, 79, 83, 89)
-_QR64 = (0, 1, 4, 9, 16, 17, 25, 33, 36, 41, 49, 57)
+_SIGMAS_2 = (31, 41, 43, 47, 53, 59)
+_FB = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
 
 
 def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
@@ -42,57 +53,59 @@ def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
     return None
 
 
-def _jacobi(a: int, n: int, budget: ProbeBudget) -> int:
-    if n <= 0 or (n & 1) == 0:
-        return 0
-    a %= n
-    res = 1
-    while a != 0 and budget.used < budget.limit:
-        budget.step()
-        tz = (a & -a).bit_length() - 1
-        if tz:
-            a >>= tz
-            if (tz & 1) == 1 and (n & 7) in (3, 5):
-                res = -res
-        a, n = n, a
-        if (a & 3) == 3 and (n & 3) == 3:
-            res = -res
-        a %= n
-    return res if n == 1 else 0
-
-
-def _build_exp(powers: tuple[int, ...], budget: ProbeBudget) -> int:
+def _build_exp(chunks: tuple[int, ...], budget: ProbeBudget) -> int:
     k = 1
-    for q in powers:
+    for ch in chunks:
         if budget.used >= budget.limit:
             break
         budget.step()
-        k *= q
+        k *= ch
     return k
 
 
-def _lehman_farey_scan(n: int, hints: dict, budget: ProbeBudget) -> int:
-    mults = tuple(hints.get("lehman_multipliers", [])[:8]) + (1, 2, 3, 6)
-    for k in mults[:10]:
-        if budget.used + 3 >= budget.limit:
-            break
-        budget.step()
-        if not isinstance(k, int) or k <= 0:
-            continue
-        kn4 = (k * n) << 2
-        a = math.isqrt(kn4) + 1
-        for _ in range(3):
-            if budget.used >= budget.limit:
+def _gf2_smooth_square(n: int, mults: tuple[int, ...], budget: ProbeBudget) -> int:
+    masks, rx, rv = [], [], []
+    for km in mults[:2]:
+        kn = km * n
+        s = math.isqrt(kn)
+        for dx in range(-40, 41):
+            if budget.used + 8 >= budget.limit or len(masks) >= 19:
                 break
             budget.step()
-            b2 = a * a - kn4
-            if (b2 & 63) in _QR64:
-                b = math.isqrt(b2)
-                if b * b == b2:
-                    g = budget.gcd(a - b, n)
-                    if 1 < g < n:
-                        return g
-            a += 1
+            x = s + dx
+            val = x * x - kn
+            if val == 0:
+                g = budget.gcd(x, n)
+                if 1 < g < n:
+                    return g
+                continue
+            mask = (1 << 15) if val < 0 else 0
+            v = -val if val < 0 else val
+            av = v
+            for i in range(15):
+                p = _FB[i]
+                while v % p == 0:
+                    budget.step()
+                    v //= p
+                    mask ^= (1 << i)
+            if v == 1:
+                masks.append(mask)
+                rx.append(x)
+                rv.append(av)
+    if len(masks) >= 16 and budget.used + 10 < budget.limit:
+        for dep in budget.gf2_combine(masks, max_deps=4):
+            xs, ys_prod = 1, 1
+            for idx in dep:
+                if budget.used >= budget.limit:
+                    break
+                budget.step()
+                xs = (xs * rx[idx]) % n
+                ys_prod *= rv[idx]
+            y = math.isqrt(ys_prod)
+            if y * y == ys_prod and budget.used < budget.limit:
+                g = budget.gcd((xs - y) % n, n)
+                if 1 < g < n:
+                    return g
     return 0
 
 
@@ -170,81 +183,81 @@ def _ecm_s2_split(xp: int, zp: int, xc: int, zc: int, babies: list[tuple[int, in
             g = budget.gcd((xc * zb - zc * xb) % n, n)
             if 1 < g < n:
                 return g
-        u = ((xc - zc) * xpS) % n
-        v = ((xc + zc) * xmS) % n
-        xn = (zp * (u + v) * (u + v)) % n
-        zn = (xp * (u - v) * (u - v)) % n
-        xp, zp, xc, zc = xc, zc, xn, zn
+        u, v = ((xc - zc) * xpS) % n, ((xc + zc) * xmS) % n
+        xp, zp, xc, zc = xc, zc, (zp * (u + v) * (u + v)) % n, (xp * (u - v) * (u - v)) % n
     return 0
 
 
-def _paired_ecm_mod120_stage2(cA: tuple[int, int, int], cB: tuple[int, int, int], n: int, k_start: int, k_max: int, budget: ProbeBudget) -> int:
-    xA, zA, a24A = cA
-    xB, zB, a24B = cB
-    babA: list[tuple[int, int]] = [(xA, zA)]
-    babB: list[tuple[int, int]] = [(xB, zB)]
-    zaccA, zaccB = zA, zB
-    for b in _MOD120_BABIES:
-        if budget.used + 6 >= budget.limit:
+def _ecm3_mod210_stage2(c0: tuple[int, int, int], c1: tuple[int, int, int], c2: tuple[int, int, int], n: int, k_max: int, budget: ProbeBudget) -> int:
+    x0, z0, k0 = c0
+    x1, z1, k1 = c1
+    x2, z2, k2 = c2
+    bab0, bab1, bab2 = [(x0, z0)], [(x1, z1)], [(x2, z2)]
+    za0, za1, za2 = z0, z1, z2
+    for b in _MOD210_BABIES:
+        if budget.used + 10 >= budget.limit:
             return 0
-        xa, za = budget.ecm_mul(xA, zA, b, a24A, n)
-        xb, zb = budget.ecm_mul(xB, zB, b, a24B, n)
-        babA.append((xa, za))
-        babB.append((xb, zb))
-        zaccA = (zaccA * za) % n
-        zaccB = (zaccB * zb) % n
-    if budget.used + 10 >= budget.limit:
+        p0 = budget.ecm_mul(x0, z0, b, k0, n)
+        p1 = budget.ecm_mul(x1, z1, b, k1, n)
+        p2 = budget.ecm_mul(x2, z2, b, k2, n)
+        bab0.append(p0)
+        bab1.append(p1)
+        bab2.append(p2)
+        za0, za1, za2 = (za0 * p0[1]) % n, (za1 * p1[1]) % n, (za2 * p2[1]) % n
+    if budget.used + 12 >= budget.limit:
         return 0
-    xSA, zSA = budget.ecm_mul(xA, zA, 120, a24A, n)
-    xpA, zpA = budget.ecm_mul(xA, zA, (k_start - 1) * 120, a24A, n)
-    xcA, zcA = budget.ecm_mul(xA, zA, k_start * 120, a24A, n)
-    xSB, zSB = budget.ecm_mul(xB, zB, 120, a24B, n)
-    xpB, zpB = budget.ecm_mul(xB, zB, (k_start - 1) * 120, a24B, n)
-    xcB, zcB = budget.ecm_mul(xB, zB, k_start * 120, a24B, n)
-    for za_chk, c_orig in ((zaccA * zSA * zpA, cA), (zaccB * zSB * zpB, cB)):
-        gb = budget.gcd(za_chk % n, n)
+    xS0, zS0 = budget.ecm_mul(x0, z0, 210, k0, n)
+    xc0, zc0 = budget.ecm_mul(x0, z0, 420, k0, n)
+    xS1, zS1 = budget.ecm_mul(x1, z1, 210, k1, n)
+    xc1, zc1 = budget.ecm_mul(x1, z1, 420, k1, n)
+    xS2, zS2 = budget.ecm_mul(x2, z2, 210, k2, n)
+    xc2, zc2 = budget.ecm_mul(x2, z2, 420, k2, n)
+    xp0, zp0, xp1, zp1, xp2, zp2 = xS0, zS0, xS1, zS1, xS2, zS2
+    for zc_chk, co in ((za0 * zS0 * zc0, c0), (za1 * zS1 * zc1, c1), (za2 * zS2 * zc2, c2)):
+        gb = budget.gcd(zc_chk % n, n)
         if 1 < gb < n:
             return gb
         if gb == n:
-            f = _split_ecm_wave(c_orig[0], c_orig[1], c_orig[2], _MOD120_BABIES + (120,), n, budget)
+            f = _split_ecm_wave(co[0], co[1], co[2], _MOD210_BABIES + (210, 420), n, budget)
             if 1 < f < n:
                 return f
-    xpSA, xmSA = (xSA + zSA) % n, (xSA - zSA) % n
-    xpSB, xmSB = (xSB + zSB) % n, (xSB - zSB) % n
-    a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15 = babA
-    b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = babB
+    xpS0, xmS0 = (xS0 + zS0) % n, (xS0 - zS0) % n
+    xpS1, xmS1 = (xS1 + zS1) % n, (xS1 - zS1) % n
+    xpS2, xmS2 = (xS2 + zS2) % n, (xS2 - zS2) % n
+    a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23 = bab0
+    b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23 = bab1
+    q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21, q22, q23 = bab2
     prod, steps = 1, 0
-    sA = (xpA, zpA, xcA, zcA)
-    sB = (xpB, zpB, xcB, zcB)
-    for k in range(k_start, k_max + 1):
+    s0, s1, s2 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2)
+    for k in range(2, k_max + 1):
         if budget.used + 4 >= budget.limit:
             break
         budget.step()
-        dA1 = ((xcA * a0[1] - zcA * a0[0]) * (xcA * a1[1] - zcA * a1[0]) * (xcA * a2[1] - zcA * a2[0]) * (xcA * a3[1] - zcA * a3[0]) * (xcA * a4[1] - zcA * a4[0]) * (xcA * a5[1] - zcA * a5[0]) * (xcA * a6[1] - zcA * a6[0]) * (xcA * a7[1] - zcA * a7[0])) % n
-        dA2 = ((xcA * a8[1] - zcA * a8[0]) * (xcA * a9[1] - zcA * a9[0]) * (xcA * a10[1] - zcA * a10[0]) * (xcA * a11[1] - zcA * a11[0]) * (xcA * a12[1] - zcA * a12[0]) * (xcA * a13[1] - zcA * a13[0]) * (xcA * a14[1] - zcA * a14[0]) * (xcA * a15[1] - zcA * a15[0])) % n
-        dB1 = ((xcB * b0[1] - zcB * b0[0]) * (xcB * b1[1] - zcB * b1[0]) * (xcB * b2[1] - zcB * b2[0]) * (xcB * b3[1] - zcB * b3[0]) * (xcB * b4[1] - zcB * b4[0]) * (xcB * b5[1] - zcB * b5[0]) * (xcB * b6[1] - zcB * b6[0]) * (xcB * b7[1] - zcB * b7[0])) % n
-        dB2 = ((xcB * b8[1] - zcB * b8[0]) * (xcB * b9[1] - zcB * b9[0]) * (xcB * b10[1] - zcB * b10[0]) * (xcB * b11[1] - zcB * b11[0]) * (xcB * b12[1] - zcB * b12[0]) * (xcB * b13[1] - zcB * b13[0]) * (xcB * b14[1] - zcB * b14[0]) * (xcB * b15[1] - zcB * b15[0])) % n
-        prod = (prod * dA1 * dA2 * dB1 * dB2 * zcA * zcB) % n
+        d0 = ((xc0 * a0[1] - zc0 * a0[0]) * (xc0 * a1[1] - zc0 * a1[0]) * (xc0 * a2[1] - zc0 * a2[0]) * (xc0 * a3[1] - zc0 * a3[0]) * (xc0 * a4[1] - zc0 * a4[0]) * (xc0 * a5[1] - zc0 * a5[0]) * (xc0 * a6[1] - zc0 * a6[0]) * (xc0 * a7[1] - zc0 * a7[0]) * (xc0 * a8[1] - zc0 * a8[0]) * (xc0 * a9[1] - zc0 * a9[0]) * (xc0 * a10[1] - zc0 * a10[0]) * (xc0 * a11[1] - zc0 * a11[0]) * (xc0 * a12[1] - zc0 * a12[0]) * (xc0 * a13[1] - zc0 * a13[0]) * (xc0 * a14[1] - zc0 * a14[0]) * (xc0 * a15[1] - zc0 * a15[0]) * (xc0 * a16[1] - zc0 * a16[0]) * (xc0 * a17[1] - zc0 * a17[0]) * (xc0 * a18[1] - zc0 * a18[0]) * (xc0 * a19[1] - zc0 * a19[0]) * (xc0 * a20[1] - zc0 * a20[0]) * (xc0 * a21[1] - zc0 * a21[0]) * (xc0 * a22[1] - zc0 * a22[0]) * (xc0 * a23[1] - zc0 * a23[0])) % n
+        d1 = ((xc1 * b0[1] - zc1 * b0[0]) * (xc1 * b1[1] - zc1 * b1[0]) * (xc1 * b2[1] - zc1 * b2[0]) * (xc1 * b3[1] - zc1 * b3[0]) * (xc1 * b4[1] - zc1 * b4[0]) * (xc1 * b5[1] - zc1 * b5[0]) * (xc1 * b6[1] - zc1 * b6[0]) * (xc1 * b7[1] - zc1 * b7[0]) * (xc1 * b8[1] - zc1 * b8[0]) * (xc1 * b9[1] - zc1 * b9[0]) * (xc1 * b10[1] - zc1 * b10[0]) * (xc1 * b11[1] - zc1 * b11[0]) * (xc1 * b12[1] - zc1 * b12[0]) * (xc1 * b13[1] - zc1 * b13[0]) * (xc1 * b14[1] - zc1 * b14[0]) * (xc1 * b15[1] - zc1 * b15[0]) * (xc1 * b16[1] - zc1 * b16[0]) * (xc1 * b17[1] - zc1 * b17[0]) * (xc1 * b18[1] - zc1 * b18[0]) * (xc1 * b19[1] - zc1 * b19[0]) * (xc1 * b20[1] - zc1 * b20[0]) * (xc1 * b21[1] - zc1 * b21[0]) * (xc1 * b22[1] - zc1 * b22[0]) * (xc1 * b23[1] - zc1 * b23[0])) % n
+        d2a = (xc2 * q0[1] - zc2 * q0[0]) * (xc2 * q1[1] - zc2 * q1[0]) * (xc2 * q2[1] - zc2 * q2[0]) * (xc2 * q3[1] - zc2 * q3[0]) * (xc2 * q4[1] - zc2 * q4[0]) * (xc2 * q5[1] - zc2 * q5[0]) * (xc2 * q6[1] - zc2 * q6[0]) * (xc2 * q7[1] - zc2 * q7[0]) * (xc2 * q8[1] - zc2 * q8[0]) * (xc2 * q9[1] - zc2 * q9[0]) * (xc2 * q10[1] - zc2 * q10[0]) * (xc2 * q11[1] - zc2 * q11[0])
+        d2b = (xc2 * q12[1] - zc2 * q12[0]) * (xc2 * q13[1] - zc2 * q13[0]) * (xc2 * q14[1] - zc2 * q14[0]) * (xc2 * q15[1] - zc2 * q15[0]) * (xc2 * q16[1] - zc2 * q16[0]) * (xc2 * q17[1] - zc2 * q17[0]) * (xc2 * q18[1] - zc2 * q18[0]) * (xc2 * q19[1] - zc2 * q19[0]) * (xc2 * q20[1] - zc2 * q20[0]) * (xc2 * q21[1] - zc2 * q21[0]) * (xc2 * q22[1] - zc2 * q22[0]) * (xc2 * q23[1] - zc2 * q23[0])
+        prod = (prod * d0 * d1 * d2a * d2b * zc0 * zc1 * zc2) % n
         steps += 1
         if (steps & 7) == 0 or k == k_max:
             g = budget.gcd(prod, n)
             if 1 < g < n:
                 return g
             if g == n:
-                fA = _ecm_s2_split(sA[0], sA[1], sA[2], sA[3], babA, xpSA, xmSA, n, steps, budget)
-                if 1 < fA < n:
-                    return fA
-                return _ecm_s2_split(sB[0], sB[1], sB[2], sB[3], babB, xpSB, xmSB, n, steps, budget)
+                for sx, bx, xpSx, xmSx in ((s0, bab0, xpS0, xmS0), (s1, bab1, xpS1, xmS1), (s2, bab2, xpS2, xmS2)):
+                    f = _ecm_s2_split(sx[0], sx[1], sx[2], sx[3], bx, xpSx, xmSx, n, steps, budget)
+                    if 1 < f < n:
+                        return f
+                return 0
             prod, steps = 1, 0
-        uA, vA = ((xcA - zcA) * xpSA) % n, ((xcA + zcA) * xmSA) % n
-        xnA, znA = (zpA * (uA + vA) * (uA + vA)) % n, (xpA * (uA - vA) * (uA - vA)) % n
-        xpA, zpA, xcA, zcA = xcA, zcA, xnA, znA
-        uB, vB = ((xcB - zcB) * xpSB) % n, ((xcB + zcB) * xmSB) % n
-        xnB, znB = (zpB * (uB + vB) * (uB + vB)) % n, (xpB * (uB - vB) * (uB - vB)) % n
-        xpB, zpB, xcB, zcB = xcB, zcB, xnB, znB
+        u0, v0 = ((xc0 - zc0) * xpS0) % n, ((xc0 + zc0) * xmS0) % n
+        xp0, zp0, xc0, zc0 = xc0, zc0, (zp0 * (u0 + v0) * (u0 + v0)) % n, (xp0 * (u0 - v0) * (u0 - v0)) % n
+        u1, v1 = ((xc1 - zc1) * xpS1) % n, ((xc1 + zc1) * xmS1) % n
+        xp1, zp1, xc1, zc1 = xc1, zc1, (zp1 * (u1 + v1) * (u1 + v1)) % n, (xp1 * (u1 - v1) * (u1 - v1)) % n
+        u2, v2 = ((xc2 - zc2) * xpS2) % n, ((xc2 + zc2) * xmS2) % n
+        xp2, zp2, xc2, zc2 = xc2, zc2, (zp2 * (u2 + v2) * (u2 + v2)) % n, (xp2 * (u2 - v2) * (u2 - v2)) % n
         if steps == 0:
-            sA = (xpA, zpA, xcA, zcA)
-            sB = (xpB, zpB, xcB, zcB)
+            s0, s1, s2 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2)
     return 0
 
 
@@ -261,7 +274,7 @@ def _split_lucas_series(vp: int, vc: int, babies: list[int], vS: int, n: int, st
     return 0
 
 
-def _parallel3_mod210_lucas_stage2(v_list: list[int], n: int, k_start: int, k_max: int, budget: ProbeBudget) -> int:
+def _parallel3_mod210_lucas_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
     if len(v_list) < 3 or budget.used + 80 >= budget.limit:
         return 0
     v0, v1, v2 = v_list[0], v_list[1], v_list[2]
@@ -272,12 +285,12 @@ def _parallel3_mod210_lucas_stage2(v_list: list[int], n: int, k_start: int, k_ma
         b0.append(budget.lucas_v(v0, r, n))
         b1.append(budget.lucas_v(v1, r, n))
         b2.append(budget.lucas_v(v2, r, n))
-    vS0, vp0, vc0 = budget.lucas_v(v0, 210, n), budget.lucas_v(v0, (k_start - 1) * 210, n), budget.lucas_v(v0, k_start * 210, n)
-    vS1, vp1, vc1 = budget.lucas_v(v1, 210, n), budget.lucas_v(v1, (k_start - 1) * 210, n), budget.lucas_v(v1, k_start * 210, n)
-    vS2, vp2, vc2 = budget.lucas_v(v2, 210, n), budget.lucas_v(v2, (k_start - 1) * 210, n), budget.lucas_v(v2, k_start * 210, n)
-    prod, steps = 1, 0
-    sp0, sc0, sp1, sc1, sp2, sc2 = vp0, vc0, vp1, vc1, vp2, vc2
-    for k in range(k_start, k_max + 1):
+    vS0, vc0 = budget.lucas_v(v0, 210, n), budget.lucas_v(v0, 420, n)
+    vS1, vc1 = budget.lucas_v(v1, 210, n), budget.lucas_v(v1, 420, n)
+    vS2, vc2 = budget.lucas_v(v2, 210, n), budget.lucas_v(v2, 420, n)
+    vp0, vp1, vp2 = vS0, vS1, vS2
+    prod, steps, sp0, sc0, sp1, sc1, sp2, sc2 = 1, 0, vp0, vc0, vp1, vc1, vp2, vc2
+    for k in range(2, k_max + 1):
         if budget.used + 2 >= budget.limit:
             break
         budget.step()
@@ -325,27 +338,18 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
         res = _solve(2, "small_prime_trial")
         if res:
             return res
-    if budget.used < budget.limit:
-        res = _solve(budget.gcd(c, n), "gcd_shared")
-        if res:
-            return res
-    for ch in _SMALL_CHUNKS:
-        if budget.used >= budget.limit:
-            break
-        g = budget.gcd(n, ch)
-        if 1 < g < n:
-            res = _solve(g, "small_prime_trial")
+    for val_g, tag_g in ((c, "gcd_shared"), (15015, "small_prime_trial")):
+        if budget.used < budget.limit:
+            res = _solve(budget.gcd(val_g, n), tag_g)
             if res:
                 return res
-        if g == n:
-            for sp in _SMALL_PRIMES:
-                if budget.used >= budget.limit:
-                    break
-                budget.step()
-                if n % sp == 0:
-                    res = _solve(sp, "small_prime_trial")
-                    if res:
-                        return res
+    for p_cand in hints.get("p_beam_candidates", [])[:3]:
+        if budget.used >= budget.limit:
+            break
+        if isinstance(p_cand, int) and 1 < p_cand < n:
+            res = _solve(budget.gcd(p_cand, n), "small_prime_trial")
+            if res:
+                return res
     if e <= 11:
         for k in hints.get("cand_laps", [0])[:3]:
             if budget.used >= budget.limit:
@@ -355,100 +359,66 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 m_cand = _exact_eth_root(c + k * n, e, budget)
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
-    res = _solve(_lehman_farey_scan(n, hints, budget), "ml_lehman_farey")
-    if res:
-        return res
-    kw1 = _build_exp(_ECM_W1, budget)
+    if 12 <= n.bit_length() <= 50:
+        res = _solve(_gf2_smooth_square(n, tuple(hints.get("squfof_multipliers") or (1, 3, 5, 7)), budget), "gf2_smooth_square")
+        if res:
+            return res
+    kw1 = _build_exp(_W1_CHUNKS, budget)
     hit, s1_a = _run_ecm_init(_SIGMAS_1, kw1, n, budget)
     if hit:
-        res = _solve(hit, "ecm_wave1")
-        if res:
-            return res
-    kw2 = _build_exp(_ECM_W2, budget)
+        return _solve(hit, "ecm_wave1") or (None, None, "budget_exhausted")
+    kw2 = _build_exp(_W2_CHUNKS, budget)
     hit, s2_a = _advance_ecm_wave(s1_a, kw2, _ECM_W2, n, budget)
     if hit:
-        res = _solve(hit, "ecm_wave2")
-        if res:
-            return res
+        return _solve(hit, "ecm_wave2") or (None, None, "budget_exhausted")
     hit, s1_b = _run_ecm_init(_SIGMAS_2, kw1, n, budget)
     if hit:
-        res = _solve(hit, "ecm_wave1")
-        if res:
-            return res
+        return _solve(hit, "ecm_wave1") or (None, None, "budget_exhausted")
     hit, s2_b = _advance_ecm_wave(s1_b, kw2, _ECM_W2, n, budget)
     if hit:
-        res = _solve(hit, "ecm_wave2")
-        if res:
-            return res
-    kw3 = _build_exp(_ECM_W3, budget)
+        return _solve(hit, "ecm_wave2") or (None, None, "budget_exhausted")
+    kw3 = _build_exp(_W3_CHUNKS, budget)
     hit, s3_all = _advance_ecm_wave(s2_a + s2_b, kw3, _ECM_W3, n, budget)
     if hit:
-        res = _solve(hit, "ecm_wave3")
-        if res:
-            return res
-    k_s1 = kw1 * kw2 * kw3
-    k_cost = (k_s1.bit_length() + 15) // 16
-    s_neg, s_pos = 0, 0
-    for cand_s in ((c % 97) + 3, 5, 7, 11, 13, 17, 19, 23, 29):
-        if budget.used + 20 >= budget.limit or (s_neg and s_pos):
-            break
-        budget.step()
-        d_jac = cand_s * cand_s - 4
-        j = _jacobi(d_jac, n, budget)
-        if j == 0:
-            res = _solve(budget.gcd(d_jac, n), "lucas_p_plus_1")
-            if res:
-                return res
-        elif j == -1 and s_neg == 0:
-            s_neg = cand_s
-        elif j == 1 and s_pos == 0:
-            s_pos = cand_s
+        return _solve(hit, "ecm_wave3") or (None, None, "budget_exhausted")
+    k_313 = kw1 * kw2 * kw3 * (19 * 23 * 29 * 31)
+    k313_cost = (k_313.bit_length() + 15) // 16
+    seeds = tuple(hints.get("lucas_seeds") or (3, 4))[:2]
     v_list: list[int] = []
-    if budget.used + k_cost * 3 + 10 <= budget.limit:
-        for p_seed in (s_neg or 5, s_pos or 7):
-            v = budget.lucas_v(p_seed % n, k_s1, n)
-            g = budget.gcd((v - 2) % n, n)
-            res = _solve(g, "lucas_p_plus_1")
+    if budget.used + k313_cost * 3 + 10 <= budget.limit:
+        for ps in seeds:
+            v = budget.lucas_v(ps % n, k_313, n)
+            res = _solve(budget.gcd((v - 2) % n, n), "lucas_p_plus_1")
             if res:
                 return res
-            if g == 1:
-                v_list.append(v)
-        b = budget.powmod(2, k_s1, n)
-        g = budget.gcd((b - 1) % n, n)
-        res = _solve(g, "pollard_p_minus_1")
+            v_list.append(v)
+        b = budget.powmod(2, k_313, n)
+        res = _solve(budget.gcd((b - 1) % n, n), "pollard_p_minus_1")
         if res:
             return res
-        if g == 1 and b > 1 and budget.gcd(b, n) == 1:
+        if b > 1 and budget.gcd(b, n) == 1:
             v_list.append((b + pow(b, -1, n)) % n)
+        k_997 = _build_exp(_W4_CHUNKS, budget)
+        k997_cost = (k_997.bit_length() + 15) // 16
+        if len(v_list) == 3 and budget.used + k997_cost * 3 + 10 <= budget.limit:
+            v_ext: list[int] = []
+            for v_cur in v_list:
+                vn = budget.lucas_v(v_cur, k_997, n)
+                res = _solve(budget.gcd((vn - 2) % n, n), "lucas_p_plus_1_b997")
+                if res:
+                    return res
+                v_ext.append(vn)
+            v_list = v_ext
     if len(v_list) == 3:
-        res = _solve(_parallel3_mod210_lucas_stage2(v_list, n, 2, 50, budget), "parallel3_lucas_pm1_pp1")
+        res = _solve(_parallel3_mod210_lucas_stage2(v_list, n, 80, budget), "parallel3_lucas_pm1_pp1")
         if res:
             return res
-    for idx in range(0, len(s3_all) - 1, 2):
-        if budget.used + 112 >= budget.limit:
+    for idx in range(0, len(s3_all) - 2, 3):
+        rem = budget.limit - budget.used
+        if rem < 120:
             break
-        res = _solve(_paired_ecm_mod120_stage2(s3_all[idx], s3_all[idx + 1], n, 3, 70, budget), "ecm_paired_mod120")
-        if res:
-            return res
-    hit, s1_c = _run_ecm_init(_SIGMAS_3, kw1, n, budget)
-    if hit:
-        res = _solve(hit, "ecm_wave1")
-        if res:
-            return res
-    hit, s2_c = _advance_ecm_wave(s1_c, kw2, _ECM_W2, n, budget)
-    if hit:
-        res = _solve(hit, "ecm_wave2")
-        if res:
-            return res
-    hit, s3_c = _advance_ecm_wave(s2_c, kw3, _ECM_W3, n, budget)
-    if hit:
-        res = _solve(hit, "ecm_wave3")
-        if res:
-            return res
-    for idx in range(0, len(s3_c) - 1, 2):
-        if budget.used + 95 >= budget.limit:
-            break
-        res = _solve(_paired_ecm_mod120_stage2(s3_c[idx], s3_c[idx + 1], n, 3, 55, budget), "ecm_paired_mod120")
+        k_ecm3 = min(145, ((rem - 82) * 8) // 9)
+        res = _solve(_ecm3_mod210_stage2(s3_all[idx], s3_all[idx + 1], s3_all[idx + 2], n, k_ecm3, budget), "ecm3_mod210_stage2")
         if res:
             return res
     return None, None, "budget_exhausted"

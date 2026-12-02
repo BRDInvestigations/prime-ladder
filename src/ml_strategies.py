@@ -1,6 +1,6 @@
 import math
 
-STRATEGY_VERSION = "v7.1-2048bit-times-table-atlas"
+STRATEGY_VERSION = "v7.2-2048bit-jacobi-overhang-atlas"
 
 FEATURE_PRIMES = (
     3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43,
@@ -51,10 +51,14 @@ _DENSE_FAREY_K = (
     30, 20, 12, 35, 6, 40, 15, 28, 45, 2, 55, 36,
     21, 10, 24, 44, 3, 14, 4, 18, 5, 7, 8, 1,
 )
+_INDEP_LUCAS_SEEDS = (3, 4, 6, 16, 20, 11, 5, 8, 10, 13, 17, 19, 23, 29)
+_OVERHANG_K = (
+    1, 2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21, 22, 23,
+    26, 29, 30, 31, 33, 34, 35, 37, 38, 39, 41, 42, 43, 46, 47,
+)
 
 
 def _safe_mantissa(val: int, ref_bits: int) -> float:
-    """Computes val / 2^ref_bits safely at ANY bit length (6-bit to 4096-bit+)."""
     if val <= 0 or ref_bits <= 0:
         return 0.0
     if ref_bits <= 53:
@@ -64,14 +68,12 @@ def _safe_mantissa(val: int, ref_bits: int) -> float:
 
 
 def _safe_ratio(num: int, den: int) -> float:
-    """Computes num / den in [0, 2+] safely without converting large integers to float."""
     if num <= 0 or den <= 0:
         return 0.0
     return ((num << 52) // den) / float(1 << 52)
 
 
 def _jacobi(a: int, n: int) -> int:
-    """Pure-Python Jacobi symbol (a/n) for odd n > 0 (works at 2048-bit+)."""
     if n <= 0 or (n & 1) == 0:
         return 0
     a %= n
@@ -89,10 +91,6 @@ def _jacobi(a: int, n: int) -> int:
 
 
 def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]:
-    """
-    EVOLVABLE 2048-BIT-SAFE ML FEATURE PIPELINE (strictly public inputs e, n, c ONLY).
-    Returns (feature_values, feature_names).
-    """
     root = math.isqrt(n)
     ceil_r = root + 1 if root * root < n else root
     bit_len = max(1, n.bit_length())
@@ -108,7 +106,6 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     pop_n = n.bit_count() / float(bit_len)
     pop_c = c.bit_count() / float(bit_len)
 
-    # Hierarchical regime flags (cleanly separate tiny-factor vs large-prime semiprimes)
     has_small_53 = 1.0 if math.gcd(n, _PRIMORIAL_53) > 1 else 0.0
     has_mid_97 = 1.0 if (has_small_53 == 0.0 and math.gcd(n, _PRIMORIAL_97) > 1) else 0.0
     has_101_199 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and math.gcd(n, _PRIMORIAL_199) > 1) else 0.0
@@ -128,7 +125,6 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         "has_factor_le_53", "has_factor_59_97", "has_factor_101_199", "has_factor_211_397", "has_factor_401_751", "has_factor_757_1511", "has_factor_1523_2503",
     ]
 
-    # Public low-order & high-order binary bits of n (scale-invariant up to 2048-bit+)
     for i in range(8):
         vals.append(float((n >> i) & 1))
         names.append(f"n_low_bit_{i}")
@@ -137,7 +133,6 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         vals.append(float((n >> shift) & 1))
         names.append(f"n_high_bit_{i}")
 
-    # Extended prime remainders & quadratic-residue Legendre symbols (3..97)
     for sp in FEATURE_PRIMES:
         vals.append((n % sp) / float(sp))
         names.append(f"n_mod_{sp}")
@@ -145,7 +140,6 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         vals.append(float(_jacobi(n % sp, sp)))
         names.append(f"legendre_n_{sp}")
 
-    # Times-table wheel geometry & Fermat/Jacobi signatures
     jac_c = float(_jacobi(c, n)) if (n & 1) == 1 else 0.0
     jac_c1 = float(_jacobi(c + 1, n)) if (n & 1) == 1 else 0.0
     vals.extend([
@@ -166,7 +160,6 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
         "n_mod_8", "n_mod_24", "n_mod_30", "n_mod_60", "n_mod_210", "n_mod_2310", "log_e",
     ])
 
-    # 2048-bit-safe low-lap e-th root proximity signals
     for k in range(4):
         if e <= 17:
             val_k = c + k * n
@@ -180,24 +173,78 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
             vals.append(0.5)
         names.append(f"lap_root_err_k{k}")
 
+    best_oh = 1 << 60
+    best_oh_k = 1
+    for k_oh in (1, 2, 3, 5, 6, 7, 10, 11, 14, 15, 21, 30):
+        kn = k_oh * n
+        rk = math.isqrt(kn)
+        ck = rk + 1 if rk * rk < kn else rk
+        oh = ((ck * ck - kn) << 20) // max(1, ck)
+        if oh < best_oh:
+            best_oh = oh
+            best_oh_k = k_oh
+    vals.extend([best_oh / float(1 << 20), best_oh_k / 30.0])
+    names.extend(["min_sq_overhang", "best_overhang_k"])
+
     return vals, names
 
 
 def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
-    """
-    EVOLVABLE 2048-BIT-SAFE HINT REFINEMENT HOOK (strictly public inputs e, n, c + ML base_hints).
-    """
     hints = dict(base_hints)
     root = math.isqrt(n)
+    beam = list(hints.get("p_beam_candidates", []))
 
     g_hi = math.gcd(n, _PRIMORIAL_2503)
     if 1 < g_hi < n and g_hi <= root:
-        beam = list(hints.get("p_beam_candidates", []))
         if g_hi not in beam:
             beam.insert(0, g_hi)
-        hints["p_beam_candidates"] = beam[:14]
     elif g_hi == 1 and hints.get("pred_p_est", 0) < 2521:
         hints["pred_p_est"] = min(root, max(2521, int(hints.get("pred_p_est", 2521))))
+
+    neg_seeds: list[int] = []
+    pos_seeds: list[int] = []
+    if (n & 1) == 1 and n > 29:
+        for ps in _INDEP_LUCAS_SEEDS:
+            d_jac = ps * ps - 4
+            j = _jacobi(d_jac, n)
+            if j == 0:
+                g_jac = math.gcd(d_jac, n)
+                if 1 < g_jac < n and g_jac not in beam:
+                    beam.insert(0, g_jac)
+            elif j == -1 and len(neg_seeds) < 2:
+                neg_seeds.append(ps)
+            elif j == 1 and len(pos_seeds) < 2:
+                pos_seeds.append(ps)
+            if len(neg_seeds) >= 2 and len(pos_seeds) >= 2:
+                break
+    lucas_seeds: list[int] = []
+    if neg_seeds:
+        lucas_seeds.append(neg_seeds[0])
+    lucas_seeds.extend(pos_seeds[:2])
+    if len(neg_seeds) > 1 and len(lucas_seeds) < 4:
+        lucas_seeds.append(neg_seeds[1])
+    for ps in _INDEP_LUCAS_SEEDS:
+        if len(lucas_seeds) >= 4:
+            break
+        if ps not in lucas_seeds:
+            lucas_seeds.append(ps)
+    hints["lucas_seeds"] = lucas_seeds[:4]
+    hints["p_beam_candidates"] = beam[:14]
+
+    ranked_k: list[tuple[int, int]] = []
+    for k in _OVERHANG_K:
+        kn = k * n
+        rk = math.isqrt(kn)
+        ck = rk + 1 if rk * rk < kn else rk
+        overhang = ((ck * ck - kn) << 24) // max(1, ck)
+        qr_bonus = 2 if (kn & 7) == 1 else (1 if (kn & 3) == 1 else 0)
+        for sp in (3, 5, 7, 11):
+            if _jacobi(kn % sp, sp) == 1:
+                qr_bonus += 1
+        score = (overhang * 8) // (8 + qr_bonus)
+        ranked_k.append((score, k))
+    ranked_k.sort()
+    hints["squfof_multipliers"] = [k for _, k in ranked_k[:16]]
 
     ml_mults = list(hints.get("lehman_multipliers", []))
     merged: list[int] = []
