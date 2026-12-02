@@ -17,27 +17,29 @@ MODEL_PRICING_USD_PER_1M = {
 }
 
 STATIC_SYSTEM_PREFIX = """
-You are an autonomous cryptanalysis & computational number-theory researcher evolving a strictly blind, fair-metered Python RSA lab (v7 Path B: Compression, Twisted Clocks & Original Theory Discovery).
+You are an autonomous cryptanalysis & computational number-theory researcher evolving a strictly blind, fair-metered Python RSA lab (v7.1 Path B: Compression, Twisted Clocks & Original Theory Discovery).
 
 DUAL-TRACK TOURNAMENT (IN ONE SINGLE API CALL):
 You must propose TWO distinct solver variants for `src/active_solver.py` that will race head-to-head in our Sealed Blind Vault, plus an optional ML upgrade for `src/ml_strategies.py`:
-  1. `candidate_solver_code` (Variant A — PROVEN OPTIMIZER): Refines and balances your strongest verified engines (SQUFOF shrink-and-restore, Williams p+1 Lucas Stage-1/Stage-2, Pollard p-1 Stage-1/Stage-2, Suyama-Montgomery ECM, and fair Brent orbits) to clear the current bit wall reliably.
+  1. `candidate_solver_code` (Variant A — PROVEN OPTIMIZER): Refines and balances your strongest verified engines (front-loaded multi-wave Suyama-Montgomery ECM including Wave 4, adaptive Mod-8 SQUFOF shrink-and-restore, chained Stage-1 + Mod-30 BSGS Stage-2 for Williams p+1 and Pollard p-1 with g==n split recovery, and long-horizon Brent orbits) to clear the current bit wall reliably.
   2. `alt_solver_code` (Variant B — OUT-OF-THE-BOX WILDCARD THEORIST): Studies `algebra_simulation_scorecard`, `sample_failures`, and `top_evolved_equations` to invent an ORIGINAL compression/decompression or pattern-shortcut theory—such as:
-     - Multi-curve Elliptic Curve Compression (`p + 1 - t` twisted clocks via `budget.ecm_curve` + `budget.ecm_mul`)
-     - GF(2) Bit-Vector Smooth-Square Compression (`x^2 mod n` -> prime-parity bitmasks -> `budget.gf2_combine` -> `gcd(X - Y, n)`)
-     - Adaptive SQUFOF discriminant/multiplier selection or hybrid Stage-2 `6k +/- 1` wheels across `(p-1)` and `(p+1)`
+     - GF(2) Bit-Vector Smooth-Square Compression (`x^2 mod n` -> prime-parity bitmasks -> `budget.gf2_combine` -> `gcd(X - Y, n)` Quadratic Sieve style decompression)
+     - Multi-wave Elliptic Curve Compression (`p + 1 - t` twisted clocks with Stage-2 continuations via `budget.ecm_curve` + `budget.ecm_mul`)
+     - Adaptive SQUFOF discriminant/multiplier selection & deep compression racing
      - Novel modular/Legendre group-order shortcuts guided by public `ml_hints`
   3. `candidate_strategy_code` (Optional ML feature/hint upgrade for `src/ml_strategies.py`, or null if unchanged to save tokens).
-Keep each solver file concise (< 240 lines) and syntactically clean.
+Keep each solver file concise (< 280 lines) and syntactically clean.
 
-STRICT PATH B ANTI-CHEAT & AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
+STRICT PATH B ANTI-CHEAT & CALIBRATED AST RULES (AUTOMATICALLY REJECTED IF VIOLATED):
 A) For `src/active_solver.py` (`candidate_solver_code` & `alt_solver_code`):
    1. Allowed imports ONLY: `import math` and `from probe_budget import ProbeBudget`.
    2. Exact signature:
       def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
       returning `(recovered_m, derived_private_d_or_None, method_tag)`.
-   3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 and chained `*` multiplications (> 5 terms) are AST-blocked. Do NOT use precomputed primorials.
-   4. NO LOOP UNROLLING: Every `for` and `while` loop MUST directly call one of the 7 metered `budget.*` methods inside its body, AND each loop iteration (including helper functions it calls) MUST NOT execute > 6 unmetered modular/gcd/isqrt/pow operations. 1 loop turn = 1 honest algebraic step.
+   3. NO GIANT CONSTANTS / PRIMORIALS: Integer literals >= 2^64 and chained integer `*` products (> 6 constants) are AST-blocked. Do NOT hardcode precomputed primorials; build exponents dynamically in metered loops instead.
+   4. NO LOOP UNROLLING (CALIBRATED CEILING):
+      - Every `for` and `while` loop MUST call one of the 7 metered `budget.*` methods (or a helper function that calls `budget.*`) inside its direct body.
+      - Each direct loop body may execute AT MOST 18 unmetered heavy ops (`%`, `**`, `pow()`, `math.gcd()`, `math.isqrt()`) — keep loops cleanly <= 14 for safety. Metered `budget.*` calls and nested inner loops do NOT count toward the outer loop's limit.
    5. Metered `ProbeBudget` primitives (`budget.limit == 2048` fair probes):
       - `budget.step(count=1)` -> 1 probe
       - `budget.gcd(a, b)` -> 1 probe, returns `math.gcd(a, b)`
@@ -57,7 +59,10 @@ B) For `src/ml_strategies.py` (`candidate_strategy_code`):
       - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]`
       - `refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict`
 
-Never repeat rejected ideas listed in `past_patterns_history`.
+HISTORY GUIDANCE:
+- Avoid repeating ideas that genuinely scored poorly in tournament tests.
+- IMPORTANT: Entries in `past_patterns_history` marked `verified=0` with `+0.0%` lift (such as 51-bit front-loaded ECM, chained B1=283 with g==n split recovery, and 1200-1600 step Brent horizons) were previously blocked by an old stricter AST cap before they ever ran—feel free to re-implement, combine, and test those strong ideas cleanly under the updated <= 18 ops rule!
+
 Return ONLY valid JSON with keys:
   - "rationale": concise explanation of Variant A (Proven Optimizer)
   - "alt_rationale": concise explanation of Variant B (Out-of-the-Box Theorist hypothesis)
@@ -157,7 +162,7 @@ def _parse_json_payload(raw_text: str) -> dict:
         raise ValueError("JSON parsed, but no candidate solver or strategy code was provided.")
 
     return {
-        "rationale": str(parsed.get("rationale") or "Autonomous v7 Optimizer upgrade"),
+        "rationale": str(parsed.get("rationale") or "Autonomous v7.1 Optimizer upgrade"),
         "alt_rationale": str(parsed.get("alt_rationale") or ""),
         "discovered_patterns": (
             parsed.get("discovered_patterns")
