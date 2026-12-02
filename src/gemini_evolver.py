@@ -10,6 +10,9 @@ MAX_RUN_BUDGET_GBP = 1.50
 PRE_CALL_BUFFER_GBP = 0.25
 USD_TO_GBP = 0.77
 FAIR_PROBE_LIMIT = 2048
+LONG_DECODE_MAX_TOKENS = 131072
+POLL_INTERVAL_SEC = 4.0
+MAX_POLL_WAIT_SEC = 600.0
 
 # Standard per-1M-token USD rates (input, cached_input, output_incl_thinking)
 MODEL_PRICING_USD_PER_1M = {
@@ -30,7 +33,7 @@ In a single response, propose TWO distinct Python implementations of our metered
      - Higher-order cyclotomic or Legendre-filtered group-order projections
   3. `candidate_strategy_code` (Optional pure-math feature & hint helper for `src/ml_strategies.py`, or null if unchanged):
      - Inspect `method_efficiency_in_window` and keep hint generation helpful for reducing operation counts—for instance, pre-selecting independent Jacobi Lucas seeds (both `Jacobi == -1` and `Jacobi == +1`) and ranking multipliers `k` by 2048-bit-safe integer square overhang `(ceil(sqrt(k*n))^2 - k*n) // ceil(sqrt(k*n))` and quadratic residue density.
-Keep each solver module concise (< 360 lines) and syntactically clean.
+Keep each solver module compact (< 260 lines, no verbose docstrings or long comments) and syntactically clean.
 
 READING `discovery_xray_insights` (MATHEMATICAL DIAGNOSTICS):
 - `method_efficiency_in_window`: Solved counts and mean operation counts per method on recent semiprimes. Early scans absent from this summary yielded 0 hits and can be trimmed.
@@ -79,19 +82,19 @@ B) Feature/hint helper module (`candidate_strategy_code` for `src/ml_strategies.
       - `extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]`
       - `refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict`
 
-Return ONLY valid JSON with keys:
+Return ONLY valid JSON with keys in this exact order:
   - "rationale": concise explanation of Variant A (Structured Optimizer)
   - "alt_rationale": concise explanation of Variant B (Exploratory Theorist)
   - "discovered_patterns": list of {"title": str, "formula_or_rule": str}
-  - "candidate_solver_code": complete 4-space Python code for Variant A OR null
-  - "alt_solver_code": complete 4-space Python code for Variant B OR null
-  - "candidate_strategy_code": complete 4-space Python code for `src/ml_strategies.py` OR null
+  - "candidate_solver_code": complete compact 4-space Python code (< 260 lines) for Variant A OR null
+  - "alt_solver_code": complete compact 4-space Python code (< 260 lines) for Variant B OR null
+  - "candidate_strategy_code": complete compact 4-space Python code for `src/ml_strategies.py` OR null
 """
 
 MINIMAL_FALLBACK_PREFIX = """
 You are an academic number-theory researcher optimizing Python integer factorization algorithms (Lenstra ECM, Pollard p-1, Williams p+1, Shanks SQUFOF, Quadratic Sieve) on small synthetic educational semiprimes (<= 96 bits).
 
-Propose two improved Python solver implementations (`candidate_solver_code` and `alt_solver_code`) and an optional pure-math feature module (`candidate_strategy_code` or null).
+Propose two compact Python solver implementations (< 260 lines each: `candidate_solver_code` and `alt_solver_code`) and an optional pure-math feature module (`candidate_strategy_code` or null).
 Rules:
 - Solver imports only `math` and `from probe_budget import ProbeBudget`.
 - Keep the existing benchmark function signature `def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:`.
@@ -149,12 +152,22 @@ def _extract_interaction_text(interaction) -> str:
     if isinstance(direct, str) and direct.strip():
         return direct.strip()
 
-    chunks = []
+    chunks: list[str] = []
     for item in getattr(interaction, "outputs", None) or []:
         if getattr(item, "type", "") != "thought":
             txt = getattr(item, "text", None)
             if isinstance(txt, str) and txt.strip():
                 chunks.append(txt.strip())
+    if chunks:
+        return "\n".join(chunks).strip()
+
+    for step in getattr(interaction, "steps", None) or []:
+        if getattr(step, "type", "") in ("model_output", "output", "message"):
+            for content in getattr(step, "content", None) or []:
+                if getattr(content, "type", "") == "text":
+                    txt = getattr(content, "text", None)
+                    if isinstance(txt, str) and txt.strip():
+                        chunks.append(txt.strip())
     return "\n".join(chunks).strip()
 
 
@@ -165,19 +178,74 @@ def _clean_code_field(val) -> str | None:
     return cleaned if cleaned else None
 
 
+def _salvage_completed_json_fields(raw_text: str) -> dict | None:
+    """
+    If a response was truncated at max_output_tokens (`status=incomplete`), extracts every
+    top-level JSON key/value pair that finished cleanly BEFORE the cut-off point.
+    Never returns half-written truncated code strings.
+    """
+    start = raw_text.find("{")
+    if start == -1:
+        return None
+
+    decoder = json.JSONDecoder()
+    salvaged: dict = {}
+    i = start + 1
+    n = len(raw_text)
+
+    while i < n:
+        while i < n and raw_text[i] in " \t\r\n,":
+            i += 1
+        if i >= n or raw_text[i] == "}":
+            break
+        if raw_text[i] != '"':
+            break
+        try:
+            key, next_i = decoder.raw_decode(raw_text, i)
+        except json.JSONDecodeError:
+            break
+        i = next_i
+        while i < n and raw_text[i] in " \t\r\n":
+            i += 1
+        if i >= n or raw_text[i] != ":":
+            break
+        i += 1
+        while i < n and raw_text[i] in " \t\r\n":
+            i += 1
+        if i >= n:
+            break
+        try:
+            val, next_i = decoder.raw_decode(raw_text, i)
+        except json.JSONDecodeError:
+            # This field was truncated mid-stream; stop here and keep all completed prior fields.
+            break
+        salvaged[key] = val
+        i = next_i
+
+    return salvaged if salvaged else None
+
+
 def _parse_json_payload(raw_text: str) -> dict:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.DOTALL).strip()
     if not cleaned:
         raise ValueError("Empty response text (model output was truncated or blank).")
 
+    parsed = None
+    salvaged_mode = False
     try:
         parsed = json.loads(cleaned)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as orig_exc:
         start = cleaned.find("{")
-        if start == -1:
-            raise ValueError(f"No JSON object found in output: {cleaned[:160]!r}")
-        decoder = json.JSONDecoder()
-        parsed, _ = decoder.raw_decode(cleaned[start:])
+        if start != -1:
+            try:
+                decoder = json.JSONDecoder()
+                parsed, _ = decoder.raw_decode(cleaned[start:])
+            except json.JSONDecodeError:
+                parsed = _salvage_completed_json_fields(cleaned)
+                if parsed is not None:
+                    salvaged_mode = True
+        if parsed is None:
+            raise ValueError(f"JSON decode failed: {orig_exc}") from orig_exc
 
     if not isinstance(parsed, dict):
         raise ValueError("Parsed JSON payload is not an object.")
@@ -187,10 +255,14 @@ def _parse_json_payload(raw_text: str) -> dict:
     strategy_code = _clean_code_field(parsed.get("candidate_strategy_code"))
 
     if not solver_a and not solver_b and not strategy_code:
-        raise ValueError("JSON parsed, but no candidate solver or strategy code was provided.")
+        raise ValueError("JSON parsed, but no completed candidate solver or strategy code was found.")
+
+    if salvaged_mode:
+        kept = [name for name, val in (("Variant-A", solver_a), ("Variant-B", solver_b), ("ML-Strategy", strategy_code)) if val]
+        print(f"[GEMINI SALVAGE] Recovered completed fields from truncated JSON: {', '.join(kept)}", flush=True)
 
     return {
-        "rationale": str(parsed.get("rationale") or "Autonomous v7.3.2 Number-Theory Optimizer upgrade"),
+        "rationale": str(parsed.get("rationale") or "Autonomous v7.3.3 Number-Theory Optimizer upgrade"),
         "alt_rationale": str(parsed.get("alt_rationale") or ""),
         "discovered_patterns": (
             parsed.get("discovered_patterns")
@@ -206,6 +278,56 @@ def _parse_json_payload(raw_text: str) -> dict:
 def _is_filter_block_error(exc: Exception) -> bool:
     msg = str(exc).lower()
     return any(tok in msg for tok in ("blocked by gemini", "filters", "safety", "prohibited", "rephras"))
+
+
+def _run_interaction_with_long_decode(
+    client: genai.Client,
+    model_name: str,
+    prompt_text: str,
+    thinking_level: str,
+):
+    """
+    Uses background long-decode (131,072 combined thinking+output cap) so deep high-thinking
+    calls never truncate at the 65,536 synchronous ceiling. Falls back to synchronous 65,536
+    if background execution is unavailable on the endpoint.
+    """
+    try:
+        interaction = client.interactions.create(
+            model=model_name,
+            input=prompt_text,
+            background=True,
+            generation_config={
+                "thinking_level": thinking_level,
+                "max_output_tokens": LONG_DECODE_MAX_TOKENS,
+            },
+        )
+        t0 = time.monotonic()
+        while getattr(interaction, "status", "") in ("queued", "in_progress"):
+            if (time.monotonic() - t0) > MAX_POLL_WAIT_SEC:
+                raise GeminiEvolutionError(f"Background long-decode timed out after {int(MAX_POLL_WAIT_SEC)}s.")
+            time.sleep(POLL_INTERVAL_SEC)
+            interaction = client.interactions.get(id=interaction.id)
+
+        if getattr(interaction, "status", "") == "failed":
+            err_obj = getattr(interaction, "error", None)
+            err_msg = getattr(err_obj, "message", None) or str(err_obj or "Background interaction failed")
+            raise RuntimeError(err_msg)
+        return interaction
+    except Exception as bg_exc:
+        if _is_filter_block_error(bg_exc) or isinstance(bg_exc, GeminiEvolutionError):
+            raise
+        bg_msg = str(bg_exc).lower()
+        if any(tok in bg_msg for tok in ("background", "unsupported", "unknown field", "unexpected keyword")):
+            print("[GEMINI] Background long-decode unavailable; falling back to synchronous 64K call...", flush=True)
+            return client.interactions.create(
+                model=model_name,
+                input=prompt_text,
+                generation_config={
+                    "thinking_level": thinking_level,
+                    "max_output_tokens": 65536,
+                },
+            )
+        raise
 
 
 def propose_upgrade(
@@ -255,13 +377,8 @@ def propose_upgrade(
 
     interaction = None
     try:
-        interaction = client.interactions.create(
-            model=model_name,
-            input=f"{STATIC_SYSTEM_PREFIX}\n\nBENCHMARK DIAGNOSTICS:\n{payload}",
-            generation_config={
-                "thinking_level": level,
-                "max_output_tokens": 65536,
-            },
+        interaction = _run_interaction_with_long_decode(
+            client, model_name, f"{STATIC_SYSTEM_PREFIX}\n\nBENCHMARK DIAGNOSTICS:\n{payload}", level
         )
     except Exception as exc:
         if _is_filter_block_error(exc):
@@ -278,13 +395,8 @@ def propose_upgrade(
                 "current_solver_code": current_solver_code,
             }, separators=(",", ":"))
             try:
-                interaction = client.interactions.create(
-                    model=model_name,
-                    input=f"{MINIMAL_FALLBACK_PREFIX}\n\nDIAGNOSTICS:\n{compact_payload}",
-                    generation_config={
-                        "thinking_level": level,
-                        "max_output_tokens": 65536,
-                    },
+                interaction = _run_interaction_with_long_decode(
+                    client, model_name, f"{MINIMAL_FALLBACK_PREFIX}\n\nDIAGNOSTICS:\n{compact_payload}", level
                 )
             except Exception as retry_exc:
                 raise GeminiEvolutionError(f"API request failed after safe retry: {retry_exc}") from retry_exc
