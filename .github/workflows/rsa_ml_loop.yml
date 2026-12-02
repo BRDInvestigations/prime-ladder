@@ -37,7 +37,7 @@ concurrency:
 jobs:
   rsa-autonomous-lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -63,7 +63,7 @@ jobs:
       - name: Run Autonomous AI Lab or Decryptor
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-neon' }}
           INPUT_MODE: ${{ inputs.run_mode }}
           INPUT_PUBLIC_KEY: ${{ inputs.public_key }}
           INPUT_MESSAGE: ${{ inputs.message }}
