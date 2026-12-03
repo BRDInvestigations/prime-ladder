@@ -27,21 +27,12 @@ _W4_EXT_CHUNKS = (
 _P_W1 = (1024, 729, 625, 343, 121, 169, 289, 361, 23, 29, 31, 37, 41, 43, 47)
 _P_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
 _P_W3 = (149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313)
-_MOD210_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103)
 _MOD420_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209)
 _MOD630_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209, 211, 221, 223, 227, 229, 233, 239, 241, 247, 251, 253, 257, 263, 269, 271, 277, 281, 283, 289, 293, 299, 307, 311, 313)
-_MOD30_OFFS = (1, 7, 11, 13, 17, 19, 23, 29)
 _T16_CURVES = ((83521, 57600, 18, 1), (62742241, 38937600, 32, 9))
 _DEF_VANGUARD = (6, 23, 11, 17)
 _DEF_BATCH_B = (29, 37, 7, 13, 19, 31)
 _DEF_BATCH_C = (41, 43, 47, 53, 59, 61)
-_DEF_BATCH_D = (67, 71, 73, 79, 83, 89)
-
-
-def _pxz24(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
-    p0 = ((x * b[0][1] - z * b[0][0]) * (x * b[1][1] - z * b[1][0]) * (x * b[2][1] - z * b[2][0]) * (x * b[3][1] - z * b[3][0]) * (x * b[4][1] - z * b[4][0]) * (x * b[5][1] - z * b[5][0]) * (x * b[6][1] - z * b[6][0]) * (x * b[7][1] - z * b[7][0]) * (x * b[8][1] - z * b[8][0]) * (x * b[9][1] - z * b[9][0]) * (x * b[10][1] - z * b[10][0]) * (x * b[11][1] - z * b[11][0])) % n
-    p1 = ((x * b[12][1] - z * b[12][0]) * (x * b[13][1] - z * b[13][0]) * (x * b[14][1] - z * b[14][0]) * (x * b[15][1] - z * b[15][0]) * (x * b[16][1] - z * b[16][0]) * (x * b[17][1] - z * b[17][0]) * (x * b[18][1] - z * b[18][0]) * (x * b[19][1] - z * b[19][0]) * (x * b[20][1] - z * b[20][0]) * (x * b[21][1] - z * b[21][0]) * (x * b[22][1] - z * b[22][0]) * (x * b[23][1] - z * b[23][0])) % n
-    return (p0 * p1) % n
 
 
 def _pxz48(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
@@ -50,11 +41,6 @@ def _pxz48(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
     p2 = ((x * b[24][1] - z * b[24][0]) * (x * b[25][1] - z * b[25][0]) * (x * b[26][1] - z * b[26][0]) * (x * b[27][1] - z * b[27][0]) * (x * b[28][1] - z * b[28][0]) * (x * b[29][1] - z * b[29][0]) * (x * b[30][1] - z * b[30][0]) * (x * b[31][1] - z * b[31][0]) * (x * b[32][1] - z * b[32][0]) * (x * b[33][1] - z * b[33][0]) * (x * b[34][1] - z * b[34][0]) * (x * b[35][1] - z * b[35][0])) % n
     p3 = ((x * b[36][1] - z * b[36][0]) * (x * b[37][1] - z * b[37][0]) * (x * b[38][1] - z * b[38][0]) * (x * b[39][1] - z * b[39][0]) * (x * b[40][1] - z * b[40][0]) * (x * b[41][1] - z * b[41][0]) * (x * b[42][1] - z * b[42][0]) * (x * b[43][1] - z * b[43][0]) * (x * b[44][1] - z * b[44][0]) * (x * b[45][1] - z * b[45][0]) * (x * b[46][1] - z * b[46][0]) * (x * b[47][1] - z * b[47][0])) % n
     return (p0 * p1 * p2 * p3) % n
-
-
-def _pv24(vc: int, b: list[int], n: int) -> int:
-    p0 = ((vc - b[0]) * (vc - b[1]) * (vc - b[2]) * (vc - b[3]) * (vc - b[4]) * (vc - b[5]) * (vc - b[6]) * (vc - b[7]) * (vc - b[8]) * (vc - b[9]) * (vc - b[10]) * (vc - b[11]) * (vc - b[12]) * (vc - b[13]) * (vc - b[14]) * (vc - b[15]) * (vc - b[16]) * (vc - b[17]) * (vc - b[18]) * (vc - b[19]) * (vc - b[20]) * (vc - b[21]) * (vc - b[22]) * (vc - b[23])) % n
-    return (p0) % n
 
 
 def _pv72(vc: int, b: list[int], n: int) -> int:
@@ -117,9 +103,7 @@ def _clean_sigmas(raw, fallback: tuple[int, ...], need: int) -> tuple[int, ...]:
     if not isinstance(raw, (list, tuple)):
         return fallback[:need]
     out = [int(s) for s in raw if isinstance(s, int) and 6 <= s <= 1000000]
-    if len(out) < need:
-        return fallback[:need]
-    return tuple(out[:need])
+    return tuple(out[:need]) if len(out) >= need else fallback[:need]
 
 
 def _split_s1_stream(seed: int, is_pollard: bool, exps: tuple[int, ...], n: int, budget: ProbeBudget) -> int:
@@ -169,60 +153,51 @@ def _advance_ecm_wave(curves: list[tuple[int, int, int]], kw: int, primes: tuple
     return 0, surv
 
 
-def _init_curve_pool(sigmas: tuple[int, ...], use_t16: bool, kw1: int, n: int, budget: ProbeBudget) -> tuple[int, list[tuple[int, int, int]]]:
+def _run_vanguard_s1(
+    sigmas: tuple[int, ...], kw1: int, kw2: int, kw3_ecm: int,
+    p_w3_ecm: tuple[int, ...], n: int, budget: ProbeBudget,
+) -> tuple[int, str, list[tuple[int, int, int]]]:
     c_w1 = (kw1.bit_length() + 11) // 12
-    surv: list[tuple[int, int, int]] = []
-    if use_t16:
-        for an, ad, x0, z0 in _T16_CURVES:
-            if budget.used + c_w1 + 3 > budget.limit:
-                break
-            g0 = budget.gcd(ad, n)
-            if 1 < g0 < n:
-                return g0, surv
-            if g0 != 1:
-                continue
-            a24 = (an * pow(ad, -1, n)) % n
-            x1, z1 = budget.ecm_mul(x0, z0, kw1, a24, n)
-            g = budget.gcd(z1, n)
-            if 1 < g < n:
-                return g, surv
-            if g == n:
-                f = _split_ecm_wave(x0, z0, a24, _P_W1, n, budget)
-                if 1 < f < n:
-                    return f, surv
-            elif g == 1:
-                surv.append((x1, z1, a24))
+    pool: list[tuple[int, int, int]] = []
+    for an, ad, x0, z0 in _T16_CURVES:
+        if budget.used + c_w1 + 3 > budget.limit:
+            break
+        g0 = budget.gcd(ad, n)
+        if 1 < g0 < n:
+            return g0, "ecm_wave1", pool
+        if g0 != 1:
+            continue
+        a24 = (an * pow(ad, -1, n)) % n
+        x1, z1 = budget.ecm_mul(x0, z0, kw1, a24, n)
+        g = budget.gcd(z1, n)
+        if 1 < g < n:
+            return g, "ecm_wave1", pool
+        if g == n:
+            f = _split_ecm_wave(x0, z0, a24, _P_W1, n, budget)
+            if 1 < f < n:
+                return f, "ecm_wave1", pool
+        elif g == 1:
+            pool.append((x1, z1, a24))
     for sig in sigmas:
         if budget.used + c_w1 + 3 > budget.limit:
             break
         x, z, a24 = budget.ecm_curve(sig, n)
         if x == 0:
             if 1 < z < n:
-                return z, surv
+                return z, "ecm_wave1", pool
             continue
         if z == 0:
             continue
         x1, z1 = budget.ecm_mul(x, z, kw1, a24, n)
         g = budget.gcd(z1, n)
         if 1 < g < n:
-            return g, surv
+            return g, "ecm_wave1", pool
         if g == n:
             f = _split_ecm_wave(x, z, a24, _P_W1, n, budget)
             if 1 < f < n:
-                return f, surv
+                return f, "ecm_wave1", pool
         elif g == 1:
-            surv.append((x1, z1, a24))
-    return 0, surv
-
-
-def _run_ecm_batch_s1_staged(
-    sigmas: tuple[int, ...], use_t16: bool,
-    kw1: int, kw2: int, kw3_ecm: int, p_w3_ecm: tuple[int, ...],
-    n: int, budget: ProbeBudget,
-) -> tuple[int, str, list[tuple[int, int, int]]]:
-    hit, pool = _init_curve_pool(sigmas, use_t16, kw1, n, budget)
-    if hit:
-        return hit, "ecm_wave1", pool
+            pool.append((x1, z1, a24))
     hit, pool = _advance_ecm_wave(pool, kw2, _P_W2, n, budget)
     if hit:
         return hit, "ecm_wave2", pool
@@ -234,8 +209,7 @@ def _run_ecm_batch_s1_staged(
 
 
 def _run_ecm_batch_s1_fused(
-    sigmas: tuple[int, ...], k_s1: int, kw1: int, kw2: int, kw3_ecm: int,
-    p_w3_ecm: tuple[int, ...], n: int, budget: ProbeBudget,
+    sigmas: tuple[int, ...], k_s1: int, p_w3_ecm: tuple[int, ...], n: int, budget: ProbeBudget,
 ) -> tuple[int, str, list[tuple[int, int, int]]]:
     c_s1 = (k_s1.bit_length() + 11) // 12
     pool: list[tuple[int, int, int]] = []
@@ -280,9 +254,9 @@ def _run_ecm_batch_s1_fused(
     return 0, "", pool
 
 
-def _build_3curve_babies(
+def _build_3curve_mod420_babies(
     c0: tuple[int, int, int], c1: tuple[int, int, int], c2: tuple[int, int, int],
-    m_end: int, res_set: tuple[int, ...], n: int, budget: ProbeBudget,
+    n: int, budget: ProbeBudget,
 ) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[tuple[int, int]], int]:
     x0, z0, k0 = c0
     x1, z1, k1 = c1
@@ -307,7 +281,7 @@ def _build_3curve_babies(
     pxp1, pzp1, pxc1, pzc1 = x1, z1, x7_1, z7_1
     mxp2, mzp2, mxc2, mzc2 = x2, z2, x5_2, z5_2
     pxp2, pzp2, pxc2, pzc2 = x2, z2, x7_2, z7_2
-    for m in range(2, m_end):
+    for m in range(2, 36):
         if budget.used >= budget.limit:
             break
         budget.step()
@@ -323,60 +297,13 @@ def _build_3curve_babies(
         mxp2, mzp2, mxc2, mzc2 = mxc2, mzc2, (mzp2 * (u2a + v2a) * (u2a + v2a)) % n, (mxp2 * (u2a - v2a) * (u2a - v2a)) % n
         u2b, v2b = (pxc2 - pzc2) * xp6_2, (pxc2 + pzc2) * xm6_2
         pxp2, pzp2, pxc2, pzc2 = pxc2, pzc2, (pzp2 * (u2b + v2b) * (u2b + v2b)) % n, (pxp2 * (u2b - v2b) * (u2b - v2b)) % n
-        if (6 * m - 1) in res_set:
-            b0.append((mxc0, mzc0))
-            b1.append((mxc1, mzc1))
-            b2.append((mxc2, mzc2))
+        if (6 * m - 1) in _MOD420_RES:
+            b0.append((mxc0, mzc0)); b1.append((mxc1, mzc1)); b2.append((mxc2, mzc2))
             za = (za * mzc0 * mzc1 * mzc2) % n
-        if (6 * m + 1) in res_set:
-            b0.append((pxc0, pzc0))
-            b1.append((pxc1, pzc1))
-            b2.append((pxc2, pzc2))
+        if (6 * m + 1) in _MOD420_RES:
+            b0.append((pxc0, pzc0)); b1.append((pxc1, pzc1)); b2.append((pxc2, pzc2))
             za = (za * pzc0 * pzc1 * pzc2) % n
     return b0, b1, b2, za
-
-
-def _build_2curve_babies(
-    cA: tuple[int, int, int], cB: tuple[int, int, int],
-    m_end: int, res_set: tuple[int, ...], n: int, budget: ProbeBudget,
-) -> tuple[list[tuple[int, int]], list[tuple[int, int]], int]:
-    xA, zA, kA = cA
-    xB, zB, kB = cB
-    x5A, z5A = budget.ecm_mul(xA, zA, 5, kA, n)
-    x6A, z6A = budget.ecm_mul(xA, zA, 6, kA, n)
-    x7A, z7A = budget.ecm_mul(xA, zA, 7, kA, n)
-    x5B, z5B = budget.ecm_mul(xB, zB, 5, kB, n)
-    x6B, z6B = budget.ecm_mul(xB, zB, 6, kB, n)
-    x7B, z7B = budget.ecm_mul(xB, zB, 7, kB, n)
-    xp6A, xm6A = (x6A + z6A) % n, (x6A - z6A) % n
-    xp6B, xm6B = (x6B + z6B) % n, (x6B - z6B) % n
-    bA, bB = [(xA, zA)], [(xB, zB)]
-    za = (zA * z6A * zB * z6B) % n
-    mxpA, mzpA, mxcA, mzcA = xA, zA, x5A, z5A
-    pxpA, pzpA, pxcA, pzcA = xA, zA, x7A, z7A
-    mxpB, mzpB, mxcB, mzcB = xB, zB, x5B, z5B
-    pxpB, pzpB, pxcB, pzcB = xB, zB, x7B, z7B
-    for m in range(2, m_end):
-        if budget.used >= budget.limit:
-            break
-        budget.step()
-        u1A, v1A = (mxcA - mzcA) * xp6A, (mxcA + mzcA) * xm6A
-        mxpA, mzpA, mxcA, mzcA = mxcA, mzcA, (mzpA * (u1A + v1A) * (u1A + v1A)) % n, (mxpA * (u1A - v1A) * (u1A - v1A)) % n
-        u2A, v2A = (pxcA - pzcA) * xp6A, (pxcA + pzcA) * xm6A
-        pxpA, pzpA, pxcA, pzcA = pxcA, pzcA, (pzpA * (u2A + v2A) * (u2A + v2A)) % n, (pxpA * (u2A - v2A) * (u2A - v2A)) % n
-        u1B, v1B = (mxcB - mzcB) * xp6B, (mxcB + mzcB) * xm6B
-        mxpB, mzpB, mxcB, mzcB = mxcB, mzcB, (mzpB * (u1B + v1B) * (u1B + v1B)) % n, (mxpB * (u1B - v1B) * (u1B - v1B)) % n
-        u2B, v2B = (pxcB - pzcB) * xp6B, (pxcB + pzcB) * xm6B
-        pxpB, pzpB, pxcB, pzcB = pxcB, pzcB, (pzpB * (u2B + v2B) * (u2B + v2B)) % n, (pxpB * (u2B - v2B) * (u2B - v2B)) % n
-        if (6 * m - 1) in res_set:
-            bA.append((mxcA, mzcA))
-            bB.append((mxcB, mzcB))
-            za = (za * mzcA * mzcB) % n
-        if (6 * m + 1) in res_set:
-            bA.append((pxcA, pzcA))
-            bB.append((pxcB, pzcB))
-            za = (za * pzcA * pzcB) % n
-    return bA, bB, za
 
 
 def _ecm_s2_split(xp: int, zp: int, xc: int, zc: int, babies: list[tuple[int, int]], xpS: int, xmS: int, n: int, steps: int, budget: ProbeBudget) -> int:
@@ -401,8 +328,8 @@ def _ecm6_mod420_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
     if len(curves) < 6 or budget.used + 100 >= budget.limit:
         return 0
     c0, c1, c2, c3, c4, c5 = curves[0], curves[1], curves[2], curves[3], curves[4], curves[5]
-    b0, b1, b2, za0 = _build_3curve_babies(c0, c1, c2, 36, _MOD420_RES, n, budget)
-    b3, b4, b5, za1 = _build_3curve_babies(c3, c4, c5, 36, _MOD420_RES, n, budget)
+    b0, b1, b2, za0 = _build_3curve_mod420_babies(c0, c1, c2, n, budget)
+    b3, b4, b5, za1 = _build_3curve_mod420_babies(c3, c4, c5, n, budget)
     if len(b0) < 48 or len(b3) < 48 or budget.used + 20 >= budget.limit:
         return 0
     xS0, zS0 = budget.ecm_mul(c0[0], c0[1], 420, c0[2], n)
@@ -417,18 +344,9 @@ def _ecm6_mod420_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
     xc4, zc4 = budget.ecm_mul(c4[0], c4[1], 840, c4[2], n)
     xS5, zS5 = budget.ecm_mul(c5[0], c5[1], 420, c5[2], n)
     xc5, zc5 = budget.ecm_mul(c5[0], c5[1], 840, c5[2], n)
-    zchk = (za0 * za1 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2 * zS3 * zc3 * zS4 * zc4 * zS5 * zc5) % n
-    gb = budget.gcd(zchk, n)
+    gb = budget.gcd((za0 * za1 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2 * zS3 * zc3 * zS4 * zc4 * zS5 * zc5) % n, n)
     if 1 < gb < n:
         return gb
-    if gb == n:
-        for _, zb in b0 + b1 + b2 + b3 + b4 + b5:
-            if budget.used >= budget.limit:
-                break
-            g2 = budget.gcd(zb, n)
-            if 1 < g2 < n:
-                return g2
-    # Check k=1 (420 ± r covers 211..629) before stepping from k=2 (840 ± r)
     p_init = (_pxz48(xS0, zS0, b0, n) * _pxz48(xS1, zS1, b1, n) * _pxz48(xS2, zS2, b2, n) * _pxz48(xS3, zS3, b3, n) * _pxz48(xS4, zS4, b4, n) * _pxz48(xS5, zS5, b5, n)) % n
     g1 = budget.gcd(p_init, n)
     if 1 < g1 < n:
@@ -487,82 +405,6 @@ def _ecm6_mod420_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
     return 0
 
 
-def _ecm5_mod210_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, budget: ProbeBudget) -> int:
-    if len(curves) < 5 or budget.used + 65 >= budget.limit:
-        return 0
-    c0, c1, c2, c3, c4 = curves[0], curves[1], curves[2], curves[3], curves[4]
-    b0, b1, b2, za012 = _build_3curve_babies(c0, c1, c2, 18, _MOD210_RES, n, budget)
-    b3, b4, za34 = _build_2curve_babies(c3, c4, 18, _MOD210_RES, n, budget)
-    if len(b0) < 24 or len(b3) < 24 or budget.used + 16 >= budget.limit:
-        return 0
-    xS0, zS0 = budget.ecm_mul(c0[0], c0[1], 210, c0[2], n)
-    xc0, zc0 = budget.ecm_mul(c0[0], c0[1], 420, c0[2], n)
-    xS1, zS1 = budget.ecm_mul(c1[0], c1[1], 210, c1[2], n)
-    xc1, zc1 = budget.ecm_mul(c1[0], c1[1], 420, c1[2], n)
-    xS2, zS2 = budget.ecm_mul(c2[0], c2[1], 210, c2[2], n)
-    xc2, zc2 = budget.ecm_mul(c2[0], c2[1], 420, c2[2], n)
-    xS3, zS3 = budget.ecm_mul(c3[0], c3[1], 210, c3[2], n)
-    xc3, zc3 = budget.ecm_mul(c3[0], c3[1], 420, c3[2], n)
-    xS4, zS4 = budget.ecm_mul(c4[0], c4[1], 210, c4[2], n)
-    xc4, zc4 = budget.ecm_mul(c4[0], c4[1], 420, c4[2], n)
-    gb = budget.gcd((za012 * za34 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2 * zS3 * zc3 * zS4 * zc4) % n, n)
-    if 1 < gb < n:
-        return gb
-    if gb == n:
-        for _, zb in b0 + b1 + b2 + b3 + b4:
-            if budget.used >= budget.limit:
-                break
-            g2 = budget.gcd(zb, n)
-            if 1 < g2 < n:
-                return g2
-    xp0, zp0, xp1, zp1, xp2, zp2, xp3, zp3, xp4, zp4 = xS0, zS0, xS1, zS1, xS2, zS2, xS3, zS3, xS4, zS4
-    xpS0, xmS0 = (xS0 + zS0) % n, (xS0 - zS0) % n
-    xpS1, xmS1 = (xS1 + zS1) % n, (xS1 - zS1) % n
-    xpS2, xmS2 = (xS2 + zS2) % n, (xS2 - zS2) % n
-    xpS3, xmS3 = (xS3 + zS3) % n, (xS3 - zS3) % n
-    xpS4, xmS4 = (xS4 + zS4) % n, (xS4 - zS4) % n
-    prod, steps = 1, 0
-    s0, s1, s2, s3, s4 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2), (xp3, zp3, xc3, zc3), (xp4, zp4, xc4, zc4)
-    for k in range(2, k_max + 1):
-        if budget.used + 4 >= budget.limit:
-            break
-        budget.step()
-        p012 = (_pxz24(xc0, zc0, b0, n) * _pxz24(xc1, zc1, b1, n) * _pxz24(xc2, zc2, b2, n)) % n
-        p34 = (_pxz24(xc3, zc3, b3, n) * _pxz24(xc4, zc4, b4, n)) % n
-        prod = (prod * p012 * p34 * zc0 * zc1 * zc2 * zc3 * zc4) % n
-        steps += 1
-        if (steps & 15) == 0 or k == k_max:
-            g = budget.gcd(prod, n)
-            if 1 < g < n:
-                return g
-            if g == n:
-                for sx, bx, xpSx, xmSx in (
-                    (s0, b0, xpS0, xmS0), (s1, b1, xpS1, xmS1), (s2, b2, xpS2, xmS2),
-                    (s3, b3, xpS3, xmS3), (s4, b4, xpS4, xmS4),
-                ):
-                    if budget.used >= budget.limit:
-                        break
-                    budget.step()
-                    f = _ecm_s2_split(sx[0], sx[1], sx[2], sx[3], bx, xpSx, xmSx, n, steps, budget)
-                    if 1 < f < n:
-                        return f
-                return 0
-            prod, steps = 1, 0
-        u0, v0 = (xc0 - zc0) * xpS0, (xc0 + zc0) * xmS0
-        xp0, zp0, xc0, zc0 = xc0, zc0, (zp0 * (u0 + v0) * (u0 + v0)) % n, (xp0 * (u0 - v0) * (u0 - v0)) % n
-        u1, v1 = (xc1 - zc1) * xpS1, (xc1 + zc1) * xmS1
-        xp1, zp1, xc1, zc1 = xc1, zc1, (zp1 * (u1 + v1) * (u1 + v1)) % n, (xp1 * (u1 - v1) * (u1 - v1)) % n
-        u2, v2 = (xc2 - zc2) * xpS2, (xc2 + zc2) * xmS2
-        xp2, zp2, xc2, zc2 = xc2, zc2, (zp2 * (u2 + v2) * (u2 + v2)) % n, (xp2 * (u2 - v2) * (u2 - v2)) % n
-        u3, v3 = (xc3 - zc3) * xpS3, (xc3 + zc3) * xmS3
-        xp3, zp3, xc3, zc3 = xc3, zc3, (zp3 * (u3 + v3) * (u3 + v3)) % n, (xp3 * (u3 - v3) * (u3 - v3)) % n
-        u4, v4 = (xc4 - zc4) * xpS4, (xc4 + zc4) * xmS4
-        xp4, zp4, xc4, zc4 = xc4, zc4, (zp4 * (u4 + v4) * (u4 + v4)) % n, (xp4 * (u4 - v4) * (u4 - v4)) % n
-        if steps == 0:
-            s0, s1, s2, s3, s4 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2), (xp3, zp3, xc3, zc3), (xp4, zp4, xc4, zc4)
-    return 0
-
-
 def _split_lucas_series(vp: int, vc: int, babies: list[int], vS: int, n: int, steps: int, budget: ProbeBudget) -> int:
     for _ in range(steps):
         if budget.used + 4 >= budget.limit:
@@ -617,22 +459,14 @@ def _build_2stream_mod630_babies(vA: int, vB: int, n: int, budget: ProbeBudget) 
         pA, cA = cA, [nA0, nA1, nA2, nA3, nA4, nA5, nA6, nA7]
         pB, cB = cB, [nB0, nB1, nB2, nB3, nB4, nB5, nB6, nB7]
         base = 30 * m
-        if (base + 1) in _MOD630_RES:
-            bA.append(nA0); bB.append(nB0)
-        if (base + 7) in _MOD630_RES:
-            bA.append(nA1); bB.append(nB1)
-        if (base + 11) in _MOD630_RES:
-            bA.append(nA2); bB.append(nB2)
-        if (base + 13) in _MOD630_RES:
-            bA.append(nA3); bB.append(nB3)
-        if (base + 17) in _MOD630_RES:
-            bA.append(nA4); bB.append(nB4)
-        if (base + 19) in _MOD630_RES:
-            bA.append(nA5); bB.append(nB5)
-        if (base + 23) in _MOD630_RES:
-            bA.append(nA6); bB.append(nB6)
-        if (base + 29) in _MOD630_RES:
-            bA.append(nA7); bB.append(nB7)
+        if (base + 1) in _MOD630_RES: bA.append(nA0); bB.append(nB0)
+        if (base + 7) in _MOD630_RES: bA.append(nA1); bB.append(nB1)
+        if (base + 11) in _MOD630_RES: bA.append(nA2); bB.append(nB2)
+        if (base + 13) in _MOD630_RES: bA.append(nA3); bB.append(nB3)
+        if (base + 17) in _MOD630_RES: bA.append(nA4); bB.append(nB4)
+        if (base + 19) in _MOD630_RES: bA.append(nA5); bB.append(nB5)
+        if (base + 23) in _MOD630_RES: bA.append(nA6); bB.append(nB6)
+        if (base + 29) in _MOD630_RES: bA.append(nA7); bB.append(nB7)
     return bA, bB
 
 
@@ -647,22 +481,14 @@ def _build_1stream_mod630_babies(vA: int, n: int, budget: ProbeBudget) -> list[i
         nA4, nA5, nA6, nA7 = (cA[4] * v30A - pA[4]) % n, (cA[5] * v30A - pA[5]) % n, (cA[6] * v30A - pA[6]) % n, (cA[7] * v30A - pA[7]) % n
         pA, cA = cA, [nA0, nA1, nA2, nA3, nA4, nA5, nA6, nA7]
         base = 30 * m
-        if (base + 1) in _MOD630_RES:
-            bA.append(nA0)
-        if (base + 7) in _MOD630_RES:
-            bA.append(nA1)
-        if (base + 11) in _MOD630_RES:
-            bA.append(nA2)
-        if (base + 13) in _MOD630_RES:
-            bA.append(nA3)
-        if (base + 17) in _MOD630_RES:
-            bA.append(nA4)
-        if (base + 19) in _MOD630_RES:
-            bA.append(nA5)
-        if (base + 23) in _MOD630_RES:
-            bA.append(nA6)
-        if (base + 29) in _MOD630_RES:
-            bA.append(nA7)
+        if (base + 1) in _MOD630_RES: bA.append(nA0)
+        if (base + 7) in _MOD630_RES: bA.append(nA1)
+        if (base + 11) in _MOD630_RES: bA.append(nA2)
+        if (base + 13) in _MOD630_RES: bA.append(nA3)
+        if (base + 17) in _MOD630_RES: bA.append(nA4)
+        if (base + 19) in _MOD630_RES: bA.append(nA5)
+        if (base + 23) in _MOD630_RES: bA.append(nA6)
+        if (base + 29) in _MOD630_RES: bA.append(nA7)
     return bA
 
 
@@ -690,98 +516,7 @@ def _lucas_mod630_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBud
         budget.step()
         p01 = (_pv72(vc0, b0, n) * _pv72(vc1, b1, n)) % n
         p23 = (_pv72(vc2, b2, n) * _pv72(vc3, b3, n)) % n
-        if use5:
-            prod = (prod * p01 * p23 * _pv72(vc4, b4, n)) % n
-        else:
-            prod = (prod * p01 * p23) % n
-        steps += 1
-        if (steps & 15) == 0 or k == k_max:
-            g = budget.gcd(prod, n)
-            if 1 < g < n:
-                return g
-            if g == n:
-                streams = [(sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2), (sp3, sc3, b3, vS3)]
-                if use5:
-                    streams.append((sp4, sc4, b4, vS4))
-                for spx, scx, bx, vSx in streams:
-                    if budget.used >= budget.limit:
-                        break
-                    budget.step()
-                    f = _split_lucas_series(spx, scx, bx, vSx, n, steps, budget)
-                    if 1 < f < n:
-                        return f
-                return 0
-            prod, steps = 1, 0
-        vp0, vc0 = vc0, (vc0 * vS0 - vp0) % n
-        vp1, vc1 = vc1, (vc1 * vS1 - vp1) % n
-        vp2, vc2 = vc2, (vc2 * vS2 - vp2) % n
-        vp3, vc3 = vc3, (vc3 * vS3 - vp3) % n
-        if use5:
-            vp4, vc4 = vc4, (vc4 * vS4 - vp4) % n
-        if steps == 0:
-            sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
-    return 0
-
-
-def _lucas_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
-    ns = len(v_list)
-    if ns < 4 or budget.used + 45 >= budget.limit:
-        return 0
-    use5 = ns >= 5
-    v0, v1, v2, v3 = v_list[0], v_list[1], v_list[2], v_list[3]
-    v4 = v_list[4] if use5 else 2
-    b0, b1, b2, b3, b4 = [v0], [v1], [v2], [v3], [v4]
-    budget.step()
-    v2_0, v2_1, v2_2, v2_3, v2_4 = (v0 * v0 - 2) % n, (v1 * v1 - 2) % n, (v2 * v2 - 2) % n, (v3 * v3 - 2) % n, (v4 * v4 - 2) % n
-    v3_0, v3_1, v3_2, v3_3, v3_4 = (v2_0 * v0 - v0) % n, (v2_1 * v1 - v1) % n, (v2_2 * v2 - v2) % n, (v2_3 * v3 - v3) % n, (v2_4 * v4 - v4) % n
-    budget.step()
-    v5_0, v5_1, v5_2, v5_3, v5_4 = (v3_0 * v2_0 - v0) % n, (v3_1 * v2_1 - v1) % n, (v3_2 * v2_2 - v2) % n, (v3_3 * v2_3 - v3) % n, (v3_4 * v2_4 - v4) % n
-    v6_0, v6_1, v6_2, v6_3, v6_4 = (v3_0 * v3_0 - 2) % n, (v3_1 * v3_1 - 2) % n, (v3_2 * v3_2 - 2) % n, (v3_3 * v3_3 - 2) % n, (v3_4 * v3_4 - 2) % n
-    v7_0, v7_1, v7_2, v7_3, v7_4 = (v6_0 * v0 - v5_0) % n, (v6_1 * v1 - v5_1) % n, (v6_2 * v2 - v5_2) % n, (v6_3 * v3 - v5_3) % n, (v6_4 * v4 - v5_4) % n
-    mp0, mc0, pp0, pc0 = v0, v5_0, v0, v7_0
-    mp1, mc1, pp1, pc1 = v1, v5_1, v1, v7_1
-    mp2, mc2, pp2, pc2 = v2, v5_2, v2, v7_2
-    mp3, mc3, pp3, pc3 = v3, v5_3, v3, v7_3
-    mp4, mc4, pp4, pc4 = v4, v5_4, v4, v7_4
-    for m in range(2, 18):
-        if budget.used >= budget.limit:
-            break
-        budget.step()
-        mp0, mc0 = mc0, (mc0 * v6_0 - mp0) % n
-        pp0, pc0 = pc0, (pc0 * v6_0 - pp0) % n
-        mp1, mc1 = mc1, (mc1 * v6_1 - mp1) % n
-        pp1, pc1 = pc1, (pc1 * v6_1 - pp1) % n
-        mp2, mc2 = mc2, (mc2 * v6_2 - mp2) % n
-        pp2, pc2 = pc2, (pc2 * v6_2 - pp2) % n
-        mp3, mc3 = mc3, (mc3 * v6_3 - mp3) % n
-        pp3, pc3 = pc3, (pc3 * v6_3 - pp3) % n
-        if use5:
-            mp4, mc4 = mc4, (mc4 * v6_4 - mp4) % n
-            pp4, pc4 = pc4, (pc4 * v6_4 - pp4) % n
-        if (6 * m - 1) in _MOD210_RES:
-            b0.append(mc0); b1.append(mc1); b2.append(mc2); b3.append(mc3); b4.append(mc4)
-        if (6 * m + 1) in _MOD210_RES:
-            b0.append(pc0); b1.append(pc1); b2.append(pc2); b3.append(pc3); b4.append(pc4)
-    if len(b0) < 24 or budget.used + 12 >= budget.limit:
-        return 0
-    vS0, vc0 = budget.lucas_v(v0, 210, n), budget.lucas_v(v0, 420, n)
-    vS1, vc1 = budget.lucas_v(v1, 210, n), budget.lucas_v(v1, 420, n)
-    vS2, vc2 = budget.lucas_v(v2, 210, n), budget.lucas_v(v2, 420, n)
-    vS3, vc3 = budget.lucas_v(v3, 210, n), budget.lucas_v(v3, 420, n)
-    vS4, vc4 = (budget.lucas_v(v4, 210, n), budget.lucas_v(v4, 420, n)) if use5 else (2, 2)
-    vp0, vp1, vp2, vp3, vp4 = vS0, vS1, vS2, vS3, vS4
-    prod, steps = 1, 0
-    sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
-    for k in range(2, k_max + 1):
-        if budget.used + 2 >= budget.limit:
-            break
-        budget.step()
-        p01 = (_pv24(vc0, b0, n) * _pv24(vc1, b1, n)) % n
-        p23 = (_pv24(vc2, b2, n) * _pv24(vc3, b3, n)) % n
-        if use5:
-            prod = (prod * p01 * p23 * _pv24(vc4, b4, n)) % n
-        else:
-            prod = (prod * p01 * p23) % n
+        prod = (prod * p01 * p23 * _pv72(vc4, b4, n)) % n if use5 else (prod * p01 * p23) % n
         steps += 1
         if (steps & 15) == 0 or k == k_max:
             g = budget.gcd(prod, n)
@@ -813,12 +548,11 @@ def _lucas_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBud
 
 def _run_lucas_phase(
     kw1: int, kw2: int, kw3_full: int, kw4: int,
-    seeds: tuple[int, ...], lucas_wheel: int, lucas_k_max: int, n: int, budget: ProbeBudget,
+    seeds: tuple[int, ...], lucas_k_max: int, n: int, budget: ProbeBudget,
 ) -> tuple[int, str]:
     k_b1 = kw1 * kw2 * kw3_full * kw4 * (19 * 23 * 29 * 31)
     k_cost = (k_b1.bit_length() + 15) // 16
-    need_streams = len(seeds) + 1
-    if budget.used + k_cost * need_streams + 14 > budget.limit:
+    if budget.used + k_cost * (len(seeds) + 1) + 14 > budget.limit:
         return 0, ""
     v_list: list[int] = []
     for ps in seeds:
@@ -843,158 +577,7 @@ def _run_lucas_phase(
     elif g == 1 and b > 1 and budget.gcd(b, n) == 1:
         v_list.append((b + pow(b, -1, n)) % n)
     if len(v_list) >= 4:
-        if lucas_wheel == 630:
-            hit = _lucas_mod630_stage2(v_list, n, lucas_k_max, budget)
-            if 1 < hit < n:
-                return hit, "lucas_mod630_stage2"
-        else:
-            hit = _lucas_mod210_stage2(v_list, n, lucas_k_max, budget)
-            if 1 < hit < n:
-                return hit, "lucas_mod210_stage2"
-    return 0, ""
-
-
-def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
-    hints = ml_hints or {}
-    gmap = hints.get("genome") if isinstance(hints.get("genome"), dict) else {}
-
-    def _solve(p: int, tag: str) -> tuple[int, int | None, str] | None:
-        if 1 < p < n:
-            m, d = _derive_private_and_decrypt(p, n, e, c)
-            if m is not None:
-                return m, d, tag
-        return None
-
-    root = math.isqrt(n)
-    if root * root == n:
-        res = _solve(root, "square_root")
-        if res:
-            return res
-    if (n & 1) == 0:
-        res = _solve(2, "small_prime_trial")
-        if res:
-            return res
-    if budget.used < budget.limit:
-        res = _solve(budget.gcd(c, n), "gcd_shared")
-        if res:
-            return res
-
-    n_bits = n.bit_length()
-    chunks = _SMALL_CHUNKS if n_bits <= 48 else (_SMALL_CHUNKS[0],)
-    for ch in chunks:
-        if budget.used >= budget.limit:
-            break
-        g = budget.gcd(n, ch)
-        res = _solve(g, "small_prime_trial")
-        if res:
-            return res
-        if g == n:
-            for sp in _SMALL_PRIMES:
-                if budget.used >= budget.limit:
-                    break
-                budget.step()
-                if n % sp == 0:
-                    res = _solve(sp, "small_prime_trial")
-                    if res:
-                        return res
-
-    if n_bits <= 36:
-        for p_cand in hints.get("p_beam_candidates", [])[:6]:
-            if budget.used >= budget.limit:
-                break
-            if isinstance(p_cand, int) and 1 < p_cand < n:
-                res = _solve(budget.gcd(p_cand, n), "ml_bit_beam")
-                if res:
-                    return res
-
-    if e <= 7:
-        for k in hints.get("cand_laps", [0])[:2]:
-            if budget.used >= budget.limit:
-                break
-            budget.step()
-            if isinstance(k, int) and k >= 0:
-                m_cand = _exact_eth_root(c + k * n, e, budget)
-                if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
-                    return m_cand, None, "ml_cipher_lap_root"
-
-    # Dual-wheel architectural genome parameters (v8.3 default: Mod-630 Lucas + 6-Curve Mod-420 ECM)
-    phase_order = str(gmap.get("phase_order") or "vanguard_first")
-    lucas_wheel = 210 if int(gmap.get("lucas_wheel", 630)) == 210 else 630
-    lucas_streams = 4 if int(gmap.get("lucas_streams", 5)) <= 4 else 5
-    ecm_wheel = 210 if int(gmap.get("ecm_wheel", 420)) == 210 else 420
-    lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 34))))
-    lucas_k_max = max(60, min(320, int(gmap.get("lucas_k_max", 155))))
-    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 6))))
-    ecm_k_van = max(35, min(180, int(gmap.get("ecm_k_vanguard", 72))))
-    ecm_k_bat = max(35, min(180, int(gmap.get("ecm_k_batch", 72))))
-    max_extra = max(1, min(3, int(gmap.get("ecm_max_extra_batches", 2))))
-
-    b_sz = 6 if ecm_wheel == 420 else 5
-    v_need = b_sz - 2
-    v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, v_need)
-    b_sigs = _clean_sigmas(gmap.get("batch_b_sigmas"), _DEF_BATCH_B, b_sz)
-    c_sigs = _clean_sigmas(gmap.get("batch_c_sigmas"), _DEF_BATCH_C, b_sz)
-    d_sigs = _clean_sigmas(gmap.get("batch_d_sigmas"), _DEF_BATCH_D, b_sz)
-
-    kw1 = _build_exp(_W1_CHUNKS, budget)
-    kw2 = _build_exp(_W2_CHUNKS, budget)
-    kw3_ecm = _build_exp(_W3_CHUNKS[:ecm_w3_n], budget)
-    p_w3_ecm = _P_W3[:ecm_w3_n * 4]
-    kw3_tail = _build_exp(_W3_CHUNKS[ecm_w3_n:], budget) if ecm_w3_n < len(_W3_CHUNKS) else 1
-    kw3_full = kw3_ecm * kw3_tail
-    kw4 = _build_exp(_W4_EXT_CHUNKS[:lucas_b1_n], budget)
-
-    n_lseeds = lucas_streams - 1
-    raw_seeds = hints.get("lucas_seeds") or (3, 4, 5, 6)
-    seeds = tuple(raw_seeds)[:n_lseeds] if len(raw_seeds) >= n_lseeds else (3, 4, 5, 6)[:n_lseeds]
-
-    vanguard: list[tuple[int, int, int]] = []
-    if phase_order == "lucas_first":
-        hit, tag = _run_lucas_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_wheel, lucas_k_max, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-        hit, tag, vanguard = _run_ecm_batch_s1_staged(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-    else:
-        hit, tag, vanguard = _run_ecm_batch_s1_staged(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-        hit, tag = _run_lucas_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_wheel, lucas_k_max, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-
-    s2_setup = 100 if ecm_wheel == 420 else 64
-    if len(vanguard) >= b_sz and budget.limit - budget.used >= s2_setup + 15:
-        k_ecm = min(ecm_k_van, ((budget.limit - budget.used - s2_setup) * 16) // 17)
-        if k_ecm >= 10:
-            if ecm_wheel == 420:
-                res = _solve(_ecm6_mod420_stage2(vanguard, n, k_ecm, budget), "ecm6_mod420_stage2")
-            else:
-                res = _solve(_ecm5_mod210_stage2(vanguard, n, k_ecm, budget), "ecm5_mod210_stage2")
-            if res:
-                return res
-
-    k_s1 = kw1 * kw2 * kw3_ecm
-    s1_fused_est = b_sz * (((k_s1.bit_length() + 11) // 12) + 1) + s2_setup + 18
-    extra_pools = (b_sigs, c_sigs, d_sigs)[:max_extra]
-    for b_idx, batch_sigmas in enumerate(extra_pools):
-        if budget.limit - budget.used < s1_fused_est:
-            break
-        budget.step()
-        hit, tag, pool = _run_ecm_batch_s1_fused(batch_sigmas, k_s1, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-        rem = budget.limit - budget.used
-        if len(pool) >= b_sz and rem >= s2_setup + 15:
-            cap_k = ecm_k_bat + 25 if b_idx == len(extra_pools) - 1 else ecm_k_bat
-            k_ecm = min(cap_k, ((rem - s2_setup) * 16) // 17)
-            if k_ecm >= 10:
-                if ecm_wheel == 420:
-                    res = _solve(_ecm6_mod420_stage2(pool, n, k_ecm, budget), "ecm6_mod420_stage2")
-                else:
-                    res = _solve(_ecm5_mod210_stage2(pool, n, k_ecm, budget), "ecm5_mod210_stage2")
-                if res:
-                    return res
-
-    return None, None, "budget_exhausted"
+        hit = _lucas_mod630_stage2(v_list, n, lucas_k_max, budget)
+        if 1 < hit < n:
+            return hit, "lucas_mod630_stage2"
+    return 0
