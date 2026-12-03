@@ -11,6 +11,16 @@ on:
         options:
           - learn_and_evolve
           - decrypt
+      ai_mode:
+        description: "API spend mode: local_only (£0.00 default) | cheap_scout (<2p) | full_hydrogen | full_neon"
+        required: true
+        default: "local_only"
+        type: choice
+        options:
+          - local_only
+          - cheap_scout
+          - full_hydrogen
+          - full_neon
       public_key:
         description: "Optional Public Key 'e, n' (e.g. '7, 77') — leave blank to auto-generate at current stage"
         required: false
@@ -63,7 +73,7 @@ jobs:
       - name: Run Autonomous AI Lab or Decryptor
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-neon' }}
+          AI_MODE: ${{ inputs.ai_mode || 'local_only' }}
           INPUT_MODE: ${{ inputs.run_mode }}
           INPUT_PUBLIC_KEY: ${{ inputs.public_key }}
           INPUT_MESSAGE: ${{ inputs.message }}
@@ -71,8 +81,8 @@ jobs:
         run: |
           python src/run_cycle.py \
             --mode "$INPUT_MODE" \
-            --max-cycles 6 \
-            --time-budget-sec 180 \
+            --max-cycles 10 \
+            --time-budget-sec 300 \
             --public-key "$INPUT_PUBLIC_KEY" \
             --message "$INPUT_MESSAGE" \
             --expected-answer "$INPUT_EXPECTED_ANSWER"
