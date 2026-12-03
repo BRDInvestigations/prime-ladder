@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `131` | Total Decrypt Runs: `9` | Discovery Atlas Keys: `4896` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `135` | Total Decrypt Runs: `9` | Discovery Atlas Keys: `5184` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -17,6 +17,10 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #135 | **116b** | 72 | -0.424 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `467.7->461.2` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
+| #134 | **115b** | 72 | -0.085 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `492.3->486.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #133 | **114b** | 72 | -0.246 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `500.0->499.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
+| #132 | **113b** | 72 | -0.129 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `394.5->394.0` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
 | #131 | **112b** | 72 | -0.211 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `364.2->357.9` | `8 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 69, "ml_cipher_lap_root": 3}` |
 | #130 | **111b** | 72 | -0.075 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `352.9->352.7` | `8 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
 | #129 | **110b** | 72 | -0.296 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `323.9->320.1` | `8 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
