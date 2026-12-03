@@ -21,13 +21,33 @@ on:
           - cheap_scout
           - full_hydrogen
           - full_neon
+      auto_chain:
+        description: "Auto-continue in 15-min saved checkpoints until CONTROL.txt=STOP or 3 misses"
+        required: false
+        default: true
+        type: boolean
+      max_chain_runs:
+        description: "Safety cap on chained 15-min checkpoints (e.g. 20 = up to 5 hrs; 0 = unlimited)"
+        required: false
+        default: "20"
+        type: string
+      max_fail_streak:
+        description: "Auto-stop after this many consecutive cycles below 90% without promotion"
+        required: false
+        default: "3"
+        type: string
+      chain_index:
+        description: "Internal chain counter (leave at 1 when starting manually)"
+        required: false
+        default: "1"
+        type: string
       public_key:
         description: "Optional Public Key 'e, n' (e.g. '7, 77') — leave blank to auto-generate at current stage"
         required: false
         default: ""
         type: string
       message:
-        description: "Ciphertext 'c' (if public_key set) OR plain message/number to encrypt & blind-crack"
+        description: "Ciphertext 'c' (if public_key set) OR plain UTF-8 message / integer to encrypt & blind-crack"
         required: false
         default: ""
         type: string
@@ -39,6 +59,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: prime-ladder-lab
@@ -47,13 +68,14 @@ concurrency:
 jobs:
   rsa-autonomous-lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v7
@@ -70,7 +92,13 @@ jobs:
             pip install numpy scikit-learn sympy google-genai
           fi
 
-      - name: Run Autonomous AI Lab or Decryptor
+      - name: Apply v10.1 Auto-Patch (Remote STOP & Checkpoint Guard)
+        run: |
+          if [ -f patch_run_cycle_v82.py ]; then
+            python patch_run_cycle_v82.py
+          fi
+
+      - name: Run Autonomous AI Lab or Decryptor (15-min Safe Checkpoint)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODE: ${{ inputs.ai_mode || 'local_only' }}
@@ -78,14 +106,12 @@ jobs:
           INPUT_PUBLIC_KEY: ${{ inputs.public_key }}
           INPUT_MESSAGE: ${{ inputs.message }}
           INPUT_EXPECTED_ANSWER: ${{ inputs.expected_answer }}
+          MAX_FAIL_STREAK: ${{ inputs.max_fail_streak || '3' }}
         run: |
-          if [ -f patch_run_cycle_v82.py ]; then
-            python patch_run_cycle_v82.py
-          fi
           python src/run_cycle.py \
             --mode "$INPUT_MODE" \
-            --max-cycles 10 \
-            --time-budget-sec 300 \
+            --max-cycles 200 \
+            --time-budget-sec 900 \
             --public-key "$INPUT_PUBLIC_KEY" \
             --message "$INPUT_MESSAGE" \
             --expected-answer "$INPUT_EXPECTED_ANSWER"
@@ -109,9 +135,59 @@ jobs:
           fi
 
           if ! git diff --cached --quiet; then
-            git commit -m "chore(prime-ladder): save autonomous AI evolution, discovery dossier & report"
+            git commit -m "chore(prime-ladder): save checkpoint (chain #${{ inputs.chain_index || '1' }})"
             git pull --rebase origin main
             git push origin HEAD:main
           else
             echo "No changes to commit."
           fi
+
+      - name: Auto-Continue Next Checkpoint (Unless Stopped or Stalled)
+        if: ${{ success() && inputs.run_mode == 'learn_and_evolve' && inputs.auto_chain }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          CHAIN_INDEX: ${{ inputs.chain_index || '1' }}
+          MAX_CHAIN_RUNS: ${{ inputs.max_chain_runs || '20' }}
+          AI_MODE: ${{ inputs.ai_mode || 'local_only' }}
+          MAX_FAIL_STREAK: ${{ inputs.max_fail_streak || '3' }}
+        run: |
+          STATUS="STOP_UNKNOWN"
+          if [ -f data/auto_chain_status.txt ]; then
+            STATUS=$(tr -d '[:space:]' < data/auto_chain_status.txt)
+          fi
+          echo "Chain status from Python: $STATUS"
+
+          # Double-check live remote STOP / CONTROL.txt before triggering next chunk
+          git fetch origin main --depth=1 || true
+          if git ls-tree --name-only origin/main | grep -qE '^(STOP|STOP\.txt)$'; then
+            echo "[CONTROL] Remote STOP file found on origin/main — halting chain cleanly."
+            exit 0
+          fi
+          if git ls-tree --name-only origin/main | grep -q '^CONTROL\.txt$'; then
+            CTRL=$(git show origin/main:CONTROL.txt | head -n 1 | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
+            if [[ "$CTRL" == STOP* || "$CTRL" == PAUSE* || "$CTRL" == HALT* ]]; then
+              echo "[CONTROL] Remote CONTROL.txt=$CTRL — halting chain cleanly."
+              exit 0
+            fi
+          fi
+
+          if [ "$STATUS" != "CONTINUE" ]; then
+            echo "[CONTROL] Stopping chain cleanly (status=$STATUS)."
+            exit 0
+          fi
+
+          NEXT_IDX=$((CHAIN_INDEX + 1))
+          if [ "$MAX_CHAIN_RUNS" -gt 0 ] && [ "$NEXT_IDX" -gt "$MAX_CHAIN_RUNS" ]; then
+            echo "[CONTROL] Reached max_chain_runs=$MAX_CHAIN_RUNS — stopping cleanly."
+            exit 0
+          fi
+
+          echo "[CHAIN] Dispatching next 15-min checkpoint (#$NEXT_IDX)..."
+          gh workflow run rsa_ml_loop.yml \
+            --ref main \
+            -f run_mode=learn_and_evolve \
+            -f ai_mode="$AI_MODE" \
+            -f auto_chain=true \
+            -f max_chain_runs="$MAX_CHAIN_RUNS" \
+            -f max_fail_streak="$MAX_FAIL_STREAK" \
+            -f chain_index="$NEXT_IDX"
