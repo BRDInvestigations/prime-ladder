@@ -1,9 +1,11 @@
 # Prime Ladder v7.2 (Path B) — Autonomous Compression, ECM & Number Discovery Report
-- **Unlocked AI Stage:** **`126-bit` RSA** (`n <= 85,070,591,730,234,615,865,843,651,857,942,052,863`, ~`38` digits) | **Interactive Decrypt Limit:** `15 UTF-8 char(s) (or 23 B42)` OR integer `<= 42,535,295,865,117,307,932,921,825,928,971,026,431`
-- **Active Stage Blind Score:** `0.0%` accuracy | `2048.0` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `0` keys/sec
-- **Latest Bit-by-Bit Prime Accuracy Map:** `{}`
-- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `132` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `150` cycles | `12` user tests | `5832` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `26604` Mod-210 wheel rules (`54664` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Unlocked AI Stage:** **`150-bit` RSA** (`n <= 1,427,247,692,705,959,881,058,285,969,449,495,136,382,746,623`, ~`46` digits) | **Interactive Decrypt Limit:** `18 UTF-8 char(s) (or 27 B42)` OR integer `<= 713,623,846,352,979,940,529,142,984,724,747,568,191,373,311`
+- **Active Stage Blind Score:** `100.0%` accuracy | `256.0` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `4` keys/sec
+- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.514, "b2": 0.486, "b3": 0.514, "b4": 0.361, "b5": 0.625, "b6": 0.583, "b7": 0.556, "b8": 0.542, "b9": 0.389, "b10": 0.528, "b11": 0.542, "b12": 0.472, "b13": 0.375}`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `156` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `174` cycles | `12` user tests | `7560` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `28574` Mod-210 wheel rules (`65032` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(jacobi_nonres_first)`: `0.0%` | `pollard_p_minus_1_best(base_2)`: `0.0%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `0.0%` | `empirical_lehman_top_k`: `[1, 2, 3, 4, 5, 6]` | `empirical_lehman_peak_rate`: `0.0%` | `ecm_suyama_4curve`: `0.0%`
+- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#10` | mode=`siqs_hyper` | `fb_scale=1.0` | `w_scale=1.0` | `lp_mult=95` | `skip_ecm>=96b` | `stall=0`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -24,40 +26,40 @@
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
-| #150 | **126b** | 72 | -0.265 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #149 | **126b** | 72 | -0.234 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #148 | **126b** | 72 | -0.422 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #147 | **126b** | 72 | -0.251 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #146 | **126b** | 72 | -0.137 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #145 | **126b** | 72 | -0.231 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
-| #144 | **125b** | 72 | -1.057 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `922.6->922.1` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
-| #143 | **124b** | 72 | 0.057 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `865.5->865.1` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
-| #142 | **123b** | 72 | -0.169 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `864.5->864.3` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
-| #141 | **122b** | 72 | -0.613 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `758.4->758.1` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
-| #140 | **121b** | 72 | -0.346 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `754.5->745.7` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
-| #139 | **120b** | 72 | -0.224 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `773.6->773.2` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
-| #138 | **119b** | 72 | -0.557 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `657.3->656.9` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
-| #137 | **118b** | 72 | -1.681 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `619.0->612.5` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
-| #136 | **117b** | 72 | -0.292 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `570.4->569.9` | `5 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
-| #135 | **116b** | 72 | -0.424 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `467.7->461.2` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
-| #134 | **115b** | 72 | -0.085 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `492.3->486.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
-| #133 | **114b** | 72 | -0.246 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `500.0->499.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
-| #132 | **113b** | 72 | -0.129 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `394.5->394.0` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
-| #131 | **112b** | 72 | -0.211 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `364.2->357.9` | `8 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 69, "ml_cipher_lap_root": 3}` |
+| #174 | **149b** | 72 | -0.193 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `246.0->245.7` | `5 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #173 | **148b** | 72 | -0.208 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `227.6->222.0` | `5 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
+| #172 | **147b** | 72 | -0.412 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `212.7->206.7` | `6 k/s` | Saved | UP! | `{"siqs_c128_2lp": 68, "ml_cipher_lap_root": 4}` |
+| #171 | **146b** | 72 | -0.796 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `225.3->224.8` | `6 k/s` | Saved | UP! | `{"siqs_c128_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #170 | **145b** | 72 | -0.542 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `212.6->212.2` | `6 k/s` | Saved | UP! | `{"siqs_c128_2lp": 72}` |
+| #169 | **144b** | 72 | -0.389 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `381.1->369.8` | `7 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #168 | **143b** | 72 | -0.065 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `362.6->352.7` | `7 k/s` | Saved | UP! | `{"ml_cipher_lap_root": 3, "siqs_c128_2lp": 69}` |
+| #167 | **142b** | 72 | -0.257 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `351.8->351.5` | `7 k/s` | Saved | UP! | `{"siqs_c128_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #166 | **141b** | 72 | -0.224 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `300.0->299.8` | `7 k/s` | Saved | UP! | `{"siqs_c128_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #165 | **140b** | 72 | -0.433 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `308.2->302.3` | `8 k/s` | Saved | UP! | `{"siqs_c128_2lp": 69, "ml_cipher_lap_root": 3}` |
+| #164 | **139b** | 72 | -0.107 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `280.1->279.7` | `9 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #163 | **138b** | 72 | -0.333 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `281.1->280.8` | `8 k/s` | Saved | UP! | `{"siqs_c128_2lp": 72}` |
+| #162 | **137b** | 72 | -0.166 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `261.5->261.2` | `9 k/s` | Saved | UP! | `{"siqs_c128_2lp": 72}` |
+| #161 | **136b** | 72 | -0.473 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `243.6->243.2` | `10 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #160 | **135b** | 72 | -0.293 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `231.9->228.9` | `11 k/s` | Saved | UP! | `{"siqs_c128_2lp": 68, "ml_cipher_lap_root": 4}` |
+| #159 | **134b** | 72 | -0.409 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `240.6->233.8` | `11 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #158 | **133b** | 72 | -0.223 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `219.6->219.3` | `12 k/s` | Saved | UP! | `{"siqs_c128_2lp": 72}` |
+| #157 | **132b** | 72 | -0.578 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `216.1->202.8` | `13 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
+| #156 | **131b** | 72 | -0.268 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `203.8->198.7` | `13 k/s` | Saved | UP! | `{"siqs_c128_2lp": 69, "ml_cipher_lap_root": 3}` |
+| #155 | **130b** | 72 | -0.270 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `189.1->188.7` | `15 k/s` | Saved | UP! | `{"siqs_c128_2lp": 72}` |
 
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
-| `17` | `257` | `-1` | `(7, 11)` | 96.7% | 116 | `(74317606878060873782663419521327812687, 63433266746287015378131828277509303280) -> 491756068014931747*151126974758152418021` |
-| `19` | `257` | `1` | `(7, 7)` | 95.0% | 113 | `(75007537985378947555513517163517052989, 12133846821010849832721591087783191272) -> 1133060339389151167*66199067585241374467` |
-| `17` | `257` | `1` | `(11, 7)` | 96.7% | 113 | `(66144451667686186349809232594177008127, 147028542292827841866825999177310365) -> 5632965558592105841*11742385246221569647` |
-| `17` | `257` | `1` | `(7, 11)` | 96.7% | 110 | `(76851252228723400717667439989697244037, 20475691664884966414808844484530373981) -> 420586423219516087*182724044300908242851` |
-| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 109 | `(59713589777382426173026425734490868937, 50397391869129420898725413546029435010) -> 469243626600096307*127254983109812515091` |
-| `23` | `29` | `1` | `(11, 13)` | 96.9% | 107 | `(61672535347432404879818364640313248793, 27664771657163360447806697112277141874) -> 344929633643504141*178797439628434336573` |
-| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 107 | `(75441810959304264266484893284505708927, 51735868154757404337442325366413267990) -> 5363626797630393791*14065447467865183297` |
-| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 106 | `(48292568388072120736655022877535901497, 44846714158915600865518284645519786940) -> 14203742651437*3399988972849091755592381` |
-| `19` | `5` | `1` | `(7, 7)` | 97.2% | 105 | `(52373099246075533646600954438388775759, 38308174719314844097496286622211304706) -> 1103287425826269367*47470040915994753577` |
-| `23` | `257` | `1` | `(11, 13)` | 96.7% | 104 | `(83755095880163411098439543737226013743, 5229027515277407682510107602646200808) -> 403836668216309891*207398442172420748773` |
+| `17` | `257` | `1` | `(7, 11)` | 96.7% | 133 | `(322635162167358411643530356842653595516407947, 40221234716595644082149239801350361871944458) -> 16338926527601190577*19746411223670903486050811` |
+| `17` | `257` | `-1` | `(7, 11)` | 96.7% | 132 | `(322635162167358411643530356842653595516407947, 52586162519445594424025280185494225272565148) -> 16338926527601190577*19746411223670903486050811` |
+| `17` | `257` | `1` | `(11, 7)` | 96.7% | 130 | `(470114233900907689732104873118634831561765027, 67989358174740939503049204325081804402528798) -> 51305026760321*9163122282288549915951554385187` |
+| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 129 | `(510569038176643260897276443984760072244533979, 67273932309727625206746618350988058813676575) -> 9857064686450440806727*51797269716457621808077` |
+| `19` | `257` | `1` | `(7, 7)` | 95.0% | 129 | `(87895750379564990627434935086249348183624869, 22477791336043453290061022290134282278009925) -> 1091442231479332964467*80531747667883183900807` |
+| `23` | `29` | `1` | `(11, 13)` | 96.9% | 127 | `(248794349877869654695535667884826701523898553, 70506496853981605447970663414919534526047405) -> 6749454671849591940341*36861400212899141665333` |
+| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 126 | `(85970281692179777883846801417401060615056457, 61467281242692739959426059111431093337356115) -> 1999320852847058576947*42999742422411586621331` |
+| `1` | `3` | `1` | `(11, 11)` | 98.8% | 123 | `(646846936121848858032357184676287472398874671, 38227592947669638620641071042831466852604043) -> 4303631610541443871841*150302580392207047423631` |
+| `19` | `5` | `1` | `(7, 7)` | 97.2% | 121 | `(680718601837898978183624579794019531828856559, 27274875861065847595443432762918882095393659) -> 15539461202688892231927*43805804651715330409417` |
+| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 121 | `(126461452891901624599416594522732161260908827, 24599851390040804237762894219581897902914773) -> 4664827331919288989561*27109567813278638457907` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
@@ -76,32 +78,32 @@
 ## 4. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Vault)
 | Cycle | Phase | Public Sent `(e, n, c)` | AI Hint (Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run | Audit |
 |---:|---|---|---|---|---|---|---|
-| #150 | `OPEN_BOOK_TRAIN` | `(11, 84788516018023556542139636891953527883, 83498560972013837053810048055484785492)` | Learned: p%210=197, q%210=179, ln(q/p)=4.52 | `open_book_fit` (0p) | `m=12474508764751382374410416132557047988, d=38540234553647071115063266123105996131` | `[OPEN (Tr]` `963097046938164587*88037354374182171809, d=38540234553647071115063266123105996131, m=12474508764751382374410416132557047988` | **OK** |
-| #149 | `OPEN_BOOK_TRAIN` | `(29, 83763081902201383865430698176578037721, 9418593953756361817241356007016746542)` | Learned: p%210=89, q%210=19, ln(q/p)=5.16 | `open_book_fit` (0p) | `m=7714287314911580396002970480995603201, d=69321171229408041718906311922018337333` | `[OPEN (Tr]` `691911914114951129*121060326023357595649, d=69321171229408041718906311922018337333, m=7714287314911580396002970480995603201` | **OK** |
-| #148 | `OPEN_BOOK_TRAIN` | `(17, 74464710891789000237441206592688662727, 55667676146925661652742319412294758280)` | Learned: p%210=121, q%210=187, ln(q/p)=3.58 | `open_book_fit` (0p) | `m=7290286669826149724352211656871134295, d=30661939778971941252414591287802301313` | `[OPEN (Tr]` `1444189836254125711*51561580771771805257, d=30661939778971941252414591287802301313, m=7290286669826149724352211656871134295` | **OK** |
-| #147 | `OPEN_BOOK_TRAIN` | `(23, 50813436392506543329440680404832259801, 13845785192942231398721235156660178116)` | Learned: p%210=61, q%210=11, ln(q/p)=31.27 | `open_book_fit` (0p) | `m=10357536444725586703407907910262071379, d=48604156549312110690948629271715787687` | `[OPEN (Tr]` `1157952230041*43882152539839553722615361, d=48604156549312110690948629271715787687, m=10357536444725586703407907910262071379` | **OK** |
-| #146 | `OPEN_BOOK_TRAIN` | `(23, 73656997758659956972736971936635670687, 59053490551860686043318411497250518967)` | Learned: p%210=157, q%210=31, ln(q/p)=1.82 | `open_book_fit` (0p) | `m=48578956151148272724743427215045281889, d=64049563268399962563424454288934316487` | `[OPEN (Tr]` `3450193699943262667*21348655804417944061, d=64049563268399962563424454288934316487, m=48578956151148272724743427215045281889` | **OK** |
-| #145 | `OPEN_BOOK_TRAIN` | `(11, 55043661549348233764957165439580521929, 45592966805168033902735888848107764711)` | Learned: p%210=23, q%210=23, ln(q/p)=2.57 | `open_book_fit` (0p) | `m=52176480551510265507366383641752165150, d=5003969231758930339644039880889843935` | `[OPEN (Tr]` `2052304026576851903*26820422723215386743, d=5003969231758930339644039880889843935, m=52176480551510265507366383641752165150` | **OK** |
-| #144 | `BLIND_FINAL_TEST` | `(7, 34793740343164838151842028771260261669, 2775794598857188234357070109231803949)` | elim=99.7%, sq_k=[105, 30, 29], lucas_P=[4, 5] | `siqs_entangle_gf2` (870p) | `m=11331272676732598435202288645731350041, d=14911603004213502054347460564913531027` | `[6c031462]` `1477183800146864647*23554103652981824627, d=14911603004213502054347460564913531027, m=11331272676732598435202288645731350041` | **OK** |
-| #144 | `BLIND_FINAL_TEST` | `(7, 25890982412207233629831654252440838587, 21158960148307597768959357269085142735)` | elim=99.7%, sq_k=[51, 26, 29], lucas_P=[3, 6] | `siqs_entangle_gf2` (1002p) | `m=11907157659770107021585702909658360721, d=14794847092689681714128776805921996023` | `[73635a58]` `89085686098457*290630106205756391247091, d=14794847092689681714128776805921996023, m=11907157659770107021585702909658360721` | **OK** |
-| #144 | `BLIND_PRACTICE` | `(13, 26109684826404573736998825437922803159, 15443521091378779215009075443479858687)` | elim=99.6%, sq_k=[35, 2, 22], lucas_P=[15, 27] | `siqs_entangle_gf2` (1046p) | `m=6461208202455288405915864879594001861, d=10042186471694066817714688420574683477` | `[873ec3a0]` `3517194196349439289*7423441348079186831, d=10042186471694066817714688420574683477, m=6461208202455288405915864879594001861` | **OK** |
-| #144 | `BLIND_PRACTICE` | `(5, 41289704998882744290063642876893181643, 11101138251617341343243552219699300516)` | elim=99.8%, sq_k=[7, 21, 2], lucas_P=[3, 4] | `siqs_entangle_gf2` (1486p) | `m=41270665455518571655060175043945208572, d=24773822999329646426637404308027119029` | `[eb5383bc]` `168186319935017429*245499782710246299167, d=24773822999329646426637404308027119029, m=41270665455518571655060175043945208572` | **OK** |
+| #174 | `BLIND_FINAL_TEST` | `(23, 705770955736607208963923345266844896521023083, 561047598111635268909770436053697679233824579)` | elim=99.6%, sq_k=[35, 11, 17], lucas_P=[3, 4] | `siqs_c128_2lp` (342p) | `m=290374926634193759417093590133449846472803941, d=521656793370535763146868912642069098574424807` | `[4562185b]` `1380933456424072354763*511082523530280259740641, d=521656793370535763146868912642069098574424807, m=290374926634193759417093590133449846472803941` | **OK** |
+| #174 | `BLIND_FINAL_TEST` | `(11, 462246189715132849523706726817720054676759209, 200721079167476597727573587740143284305442479)` | elim=99.6%, sq_k=[34, 22, 15], lucas_P=[9, 11] | `siqs_c128_2lp` (188p) | `m=169778070960455007143251892749307894929540164, d=126067142649581686233632934862370114981650211` | `[992b057b]` `1201375005197623948889*384764280691102120092881, d=126067142649581686233632934862370114981650211, m=169778070960455007143251892749307894929540164` | **OK** |
+| #174 | `BLIND_PRACTICE` | `(7, 603916249585664730826123356102447353744502287, 208182402691003351138383904478703346094653089)` | elim=99.7%, sq_k=[70, 65, 46], lucas_P=[3, 5] | `siqs_c128_2lp` (179p) | `m=50890432055279218622328853747393898542697191, d=172547499881618494521492113210008155028168999` | `[e94f1f00]` `670802604617111345669*900289064814194034565123, d=172547499881618494521492113210008155028168999, m=50890432055279218622328853747393898542697191` | **OK** |
+| #174 | `BLIND_PRACTICE` | `(11, 597580742522468846612200549118424540642450577, 72657715363131495611458173852005884151982376)` | elim=99.7%, sq_k=[34, 91, 85], lucas_P=[3, 9] | `siqs_c128_2lp` (165p) | `m=429830146242352632093726482912869554304068339, d=434604176379977342989998931703715422921902851` | `[8ccb5ed3]` `628113389386676084687*951389912426447448749471, d=434604176379977342989998931703715422921902851, m=429830146242352632093726482912869554304068339` | **OK** |
+| #174 | `OPEN_BOOK_TRAIN` | `(11, 678411883239846898445979302070239224873190239, 475049876161783075432662308782965636929232801)` | Learned: p%210=179, q%210=41, ln(q/p)=4.91 | `open_book_fit` (0p) | `m=294944724863281289541045580209337098577952108, d=370042845403552853697640329665205980474912771` | `[OPEN (Tr]` `2238050219249388004199*303126300475677947845961, d=370042845403552853697640329665205980474912771, m=294944724863281289541045580209337098577952108` | **OK** |
+| #173 | `BLIND_FINAL_TEST` | `(257, 255905148802993924351227370089624239651502473, 106992713253278755436743621461381684232083659)` | elim=99.6%, sq_k=[55, 15, 47], lucas_P=[3, 4] | `siqs_c128_2lp` (196p) | `m=133124846298426184823179565238450123511798604, d=250926449409939567846294249433329543809137841` | `[929dfa1e]` `6410536985434263435847*39919455949548408112559, d=250926449409939567846294249433329543809137841, m=133124846298426184823179565238450123511798604` | **OK** |
+| #173 | `BLIND_FINAL_TEST` | `(257, 315535783961047094966905274478553518113903059, 105149910338662309852270292437283892702882201)` | elim=99.5%, sq_k=[26, 14, 91], lucas_P=[4, 6] | `siqs_c128_2lp` (151p) | `m=205436023232117083590048674894207106213217404, d=294663767123156820202513132070738654993600513` | `[f2a37678]` `7994852705434149739417*39467366765440908516427, d=294663767123156820202513132070738654993600513, m=205436023232117083590048674894207106213217404` | **OK** |
+| #173 | `BLIND_PRACTICE` | `(29, 189290905833084118001999400708501455820088991, 187224016513584042804991667561890780441521065)` | elim=99.6%, sq_k=[29, 33, 41], lucas_P=[5, 15] | `siqs_c128_2lp` (184p) | `m=103055299121536720444203270345860423138188103, d=150127270143480507380869090540143822227529677` | `[0eafe423]` `7005551835783432549349*27020127788679144132659, d=150127270143480507380869090540143822227529677, m=103055299121536720444203270345860423138188103` | **OK** |
+| #173 | `BLIND_PRACTICE` | `(23, 211431448817443673371982266360893701484078089, 190286443530295342318908720757392035684659259)` | elim=99.6%, sq_k=[43, 11, 14], lucas_P=[4, 11] | `siqs_c128_2lp` (209p) | `m=121338415840384310356627382895877031887657714, d=147082747003439077128175953455018930142705767` | `[66775140]` `925676094417087043031*228407593209572316895519, d=147082747003439077128175953455018930142705767, m=121338415840384310356627382895877031887657714` | **OK** |
+| #173 | `OPEN_BOOK_TRAIN` | `(13, 338777881352045249423365590076288033622703337, 67332378847288904005132272013093870034752979)` | Learned: p%210=43, q%210=199, ln(q/p)=3.00 | `open_book_fit` (0p) | `m=54519288868774249022707391229973725791287929, d=260598370270804038017906869513259388219046597` | `[OPEN (Tr]` `4103608059030058019113*82556100991798879923649, d=260598370270804038017906869513259388219046597, m=54519288868774249022707391229973725791287929` | **OK** |
 
 ## 5. Hypothesis & Pattern Ledger (Latest 12)
 | Bits | Source | Pattern | Rule / Formula | Practice Lift | Blind Test Lift | Status |
 |---:|---|---|---|---:|---:|:---:|
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_2310`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_67`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_2310`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`min_sq_overhang`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_71`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 126b | `python_ml` | Compression + ECM + Lucas + Atlas (`mantissa_2`) | Eliminated 0.0% Mod-210 pairs; trained 432 keys; saved 0.0 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 125b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_79`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 124b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_31`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 123b | `python_ml` | Compression + ECM + Lucas + Atlas (`frac_below_ceil_sq`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.2 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 122b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_29`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.3 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 121b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_83`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 8.8 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
-| 120b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_210`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 149b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_67`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.2 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 148b | `python_ml` | Compression + ECM + Lucas + Atlas (`mantissa_2`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 5.6 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
+| 147b | `python_ml` | Compression + ECM + Lucas + Atlas (`min_sq_overhang`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 6.0 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
+| 146b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_97`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.5 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 145b | `python_ml` | Compression + ECM + Lucas + Atlas (`popcount_n`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 144b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_41`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 11.3 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
+| 143b | `python_ml` | Compression + ECM + Lucas + Atlas (`popcount_n`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 9.8 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
+| 142b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_59`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.3 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 141b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_210`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.3 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 140b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_29`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 5.9 probes | `+0.0%` | `+0.0%` | **VERIFIED** |
+| 139b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_low_bit_5`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.4 probes | `+0.0%` | `+0.0%` | **REJECTED** |
+| 138b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_97`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 0.3 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 
 ## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training & Simulator)
 | Cycle | Bits | Public `(e, n, c)` | Unsealed `q/p` | AI Pred `q/p` | Probes | Stop Reason |
@@ -151,8 +153,6 @@ _MOD420_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71
 _MOD630_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209, 211, 221, 223, 227, 229, 233, 239, 241, 247, 251, 253, 257, 263, 269, 271, 277, 281, 283, 289, 293, 299, 307, 311, 313)
 _T16_CURVES = ((83521, 57600, 18, 1), (62742241, 38937600, 32, 9))
 _DEF_VANGUARD = (6, 23, 11, 17)
-_DEF_BATCH_B = (29, 37, 7, 13, 19, 31)
-_DEF_BATCH_C = (41, 43, 47, 53, 59, 61)
 
 
 def _pxz48(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
@@ -626,50 +626,50 @@ def _run_lucas_phase(
     return 0, ""
 
 
-def _scale_compression_params(
-    n_bits: int, ks_score: float, fb_scale: float, w_scale: float, use_siqs: bool,
-) -> tuple[int, int, int]:
+def _scale_hyper_siqs(
+    n_bits: int, ks_score: float, gmap: dict,
+) -> tuple[int, int, int, int, bool]:
     """
-    Continuous subexponential scaling law (72b -> 140b+) with public KS-Entanglement boost:
-    Low-resonance keys (ks_score < 4.45, r = -0.676) automatically get a wider factor base & sieve.
+    v11.0 Self-Fitting Subexponential Scaling Law (72b -> 200b+):
+    Reads online-fitted formula genes (`fb_anchor`, `fb_slope`, `m_anchor`, `m_slope`, `ks_alpha`)
+    learned automatically by `local_evolution.py`, and adapts each key via its public KS score.
     """
-    if not use_siqs:
-        fb = int(1100.0 * math.exp(0.062 * max(0, n_bits - 74)))
-        hw = int(14000.0 * math.exp(0.052 * max(0, n_bits - 74)))
-        mb = min(90, 28 + max(0, n_bits - 74) * 2)
-    else:
-        fb = int(3400.0 * math.exp(0.063 * max(0, n_bits - 96)))
-        hw = int(26000.0 * math.exp(0.032 * max(0, n_bits - 96)))
-        mb = min(320, 75 + max(0, n_bits - 96) * 6)
+    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 12800.0))))
+    fb_slope = max(0.025, min(0.055, float(gmap.get("fb_slope", 0.0390))))
+    m_anchor = max(24000.0, min(90000.0, float(gmap.get("m_anchor", 46000.0))))
+    m_slope = max(0.015, min(0.042, float(gmap.get("m_slope", 0.0265))))
+    ks_alpha = max(0.0, min(0.20, float(gmap.get("ks_alpha", 0.075))))
+    fb_scale = max(0.60, min(1.85, float(gmap.get("qs_fb_scale", 1.0))))
+    w_scale = max(0.60, min(1.85, float(gmap.get("qs_width_scale", 1.0))))
+    base_lp = max(48, min(175, int(gmap.get("lp_mult", 95))))
+    lp2_min_b = max(92, min(140, int(gmap.get("siqs_2lp_min_bits", 108))))
 
-    if ks_score < 4.45:
-        fb = int(fb * 1.12)
-        hw = int(hw * 1.08)
-    elif ks_score > 5.35:
-        fb = int(fb * 0.92)
+    db = float(n_bits - 126)
+    ks_delta = max(-1.2, min(1.2, 4.85 - ks_score))
+    ks_boost = math.exp(ks_alpha * ks_delta)
 
-    fb = max(600, min(28000, int(fb * fb_scale)))
-    hw = max(8000, min(90000, int(hw * w_scale)))
-    return fb, hw, mb
+    fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * ks_boost)
+    hw = int(m_anchor * math.exp(m_slope * db) * w_scale * (1.0 + 0.04 * ks_delta))
+    fb = max(1200, min(175000, fb))
+    hw = max(14000, min(294912, hw))
+    max_polys = max(140, min(2000, int(110.0 * math.exp(0.048 * max(0.0, n_bits - 110)))))
+    lp_mult = max(56, min(180, base_lp + max(0, (n_bits - 126) // 2)))
+    use_2lp = (n_bits >= lp2_min_b) and bool(gmap.get("use_2lp", True))
+    return fb, hw, max_polys, lp_mult, use_2lp
 
 
-def _run_entangle_compression(
-    n: int, n_bits: int, fb_scale: float, w_scale: float,
-    siqs_min_bits: int, lp_mult: int, budget: ProbeBudget,
-) -> tuple[int, str]:
-    if budget.limit - budget.used < 60:
+def _run_hyper_siqs(n: int, n_bits: int, gmap: dict, budget: ProbeBudget) -> tuple[int, str]:
+    if budget.limit - budget.used < 44:
         return 0, ""
-    k_ent, ks_sc = budget.qs_entangle_k(n, 255)
-    use_siqs = n_bits >= siqs_min_bits
-    fb_b, hw, max_u = _scale_compression_params(n_bits, ks_sc, fb_scale, w_scale, use_siqs)
-    if use_siqs:
-        hit = budget.siqs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_u, lp_mult=lp_mult)
-        if 1 < hit < n:
-            return hit, "siqs_entangle_gf2"
-    else:
-        hit = budget.qs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_blocks=max_u)
-        if 1 < hit < n:
-            return hit, "qs_entangle_gf2"
+    max_k = 383 if n_bits >= 116 else 255
+    k_ent, ks_sc = budget.qs_entangle_k(n, max_k)
+    fb_b, hw, max_p, lp_m, use_2lp = _scale_hyper_siqs(n_bits, ks_sc, gmap)
+    hit = budget.siqs_compress_factor(
+        n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_p,
+        lp_mult=lp_m, use_2lp=use_2lp, ks_score=ks_sc,
+    )
+    if 1 < hit < n:
+        return hit, "siqs_c128_2lp" if use_2lp else "siqs_entangle_gf2"
     return 0, ""
 
 
@@ -736,23 +736,18 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v10.0 Autonomous Genome Parameters (SIQS Multiple-Polynomial + Entanglement Auto-Scaler)
-    qs_mode = str(gmap.get("qs_mode") or "siqs_adaptive")
+    # v11.0 Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits)
+    qs_mode = str(gmap.get("qs_mode") or "siqs_hyper")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
-    siqs_min_bits = max(84, min(115, int(gmap.get("siqs_min_bits", 94))))
-    skip_ecm_bits = max(88, min(130, int(gmap.get("skip_ecm_above_bits", 100))))
-    qs_fb_scale = max(0.65, min(1.80, float(gmap.get("qs_fb_scale", 1.0))))
-    qs_w_scale = max(0.65, min(1.80, float(gmap.get("qs_width_scale", 1.0))))
-    lp_mult = max(40, min(150, int(gmap.get("lp_mult", 85))))
+    skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
     lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
     lucas_k_max = max(60, min(240, int(gmap.get("lucas_k_max", 120))))
     ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 4))))
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    # High-bit Direct SIQS Fast-Path (skips wasted 180-probe ECM Vanguard at >= 100b!)
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_adaptive", "siqs_direct", "qs_early"):
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
@@ -767,14 +762,14 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     raw_seeds = hints.get("lucas_seeds") or (3, 4, 5)
     seeds = tuple(raw_seeds)[:3] if len(raw_seeds) >= 3 else (3, 4, 5)
 
-    # Phase 1: Fast Vanguard 6-Curve Stage 1 (snaps small/unbalanced primes on <100b keys)
+    # Phase 1: Fast Vanguard 6-Curve ECM Stage 1 (for <96b keys or unbalanced factors)
     hit, tag, vanguard = _run_vanguard_s1(v_sigs, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
     if hit:
         return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    # Phase 2: Early SIQS/QS Compression (when qs_mode is siqs_adaptive / qs_early)
-    if n_bits >= qs_min_bits and n_bits < skip_ecm_bits and qs_mode in ("siqs_adaptive", "qs_early", "siqs_direct"):
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    # Phase 2: Early Hyper-SIQS Compression
+    if n_bits >= qs_min_bits and n_bits < skip_ecm_bits and qs_mode != "after_vanguard":
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
@@ -791,9 +786,9 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
             if res:
                 return res
 
-    # Phase 5: After-Vanguard Compression (when qs_mode == 'after_vanguard')
-    if n_bits >= qs_min_bits and qs_mode == "after_vanguard":
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    # Phase 5: Fallback Hyper-SIQS
+    if n_bits >= qs_min_bits:
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 

@@ -1,15 +1,22 @@
 {
-  "version": "10.0-siqs-auto",
-  "generation": 9,
-  "bits_tuned_for": 104,
-  "phase_order": "siqs_adaptive",
-  "qs_mode": "siqs_adaptive",
+  "version": "11.0-hyper-siqs-auto",
+  "generation": 10,
+  "bits_tuned_for": 126,
+  "phase_order": "siqs_hyper",
+  "qs_mode": "siqs_hyper",
   "qs_min_bits": 72,
-  "siqs_min_bits": 94,
-  "skip_ecm_above_bits": 100,
+  "siqs_min_bits": 92,
+  "siqs_2lp_min_bits": 108,
+  "use_2lp": true,
+  "skip_ecm_above_bits": 96,
+  "fb_anchor": 12800.0,
+  "fb_slope": 0.039,
+  "m_anchor": 46000.0,
+  "m_slope": 0.0265,
+  "ks_alpha": 0.075,
   "qs_fb_scale": 1.0,
   "qs_width_scale": 1.0,
-  "lp_mult": 85,
+  "lp_mult": 95,
   "lucas_wheel": 630,
   "lucas_streams": 4,
   "ecm_wheel": 420,
@@ -55,11 +62,21 @@
   "underperform_streak": 0,
   "prev_champion": null,
   "tested_signatures": [],
+  "scaling_memory": {
+    "126": {
+      "bits": 126,
+      "acc": 1.0,
+      "avg_probes": 159.9,
+      "fb_eff": 12800.0,
+      "m_eff": 46000.0,
+      "lp_mult": 95
+    }
+  },
   "arch_bandit": {
-    "SIQS_siqs_adaptive_fb1.0_lp85": {
-      "trials": 22,
-      "acc_sum": 22.0,
-      "probe_sum": 11186.2
+    "HYPER_2LP1_fb1.0_lp95": {
+      "trials": 24,
+      "acc_sum": 24.0,
+      "probe_sum": 5797.8
     }
   },
   "engine_bandit": {
@@ -99,9 +116,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 92,
-      "wins": 92,
-      "probe_sum": 368.0
+      "trials": 142,
+      "wins": 142,
+      "probe_sum": 568.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -137,6 +154,11 @@
       "trials": 1554,
       "wins": 1554,
       "probe_sum": 805300.0
+    },
+    "siqs_c128_2lp": {
+      "trials": 1678,
+      "wins": 1678,
+      "probe_sum": 417248.0
     }
   },
   "sigma_bandit": {
@@ -177,7 +199,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 54,
+      "trials": 78,
       "reward": 5.2083
     },
     "109": {
@@ -245,15 +267,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 53,
+      "trials": 77,
       "reward": 5.125
     },
     "23": {
-      "trials": 53,
+      "trials": 77,
       "reward": 5.125
     },
     "11": {
-      "trials": 53,
+      "trials": 77,
       "reward": 5.125
     },
     "29": {
@@ -287,22 +309,22 @@
   },
   "formula_findings": [
     {
-      "target": "probes_used",
-      "formula": "674.918 + -1827.936 * (pub_shadow_ratio - ks_entangle)^2",
-      "val_score": 0.0579,
+      "target": "siqs_log_probes_scaling_law",
+      "formula": "ln(probes) = 9.125 + -0.0167*bits -0.275*ks_entangle (doubles/6931.5b)",
+      "val_score": 0.1677,
       "verified": 1
     },
     {
-      "target": "shadow_collapse_pct",
-      "formula": "29.300 + 4.019 * (log_e - ks_entangle)",
-      "val_score": 0.0072,
-      "verified": 0
+      "target": "ks_entangle_signal_149b",
+      "formula": "corr(ks_entangle_k383, ln(probes)) = -0.512 (N=137 keys)",
+      "val_score": 0.2622,
+      "verified": 1
     },
     {
-      "target": "engine_route_siqs_vs_group",
-      "formula": "linear_router(top=pub_shadow_ratio, base=0.990, val=0.990)",
-      "val_score": 0.0,
-      "verified": 0
+      "target": "hyper_siqs_dominance",
+      "formula": "siqs_win_share=97.4% across 1000 cataloged keys",
+      "val_score": 0.974,
+      "verified": 1
     }
   ],
   "history": [
@@ -377,8 +399,16 @@
       "prac_acc": 0.0,
       "test_acc": 0.0,
       "test_probes": 0.0
+    },
+    {
+      "gen": 10,
+      "bits": 126,
+      "mutation": "AUTO_UPGRADE_v11.0_HyperSIQS_C128_2LP",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9861
+  "last_siqs_win_share": 0.9722
 }
