@@ -208,52 +208,6 @@ def _run_vanguard_s1(
     return 0, "", pool
 
 
-def _run_ecm_batch_s1_fused(
-    sigmas: tuple[int, ...], k_s1: int, p_w3_ecm: tuple[int, ...], n: int, budget: ProbeBudget,
-) -> tuple[int, str, list[tuple[int, int, int]]]:
-    c_s1 = (k_s1.bit_length() + 11) // 12
-    pool: list[tuple[int, int, int]] = []
-    starts: list[tuple[int, int, int]] = []
-    zprod = 1
-    for sig in sigmas:
-        if budget.used + c_s1 + 3 > budget.limit:
-            break
-        x, z, a24 = budget.ecm_curve(sig, n)
-        if x == 0:
-            if 1 < z < n:
-                return z, "ecm_wave1", pool
-            continue
-        if z == 0:
-            continue
-        x1, z1 = budget.ecm_mul(x, z, k_s1, a24, n)
-        starts.append((x, z, a24))
-        pool.append((x1, z1, a24))
-        zprod = (zprod * z1) % n
-    if not pool or budget.used >= budget.limit:
-        return 0, "", pool
-    g = budget.gcd(zprod, n)
-    if 1 < g < n:
-        return g, "ecm_s1_fused", pool
-    if g == n:
-        clean_pool: list[tuple[int, int, int]] = []
-        for idx_c in range(len(pool)):
-            if budget.used + 4 >= budget.limit:
-                break
-            x1, z1, a24 = pool[idx_c]
-            gc = budget.gcd(z1, n)
-            if 1 < gc < n:
-                return gc, "ecm_s1_fused", clean_pool
-            if gc == 1:
-                clean_pool.append((x1, z1, a24))
-            else:
-                sx, sz, sa = starts[idx_c]
-                f = _split_ecm_wave(sx, sz, sa, _P_W1 + _P_W2 + p_w3_ecm, n, budget)
-                if 1 < f < n:
-                    return f, "ecm_s1_fused", clean_pool
-        return 0, "", clean_pool
-    return 0, "", pool
-
-
 def _build_3curve_mod420_babies(
     c0: tuple[int, int, int], c1: tuple[int, int, int], c2: tuple[int, int, int],
     n: int, budget: ProbeBudget,
@@ -470,63 +424,34 @@ def _build_2stream_mod630_babies(vA: int, vB: int, n: int, budget: ProbeBudget) 
     return bA, bB
 
 
-def _build_1stream_mod630_babies(vA: int, n: int, budget: ProbeBudget) -> list[int]:
-    v30A, pA, cA = _init_mod30_seed(vA, n, budget)
-    bA = [cA[0], cA[2], cA[3], cA[4], cA[5], cA[6], cA[7]]
-    for m in range(1, 11):
-        if budget.used >= budget.limit:
-            break
-        budget.step()
-        nA0, nA1, nA2, nA3 = (cA[0] * v30A - pA[0]) % n, (cA[1] * v30A - pA[1]) % n, (cA[2] * v30A - pA[2]) % n, (cA[3] * v30A - pA[3]) % n
-        nA4, nA5, nA6, nA7 = (cA[4] * v30A - pA[4]) % n, (cA[5] * v30A - pA[5]) % n, (cA[6] * v30A - pA[6]) % n, (cA[7] * v30A - pA[7]) % n
-        pA, cA = cA, [nA0, nA1, nA2, nA3, nA4, nA5, nA6, nA7]
-        base = 30 * m
-        if (base + 1) in _MOD630_RES: bA.append(nA0)
-        if (base + 7) in _MOD630_RES: bA.append(nA1)
-        if (base + 11) in _MOD630_RES: bA.append(nA2)
-        if (base + 13) in _MOD630_RES: bA.append(nA3)
-        if (base + 17) in _MOD630_RES: bA.append(nA4)
-        if (base + 19) in _MOD630_RES: bA.append(nA5)
-        if (base + 23) in _MOD630_RES: bA.append(nA6)
-        if (base + 29) in _MOD630_RES: bA.append(nA7)
-    return bA
-
-
 def _lucas_mod630_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
-    ns = len(v_list)
-    if ns < 4 or budget.used + 60 >= budget.limit:
+    if len(v_list) < 4 or budget.used + 60 >= budget.limit:
         return 0
     b0, b1 = _build_2stream_mod630_babies(v_list[0], v_list[1], n, budget)
     b2, b3 = _build_2stream_mod630_babies(v_list[2], v_list[3], n, budget)
-    use5 = ns >= 5
-    b4 = _build_1stream_mod630_babies(v_list[4], n, budget) if use5 else []
-    if len(b0) < 72 or len(b2) < 72 or (use5 and len(b4) < 72) or budget.used + 16 >= budget.limit:
+    if len(b0) < 72 or len(b2) < 72 or budget.used + 16 >= budget.limit:
         return 0
     vS0, vc0 = budget.lucas_v(v_list[0], 630, n), budget.lucas_v(v_list[0], 1260, n)
     vS1, vc1 = budget.lucas_v(v_list[1], 630, n), budget.lucas_v(v_list[1], 1260, n)
     vS2, vc2 = budget.lucas_v(v_list[2], 630, n), budget.lucas_v(v_list[2], 1260, n)
     vS3, vc3 = budget.lucas_v(v_list[3], 630, n), budget.lucas_v(v_list[3], 1260, n)
-    vS4, vc4 = (budget.lucas_v(v_list[4], 630, n), budget.lucas_v(v_list[4], 1260, n)) if use5 else (2, 2)
-    vp0, vp1, vp2, vp3, vp4 = vS0, vS1, vS2, vS3, vS4
+    vp0, vp1, vp2, vp3 = vS0, vS1, vS2, vS3
     prod, steps = 1, 0
-    sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
+    sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3
     for k in range(2, k_max + 1):
         if budget.used + 2 >= budget.limit:
             break
         budget.step()
         p01 = (_pv72(vc0, b0, n) * _pv72(vc1, b1, n)) % n
         p23 = (_pv72(vc2, b2, n) * _pv72(vc3, b3, n)) % n
-        prod = (prod * p01 * p23 * _pv72(vc4, b4, n)) % n if use5 else (prod * p01 * p23) % n
+        prod = (prod * p01 * p23) % n
         steps += 1
         if (steps & 15) == 0 or k == k_max:
             g = budget.gcd(prod, n)
             if 1 < g < n:
                 return g
             if g == n:
-                streams = [(sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2), (sp3, sc3, b3, vS3)]
-                if use5:
-                    streams.append((sp4, sc4, b4, vS4))
-                for spx, scx, bx, vSx in streams:
+                for spx, scx, bx, vSx in ((sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2), (sp3, sc3, b3, vS3)):
                     if budget.used >= budget.limit:
                         break
                     budget.step()
@@ -539,10 +464,8 @@ def _lucas_mod630_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBud
         vp1, vc1 = vc1, (vc1 * vS1 - vp1) % n
         vp2, vc2 = vc2, (vc2 * vS2 - vp2) % n
         vp3, vc3 = vc3, (vc3 * vS3 - vp3) % n
-        if use5:
-            vp4, vc4 = vc4, (vc4 * vS4 - vp4) % n
         if steps == 0:
-            sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
+            sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3
     return 0
 
 
@@ -583,32 +506,50 @@ def _run_lucas_phase(
     return 0, ""
 
 
-def _qs_params_for_bits(n_bits: int, fb_scale: float, w_scale: float) -> tuple[int, int, int]:
-    if n_bits <= 76:
-        fb, hw, mb = 1100, 14000, 28
-    elif n_bits <= 82:
-        fb, hw, mb = 1550, 22000, 44
-    elif n_bits <= 87:
-        fb, hw, mb = 2100, 28000, 52
-    elif n_bits <= 92:
-        fb, hw, mb = 2750, 34000, 62
-    elif n_bits <= 98:
-        fb, hw, mb = 3600, 42000, 74
+def _scale_compression_params(
+    n_bits: int, ks_score: float, fb_scale: float, w_scale: float, use_siqs: bool,
+) -> tuple[int, int, int]:
+    """
+    Continuous subexponential scaling law (72b -> 140b+) with public KS-Entanglement boost:
+    Low-resonance keys (ks_score < 4.45, r = -0.676) automatically get a wider factor base & sieve.
+    """
+    if not use_siqs:
+        fb = int(1100.0 * math.exp(0.062 * max(0, n_bits - 74)))
+        hw = int(14000.0 * math.exp(0.052 * max(0, n_bits - 74)))
+        mb = min(90, 28 + max(0, n_bits - 74) * 2)
     else:
-        fb, hw, mb = 4600, 50000, 88
-    fb = max(600, min(6000, int(fb * fb_scale)))
-    hw = max(8000, min(60000, int(hw * w_scale)))
+        fb = int(3400.0 * math.exp(0.063 * max(0, n_bits - 96)))
+        hw = int(26000.0 * math.exp(0.032 * max(0, n_bits - 96)))
+        mb = min(320, 75 + max(0, n_bits - 96) * 6)
+
+    if ks_score < 4.45:
+        fb = int(fb * 1.12)
+        hw = int(hw * 1.08)
+    elif ks_score > 5.35:
+        fb = int(fb * 0.92)
+
+    fb = max(600, min(28000, int(fb * fb_scale)))
+    hw = max(8000, min(90000, int(hw * w_scale)))
     return fb, hw, mb
 
 
-def _run_qs_entangle_compress(n: int, n_bits: int, fb_scale: float, w_scale: float, budget: ProbeBudget) -> tuple[int, str]:
+def _run_entangle_compression(
+    n: int, n_bits: int, fb_scale: float, w_scale: float,
+    siqs_min_bits: int, lp_mult: int, budget: ProbeBudget,
+) -> tuple[int, str]:
     if budget.limit - budget.used < 60:
         return 0, ""
-    k_ent, _ = budget.qs_entangle_k(n)
-    fb_b, hw, mb = _qs_params_for_bits(n_bits, fb_scale, w_scale)
-    hit = budget.qs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_blocks=mb)
-    if 1 < hit < n:
-        return hit, "qs_entangle_gf2"
+    k_ent, ks_sc = budget.qs_entangle_k(n, 255)
+    use_siqs = n_bits >= siqs_min_bits
+    fb_b, hw, max_u = _scale_compression_params(n_bits, ks_sc, fb_scale, w_scale, use_siqs)
+    if use_siqs:
+        hit = budget.siqs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_u, lp_mult=lp_mult)
+        if 1 < hit < n:
+            return hit, "siqs_entangle_gf2"
+    else:
+        hit = budget.qs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_blocks=max_u)
+        if 1 < hit < n:
+            return hit, "qs_entangle_gf2"
     return 0, ""
 
 
@@ -675,19 +616,25 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v9.0 Genome-driven Hybrid Compression Pipeline (ECM + Mod-630 Lucas + QS Entanglement GF(2))
-    qs_mode = str(gmap.get("qs_mode") or "after_vanguard")
+    # v10.0 Autonomous Genome Parameters (SIQS Multiple-Polynomial + Entanglement Auto-Scaler)
+    qs_mode = str(gmap.get("qs_mode") or "siqs_adaptive")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
-    qs_fb_scale = max(0.70, min(1.45, float(gmap.get("qs_fb_scale", 1.0))))
-    qs_w_scale = max(0.70, min(1.45, float(gmap.get("qs_width_scale", 1.0))))
-    lucas_streams = 5 if int(gmap.get("lucas_streams", 4)) >= 5 else 4
+    siqs_min_bits = max(84, min(115, int(gmap.get("siqs_min_bits", 94))))
+    skip_ecm_bits = max(88, min(130, int(gmap.get("skip_ecm_above_bits", 100))))
+    qs_fb_scale = max(0.65, min(1.80, float(gmap.get("qs_fb_scale", 1.0))))
+    qs_w_scale = max(0.65, min(1.80, float(gmap.get("qs_width_scale", 1.0))))
+    lp_mult = max(40, min(150, int(gmap.get("lp_mult", 85))))
     lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
-    lucas_k_max = max(60, min(260, int(gmap.get("lucas_k_max", 135))))
-    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 6))))
-    ecm_k_van = max(35, min(150, int(gmap.get("ecm_k_vanguard", 64))))
+    lucas_k_max = max(60, min(240, int(gmap.get("lucas_k_max", 120))))
+    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 4))))
+    ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
-    b_sigs = _clean_sigmas(gmap.get("batch_b_sigmas"), _DEF_BATCH_B, 6)
-    c_sigs = _clean_sigmas(gmap.get("batch_c_sigmas"), _DEF_BATCH_C, 6)
+
+    # High-bit Direct SIQS Fast-Path (skips wasted 180-probe ECM Vanguard at >= 100b!)
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_adaptive", "siqs_direct", "qs_early"):
+        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+        if hit:
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
 
     kw1 = _build_exp(_W1_CHUNKS, budget)
     kw2 = _build_exp(_W2_CHUNKS, budget)
@@ -697,27 +644,26 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     kw3_full = kw3_ecm * kw3_tail
     kw4 = _build_exp(_W4_EXT_CHUNKS[:lucas_b1_n], budget)
 
-    n_lseeds = lucas_streams - 1
-    raw_seeds = hints.get("lucas_seeds") or (3, 4, 5, 6)
-    seeds = tuple(raw_seeds)[:n_lseeds] if len(raw_seeds) >= n_lseeds else (3, 4, 5, 6)[:n_lseeds]
+    raw_seeds = hints.get("lucas_seeds") or (3, 4, 5)
+    seeds = tuple(raw_seeds)[:3] if len(raw_seeds) >= 3 else (3, 4, 5)
 
-    # Phase 1: Fast Vanguard 6-Curve Stage 1 (snaps small/unbalanced factors in ~200 probes)
+    # Phase 1: Fast Vanguard 6-Curve Stage 1 (snaps small/unbalanced primes on <100b keys)
     hit, tag, vanguard = _run_vanguard_s1(v_sigs, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
     if hit:
         return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    # Optional QS-Early mode (ideal for >= 90-bit balanced rigid keys!)
-    if qs_mode == "qs_early" and n_bits >= qs_min_bits:
-        hit, tag = _run_qs_entangle_compress(n, n_bits, qs_fb_scale, qs_w_scale, budget)
+    # Phase 2: Early SIQS/QS Compression (when qs_mode is siqs_adaptive / qs_early)
+    if n_bits >= qs_min_bits and n_bits < skip_ecm_bits and qs_mode in ("siqs_adaptive", "qs_early", "siqs_direct"):
+        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    # Phase 2: Fast Mod-630 Lucas + Pollard p-1 (snaps smooth p±1 / q±1 up to B2 ~ 85k)
+    # Phase 3: Mod-630 Lucas + Pollard p-1
     hit, tag = _run_lucas_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_k_max, n, budget)
     if hit:
         return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    # Phase 3: Vanguard 6-Curve Mod-420 Stage 2 (snaps smooth ECM group orders cheaply)
+    # Phase 4: Vanguard 6-Curve Mod-420 Stage 2
     if len(vanguard) >= 6 and budget.limit - budget.used >= 115:
         k_ecm = min(ecm_k_van, ((budget.limit - budget.used - 100) * 16) // 17)
         if k_ecm >= 10:
@@ -725,28 +671,10 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
             if res:
                 return res
 
-    # Phase 4: Quadratic Sieve Entanglement Compression + GF(2) Uncompression (crushes rigid keys!)
-    if qs_mode != "qs_early" and qs_mode != "ecm_only" and n_bits >= qs_min_bits:
-        hit, tag = _run_qs_entangle_compress(n, n_bits, qs_fb_scale, qs_w_scale, budget)
+    # Phase 5: After-Vanguard Compression (when qs_mode == 'after_vanguard')
+    if n_bits >= qs_min_bits and qs_mode == "after_vanguard":
+        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
-
-    # Phase 5: Fallback Fused 6-Curve Mod-420 ECM Batches (if probes remain or qs_mode == 'ecm_only')
-    k_s1 = kw1 * kw2 * kw3_ecm
-    s1_est = 6 * (((k_s1.bit_length() + 11) // 12) + 1) + 118
-    for batch_sigmas in (b_sigs, c_sigs):
-        if budget.limit - budget.used < s1_est:
-            break
-        budget.step()
-        hit, tag, pool = _run_ecm_batch_s1_fused(batch_sigmas, k_s1, p_w3_ecm, n, budget)
-        if hit:
-            return _solve(hit, tag) or (None, None, "budget_exhausted")
-        rem = budget.limit - budget.used
-        if len(pool) >= 6 and rem >= 115:
-            k_ecm = min(ecm_k_van + 20, ((rem - 100) * 16) // 17)
-            if k_ecm >= 10:
-                res = _solve(_ecm6_mod420_stage2(pool, n, k_ecm, budget), "ecm6_mod420_stage2")
-                if res:
-                    return res
 
     return None, None, "budget_exhausted"
