@@ -39,44 +39,44 @@
   "best_avg_probes": 1219.7,
   "engine_bandit": {
     "ecm5_mod210_stage2": {
-      "trials": 214,
-      "wins": 214,
-      "probe_sum": 294215.0
+      "trials": 246,
+      "wins": 246,
+      "probe_sum": 337542.0
     },
     "parallel5_lucas_pm1_pp1": {
-      "trials": 80,
-      "wins": 80,
-      "probe_sum": 68863.0
+      "trials": 94,
+      "wins": 94,
+      "probe_sum": 80084.0
     },
     "lucas5_b1": {
-      "trials": 25,
-      "wins": 25,
-      "probe_sum": 10890.0
+      "trials": 30,
+      "wins": 30,
+      "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 62,
+      "trials": 76,
       "wins": 0,
-      "probe_sum": 126610.0
+      "probe_sum": 155204.0
     },
     "ecm_wave1": {
-      "trials": 10,
-      "wins": 10,
-      "probe_sum": 741.0
+      "trials": 11,
+      "wins": 11,
+      "probe_sum": 797.0
     },
     "ecm_wave2": {
-      "trials": 10,
-      "wins": 10,
-      "probe_sum": 8113.0
+      "trials": 11,
+      "wins": 11,
+      "probe_sum": 9369.0
     },
     "ecm_wave3": {
-      "trials": 27,
-      "wins": 27,
-      "probe_sum": 19209.0
+      "trials": 31,
+      "wins": 31,
+      "probe_sum": 20113.0
     },
     "ml_cipher_lap_root": {
-      "trials": 4,
-      "wins": 4,
-      "probe_sum": 16.0
+      "trials": 5,
+      "wins": 5,
+      "probe_sum": 20.0
     }
   },
   "sigma_bandit": {
@@ -133,69 +133,69 @@
       "reward": 0.0833
     },
     "67": {
-      "trials": 5,
-      "reward": 1.7223
+      "trials": 6,
+      "reward": 2.0279
     },
     "43": {
-      "trials": 5,
-      "reward": 1.7223
+      "trials": 6,
+      "reward": 2.0279
     },
     "197": {
-      "trials": 5,
-      "reward": 1.7223
+      "trials": 6,
+      "reward": 2.0279
     },
     "31": {
-      "trials": 5,
-      "reward": 0.7222
+      "trials": 6,
+      "reward": 0.8889
     },
     "167": {
-      "trials": 5,
-      "reward": 0.7222
+      "trials": 6,
+      "reward": 0.8889
     },
     "139": {
-      "trials": 5,
-      "reward": 0.7222
+      "trials": 6,
+      "reward": 0.8889
     },
     "13": {
-      "trials": 5,
-      "reward": 0.7222
+      "trials": 6,
+      "reward": 0.8889
     },
     "101": {
-      "trials": 5,
-      "reward": 0.7222
+      "trials": 6,
+      "reward": 0.8889
     },
     "113": {
-      "trials": 5,
-      "reward": 0.4028
+      "trials": 6,
+      "reward": 0.4584
     },
     "83": {
-      "trials": 5,
-      "reward": 0.4028
+      "trials": 6,
+      "reward": 0.4584
     },
     "97": {
-      "trials": 5,
-      "reward": 0.4028
+      "trials": 6,
+      "reward": 0.4584
     },
     "193": {
-      "trials": 5,
-      "reward": 0.4028
+      "trials": 6,
+      "reward": 0.4584
     },
     "127": {
-      "trials": 5,
-      "reward": 0.4028
+      "trials": 6,
+      "reward": 0.4584
     }
   },
   "formula_findings": [
     {
       "target": "shadow_collapse_pct",
-      "formula": "44.091 + 1.004 * (n_dr * n_ld)",
-      "val_score": 0.0024,
+      "formula": "44.403 + -1.032 * (bit_density - log_e)",
+      "val_score": 0.0014,
       "verified": 0
     },
     {
       "target": "log_q_over_p",
-      "formula": "6.835 + -1.395 * (n_ld * n_ld)",
-      "val_score": 0.0082,
+      "formula": "6.973 + -1.195 * n_ld",
+      "val_score": 0.0088,
       "verified": 0
     },
     {
@@ -231,5 +231,5 @@
       "test_probes": 1219.7
     }
   ],
-  "last_ecm_win_share": 0.6528
+  "last_ecm_win_share": 0.5278
 }
