@@ -31,8 +31,6 @@ _MOD420_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71
 _MOD630_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209, 211, 221, 223, 227, 229, 233, 239, 241, 247, 251, 253, 257, 263, 269, 271, 277, 281, 283, 289, 293, 299, 307, 311, 313)
 _T16_CURVES = ((83521, 57600, 18, 1), (62742241, 38937600, 32, 9))
 _DEF_VANGUARD = (6, 23, 11, 17)
-_DEF_BATCH_B = (29, 37, 7, 13, 19, 31)
-_DEF_BATCH_C = (41, 43, 47, 53, 59, 61)
 
 
 def _pxz48(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
@@ -506,50 +504,50 @@ def _run_lucas_phase(
     return 0, ""
 
 
-def _scale_compression_params(
-    n_bits: int, ks_score: float, fb_scale: float, w_scale: float, use_siqs: bool,
-) -> tuple[int, int, int]:
+def _scale_hyper_siqs(
+    n_bits: int, ks_score: float, gmap: dict,
+) -> tuple[int, int, int, int, bool]:
     """
-    Continuous subexponential scaling law (72b -> 140b+) with public KS-Entanglement boost:
-    Low-resonance keys (ks_score < 4.45, r = -0.676) automatically get a wider factor base & sieve.
+    v11.0 Self-Fitting Subexponential Scaling Law (72b -> 200b+):
+    Reads online-fitted formula genes (`fb_anchor`, `fb_slope`, `m_anchor`, `m_slope`, `ks_alpha`)
+    learned automatically by `local_evolution.py`, and adapts each key via its public KS score.
     """
-    if not use_siqs:
-        fb = int(1100.0 * math.exp(0.062 * max(0, n_bits - 74)))
-        hw = int(14000.0 * math.exp(0.052 * max(0, n_bits - 74)))
-        mb = min(90, 28 + max(0, n_bits - 74) * 2)
-    else:
-        fb = int(3400.0 * math.exp(0.063 * max(0, n_bits - 96)))
-        hw = int(26000.0 * math.exp(0.032 * max(0, n_bits - 96)))
-        mb = min(320, 75 + max(0, n_bits - 96) * 6)
+    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 12800.0))))
+    fb_slope = max(0.025, min(0.055, float(gmap.get("fb_slope", 0.0390))))
+    m_anchor = max(24000.0, min(90000.0, float(gmap.get("m_anchor", 46000.0))))
+    m_slope = max(0.015, min(0.042, float(gmap.get("m_slope", 0.0265))))
+    ks_alpha = max(0.0, min(0.20, float(gmap.get("ks_alpha", 0.075))))
+    fb_scale = max(0.60, min(1.85, float(gmap.get("qs_fb_scale", 1.0))))
+    w_scale = max(0.60, min(1.85, float(gmap.get("qs_width_scale", 1.0))))
+    base_lp = max(48, min(175, int(gmap.get("lp_mult", 95))))
+    lp2_min_b = max(92, min(140, int(gmap.get("siqs_2lp_min_bits", 108))))
 
-    if ks_score < 4.45:
-        fb = int(fb * 1.12)
-        hw = int(hw * 1.08)
-    elif ks_score > 5.35:
-        fb = int(fb * 0.92)
+    db = float(n_bits - 126)
+    ks_delta = max(-1.2, min(1.2, 4.85 - ks_score))
+    ks_boost = math.exp(ks_alpha * ks_delta)
 
-    fb = max(600, min(28000, int(fb * fb_scale)))
-    hw = max(8000, min(90000, int(hw * w_scale)))
-    return fb, hw, mb
+    fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * ks_boost)
+    hw = int(m_anchor * math.exp(m_slope * db) * w_scale * (1.0 + 0.04 * ks_delta))
+    fb = max(1200, min(175000, fb))
+    hw = max(14000, min(294912, hw))
+    max_polys = max(140, min(2000, int(110.0 * math.exp(0.048 * max(0.0, n_bits - 110)))))
+    lp_mult = max(56, min(180, base_lp + max(0, (n_bits - 126) // 2)))
+    use_2lp = (n_bits >= lp2_min_b) and bool(gmap.get("use_2lp", True))
+    return fb, hw, max_polys, lp_mult, use_2lp
 
 
-def _run_entangle_compression(
-    n: int, n_bits: int, fb_scale: float, w_scale: float,
-    siqs_min_bits: int, lp_mult: int, budget: ProbeBudget,
-) -> tuple[int, str]:
-    if budget.limit - budget.used < 60:
+def _run_hyper_siqs(n: int, n_bits: int, gmap: dict, budget: ProbeBudget) -> tuple[int, str]:
+    if budget.limit - budget.used < 44:
         return 0, ""
-    k_ent, ks_sc = budget.qs_entangle_k(n, 255)
-    use_siqs = n_bits >= siqs_min_bits
-    fb_b, hw, max_u = _scale_compression_params(n_bits, ks_sc, fb_scale, w_scale, use_siqs)
-    if use_siqs:
-        hit = budget.siqs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_u, lp_mult=lp_mult)
-        if 1 < hit < n:
-            return hit, "siqs_entangle_gf2"
-    else:
-        hit = budget.qs_compress_factor(n, k=k_ent, fb_bound=fb_b, half_width=hw, max_blocks=max_u)
-        if 1 < hit < n:
-            return hit, "qs_entangle_gf2"
+    max_k = 383 if n_bits >= 116 else 255
+    k_ent, ks_sc = budget.qs_entangle_k(n, max_k)
+    fb_b, hw, max_p, lp_m, use_2lp = _scale_hyper_siqs(n_bits, ks_sc, gmap)
+    hit = budget.siqs_compress_factor(
+        n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_p,
+        lp_mult=lp_m, use_2lp=use_2lp, ks_score=ks_sc,
+    )
+    if 1 < hit < n:
+        return hit, "siqs_c128_2lp" if use_2lp else "siqs_entangle_gf2"
     return 0, ""
 
 
@@ -616,23 +614,18 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v10.0 Autonomous Genome Parameters (SIQS Multiple-Polynomial + Entanglement Auto-Scaler)
-    qs_mode = str(gmap.get("qs_mode") or "siqs_adaptive")
+    # v11.0 Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits)
+    qs_mode = str(gmap.get("qs_mode") or "siqs_hyper")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
-    siqs_min_bits = max(84, min(115, int(gmap.get("siqs_min_bits", 94))))
-    skip_ecm_bits = max(88, min(130, int(gmap.get("skip_ecm_above_bits", 100))))
-    qs_fb_scale = max(0.65, min(1.80, float(gmap.get("qs_fb_scale", 1.0))))
-    qs_w_scale = max(0.65, min(1.80, float(gmap.get("qs_width_scale", 1.0))))
-    lp_mult = max(40, min(150, int(gmap.get("lp_mult", 85))))
+    skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
     lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
     lucas_k_max = max(60, min(240, int(gmap.get("lucas_k_max", 120))))
     ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 4))))
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    # High-bit Direct SIQS Fast-Path (skips wasted 180-probe ECM Vanguard at >= 100b!)
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_adaptive", "siqs_direct", "qs_early"):
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
@@ -647,14 +640,14 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     raw_seeds = hints.get("lucas_seeds") or (3, 4, 5)
     seeds = tuple(raw_seeds)[:3] if len(raw_seeds) >= 3 else (3, 4, 5)
 
-    # Phase 1: Fast Vanguard 6-Curve Stage 1 (snaps small/unbalanced primes on <100b keys)
+    # Phase 1: Fast Vanguard 6-Curve ECM Stage 1 (for <96b keys or unbalanced factors)
     hit, tag, vanguard = _run_vanguard_s1(v_sigs, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
     if hit:
         return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    # Phase 2: Early SIQS/QS Compression (when qs_mode is siqs_adaptive / qs_early)
-    if n_bits >= qs_min_bits and n_bits < skip_ecm_bits and qs_mode in ("siqs_adaptive", "qs_early", "siqs_direct"):
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    # Phase 2: Early Hyper-SIQS Compression
+    if n_bits >= qs_min_bits and n_bits < skip_ecm_bits and qs_mode != "after_vanguard":
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
@@ -671,9 +664,9 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
             if res:
                 return res
 
-    # Phase 5: After-Vanguard Compression (when qs_mode == 'after_vanguard')
-    if n_bits >= qs_min_bits and qs_mode == "after_vanguard":
-        hit, tag = _run_entangle_compression(n, n_bits, qs_fb_scale, qs_w_scale, siqs_min_bits, lp_mult, budget)
+    # Phase 5: Fallback Hyper-SIQS
+    if n_bits >= qs_min_bits:
+        hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
