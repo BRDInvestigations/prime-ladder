@@ -1,0 +1,235 @@
+{
+  "version": "8.2-auto",
+  "generation": 3,
+  "bits_tuned_for": 81,
+  "phase_order": "vanguard_first",
+  "lucas_b1_chunks": 26,
+  "lucas_k_max": 195,
+  "ecm_wave3_chunks": 8,
+  "ecm_k_vanguard": 155,
+  "ecm_k_batch": 145,
+  "ecm_max_extra_batches": 2,
+  "vanguard_sigmas": [
+    67,
+    43,
+    197
+  ],
+  "batch_b_sigmas": [
+    31,
+    167,
+    139,
+    13,
+    101
+  ],
+  "batch_c_sigmas": [
+    113,
+    83,
+    97,
+    193,
+    127
+  ],
+  "batch_d_sigmas": [
+    11,
+    191,
+    29,
+    199,
+    137
+  ],
+  "best_accuracy": 0.8056,
+  "best_avg_probes": 1219.7,
+  "engine_bandit": {
+    "ecm5_mod210_stage2": {
+      "trials": 176,
+      "wins": 176,
+      "probe_sum": 242782.0
+    },
+    "parallel5_lucas_pm1_pp1": {
+      "trials": 67,
+      "wins": 67,
+      "probe_sum": 58078.0
+    },
+    "lucas5_b1": {
+      "trials": 21,
+      "wins": 21,
+      "probe_sum": 9258.0
+    },
+    "budget_exhausted": {
+      "trials": 54,
+      "wins": 0,
+      "probe_sum": 110274.0
+    },
+    "ecm_wave1": {
+      "trials": 7,
+      "wins": 7,
+      "probe_sum": 518.0
+    },
+    "ecm_wave2": {
+      "trials": 9,
+      "wins": 9,
+      "probe_sum": 6372.0
+    },
+    "ecm_wave3": {
+      "trials": 22,
+      "wins": 22,
+      "probe_sum": 15354.0
+    },
+    "ml_cipher_lap_root": {
+      "trials": 4,
+      "wins": 4,
+      "probe_sum": 16.0
+    }
+  },
+  "sigma_bandit": {
+    "181": {
+      "trials": 1,
+      "reward": 0.3472
+    },
+    "53": {
+      "trials": 1,
+      "reward": 0.3472
+    },
+    "89": {
+      "trials": 1,
+      "reward": 0.3472
+    },
+    "149": {
+      "trials": 1,
+      "reward": 0.1667
+    },
+    "103": {
+      "trials": 1,
+      "reward": 0.1667
+    },
+    "47": {
+      "trials": 1,
+      "reward": 0.1667
+    },
+    "61": {
+      "trials": 1,
+      "reward": 0.1667
+    },
+    "131": {
+      "trials": 1,
+      "reward": 0.1667
+    },
+    "7": {
+      "trials": 1,
+      "reward": 0.0833
+    },
+    "17": {
+      "trials": 1,
+      "reward": 0.0833
+    },
+    "109": {
+      "trials": 1,
+      "reward": 0.0833
+    },
+    "157": {
+      "trials": 1,
+      "reward": 0.0833
+    },
+    "71": {
+      "trials": 1,
+      "reward": 0.0833
+    },
+    "67": {
+      "trials": 4,
+      "reward": 1.3612
+    },
+    "43": {
+      "trials": 4,
+      "reward": 1.3612
+    },
+    "197": {
+      "trials": 4,
+      "reward": 1.3612
+    },
+    "31": {
+      "trials": 4,
+      "reward": 0.5694
+    },
+    "167": {
+      "trials": 4,
+      "reward": 0.5694
+    },
+    "139": {
+      "trials": 4,
+      "reward": 0.5694
+    },
+    "13": {
+      "trials": 4,
+      "reward": 0.5694
+    },
+    "101": {
+      "trials": 4,
+      "reward": 0.5694
+    },
+    "113": {
+      "trials": 4,
+      "reward": 0.3056
+    },
+    "83": {
+      "trials": 4,
+      "reward": 0.3056
+    },
+    "97": {
+      "trials": 4,
+      "reward": 0.3056
+    },
+    "193": {
+      "trials": 4,
+      "reward": 0.3056
+    },
+    "127": {
+      "trials": 4,
+      "reward": 0.3056
+    }
+  },
+  "formula_findings": [
+    {
+      "target": "shadow_collapse_pct",
+      "formula": "44.611 + -1.635 * (n_mod210 - log_e)",
+      "val_score": 0.0026,
+      "verified": 0
+    },
+    {
+      "target": "log_q_over_p",
+      "formula": "6.795 + -1.281 * (n_ld * n_ld)",
+      "val_score": 0.0179,
+      "verified": 0
+    },
+    {
+      "target": "engine_route_lucas_vs_ecm",
+      "formula": "linear_router(top=pub_shadow_ratio, base=0.770, val=0.770)",
+      "val_score": 0.0,
+      "verified": 0
+    }
+  ],
+  "history": [
+    {
+      "gen": 1,
+      "bits": 79,
+      "mutation": "UCB1_Sigma_Refresh",
+      "prac_acc": 0.875,
+      "test_acc": 0.9028,
+      "test_probes": 1156.6
+    },
+    {
+      "gen": 2,
+      "bits": 80,
+      "mutation": "UCB1_Sigma_Refresh",
+      "prac_acc": 0.8472,
+      "test_acc": 0.8611,
+      "test_probes": 1233.9
+    },
+    {
+      "gen": 3,
+      "bits": 81,
+      "mutation": "Wildcard(b1=26,w3=8)",
+      "prac_acc": 0.9028,
+      "test_acc": 0.8056,
+      "test_probes": 1219.7
+    }
+  ],
+  "last_ecm_win_share": 0.5972
+}
