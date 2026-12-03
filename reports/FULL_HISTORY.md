@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `135` | Total Decrypt Runs: `10` | Discovery Atlas Keys: `5184` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `144` | Total Decrypt Runs: `10` | Discovery Atlas Keys: `5832` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -18,6 +18,15 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #144 | **125b** | 72 | -1.057 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `922.6->922.1` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #143 | **124b** | 72 | 0.057 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `865.5->865.1` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
+| #142 | **123b** | 72 | -0.169 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `864.5->864.3` | `2 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #141 | **122b** | 72 | -0.613 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `758.4->758.1` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
+| #140 | **121b** | 72 | -0.346 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `754.5->745.7` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #139 | **120b** | 72 | -0.224 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `773.6->773.2` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #138 | **119b** | 72 | -0.557 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `657.3->656.9` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
+| #137 | **118b** | 72 | -1.681 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `619.0->612.5` | `4 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
+| #136 | **117b** | 72 | -0.292 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `570.4->569.9` | `5 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |
 | #135 | **116b** | 72 | -0.424 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `467.7->461.2` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 70, "ml_cipher_lap_root": 2}` |
 | #134 | **115b** | 72 | -0.085 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `492.3->486.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
 | #133 | **114b** | 72 | -0.246 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `500.0->499.6` | `3 k/s` | Saved | UP! | `{"siqs_entangle_gf2": 72}` |

@@ -3,6 +3,7 @@ import difflib
 import json
 import math
 import os
+import subprocess
 import re
 import time
 from pathlib import Path
@@ -600,7 +601,7 @@ def run_single_cycle(
                 _attach_sim_priors(hard_hints, sim_report)
             except Exception:
                 hard_vault, hard_hints = None, None
-        print(f"[LOCAL EVO v8.3] Running £0.00 architectural tournament for {bits}-bit (stall={active_genome.get('stall_count', 0)})...", flush=True)
+        print(f"[LOCAL EVO] Running £0.00 SIQS/hybrid tournament for {bits}-bit (stall={active_genome.get('stall_count', 0)})...", flush=True)
         loc_res = run_local_genome_tournament(
             current_solver, prac_vault, prac_hints, test_vault, test_hints,
             prac_ml, test_ml, evaluate_blind_vault, bits,
@@ -618,7 +619,7 @@ def run_single_cycle(
             prac_ml = loc_res["new_prac"]
             attach_genome_to_hints(test_hints, active_genome)
             test_ml, test_outputs = _evaluate_blind_vault_with_outputs(current_solver, test_vault, test_hints, PROBE_LIMIT)
-            summary = f"Local Evo v8.3 Gen#{active_genome['generation']} ({loc_res['best_label']}) -> {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p)"
+            summary = f"Local Evo Gen#{active_genome['generation']} ({loc_res['best_label']}) -> {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p)"
             print(f"[LOCAL EVO PROMOTED] {summary}", flush=True)
             with get_conn() as conn:
                 conn.execute(
@@ -626,7 +627,7 @@ def run_single_cycle(
                     (
                         bits, approx_digits, "python_local_evo",
                         f"Auto-Genome Gen#{active_genome['generation']}: {loc_res['best_label']}",
-                        f"L{active_genome.get('lucas_wheel',630)}x{active_genome.get('lucas_streams',5)}/E{active_genome.get('ecm_wheel',420)}, b1={active_genome['lucas_b1_chunks']}, lk={active_genome['lucas_k_max']}, w3={active_genome['ecm_wave3_chunks']}",
+                        f"mode={active_genome.get('qs_mode','siqs_adaptive')}, fb={active_genome.get('qs_fb_scale',1.0)}, w={active_genome.get('qs_width_scale',1.0)}, lp={active_genome.get('lp_mult',85)}",
                         prac_ml["accuracy"] - prac_blind["accuracy"],
                         test_ml["accuracy"] - test_blind["accuracy"],
                         1,
@@ -634,7 +635,7 @@ def run_single_cycle(
                 )
         else:
             active_genome = loc_res["new_genome"]
-            print(f"[LOCAL EVO v8.3] Checked {loc_res['evaluated']} arch mutations in {loc_res['elapsed_s']}s -> kept Gen#{active_genome['generation']} (stall={active_genome.get('stall_count', 0)}).", flush=True)
+            print(f"[LOCAL EVO] Checked {loc_res['evaluated']} mutations in {loc_res['elapsed_s']}s -> kept Gen#{active_genome['generation']} (stall={active_genome.get('stall_count', 0)}).", flush=True)
     active_genome, did_rb, rb_msg = check_and_rollback_genome(active_genome, test_ml["accuracy"], test_blind["accuracy"], bits)
     if did_rb:
         print(f"[SELF-HEAL] {rb_msg}", flush=True)
@@ -1032,10 +1033,10 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
         g_live = load_genome()
         lines.append(
             f"- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#{g_live.get('generation', 0)}` "
-            f"| arch=`L{g_live.get('lucas_wheel', 630)}x{g_live.get('lucas_streams', 5)} / E{g_live.get('ecm_wheel', 420)}` "
-            f"| order=`{g_live.get('phase_order')}` | `b1_ch={g_live.get('lucas_b1_chunks')}` "
-            f"| `lk={g_live.get('lucas_k_max')}` | `w3={g_live.get('ecm_wave3_chunks')}` "
-            f"| extra_b=`{g_live.get('ecm_max_extra_batches')}` | `stall={g_live.get('stall_count', 0)}`"
+            f"| mode=`{g_live.get('qs_mode', 'siqs_adaptive')}` "
+            f"| `fb_scale={g_live.get('qs_fb_scale', 1.0)}` | `w_scale={g_live.get('qs_width_scale', 1.0)}` "
+            f"| `lp_mult={g_live.get('lp_mult', 85)}` | `skip_ecm>={g_live.get('skip_ecm_above_bits', 100)}b` "
+            f"| `stall={g_live.get('stall_count', 0)}`"
         )
     lines.append("")
 
@@ -1139,6 +1140,50 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     return report_md
 
 
+def _remote_stop_requested() -> tuple[bool, str]:
+    """Checks local files AND live origin/main for STOP / STOP.txt or CONTROL.txt == STOP."""
+    for fname in ("STOP", "STOP.txt"):
+        if Path(fname).exists():
+            return True, f"local file '{fname}' detected"
+    ctrl_local = Path("CONTROL.txt")
+    if ctrl_local.exists():
+        try:
+            txt = ctrl_local.read_text(encoding="utf-8", errors="ignore").strip().upper()
+            if txt.startswith("STOP") or txt.startswith("PAUSE") or txt.startswith("HALT"):
+                return True, f"local CONTROL.txt='{txt.splitlines()[0][:24]}'"
+        except Exception:
+            pass
+    try:
+        subprocess.run(
+            ["git", "fetch", "origin", "main", "--depth=1"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
+        )
+        ls = subprocess.run(
+            ["git", "ls-tree", "--name-only", "origin/main"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        if ls.returncode == 0:
+            names = {ln.strip() for ln in ls.stdout.splitlines()}
+            if "STOP" in names or "STOP.txt" in names:
+                return True, "remote STOP file pushed to origin/main"
+            if "CONTROL.txt" in names:
+                sh = subprocess.run(
+                    ["git", "show", "origin/main:CONTROL.txt"],
+                    capture_output=True, text=True, timeout=5, check=False,
+                )
+                if sh.returncode == 0:
+                    rtxt = sh.stdout.strip().upper()
+                    if rtxt.startswith("STOP") or rtxt.startswith("PAUSE") or rtxt.startswith("HALT"):
+                        return True, f"remote CONTROL.txt='{rtxt.splitlines()[0][:24]}'"
+    except Exception:
+        pass
+    return False, ""
+
+
+def _write_chain_status(status: str) -> None:
+    p = Path("data/auto_chain_status.txt")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(status.strip() + "\n", encoding="utf-8")
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt"], default="learn_and_evolve")
@@ -1161,10 +1206,18 @@ def main():
     if args.mode == "learn_and_evolve":
         _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
         t_start = time.monotonic()
+        max_fail_streak = max(1, int(os.getenv("MAX_FAIL_STREAK", "3")))
         no_progress_steps = 0
+        chain_status = "CONTINUE"
         for step in range(args.max_cycles):
-            if step > 0 and (time.monotonic() - t_start) > args.time_budget_sec:
-                print(f"[LOOP] Reached {args.time_budget_sec}s time budget after {step} cycles.", flush=True)
+            stop_now, stop_why = _remote_stop_requested()
+            if stop_now:
+                print(f"[CONTROL] Remote STOP triggered ({stop_why}) — saving progress & stopping cleanly.", flush=True)
+                chain_status = "STOP_MANUAL"
+                break
+            if step > 0 and args.time_budget_sec > 0 and (time.monotonic() - t_start) > args.time_budget_sec:
+                print(f"[CHECKPOINT] Reached {args.time_budget_sec}s save-checkpoint after {step} cycles — committing & ready to continue.", flush=True)
+                chain_status = "CONTINUE"
                 break
             prev = bits
             bits, used_api, run_spent_gbp, run_api_calls, latest_sim = run_single_cycle(
@@ -1172,10 +1225,14 @@ def main():
             )
             if bits == prev and not used_api:
                 no_progress_steps += 1
-                if no_progress_steps >= 2:
+                print(f"[FAIL-SAFE] Below 90% without promotion ({no_progress_steps}/{max_fail_streak} consecutive misses at {bits}-bit).", flush=True)
+                if no_progress_steps >= max_fail_streak:
+                    print(f"[FAIL-SAFE] Hit {max_fail_streak} consecutive misses at {bits}-bit — auto-stopping cleanly.", flush=True)
+                    chain_status = "STOP_STALLED"
                     break
             else:
                 no_progress_steps = 0
+        _write_chain_status(chain_status)
         final_bits = int(get_state()["current_bits"])
         if final_bits > max(6, int(state["current_bits"])):
             tr, _, te = generate_bit_splits(bits=final_bits, target_unique_n=160, seed=88888)
@@ -1203,3 +1260,5 @@ if __name__ == "__main__":
     main()
 
 # [v8.3-auto-patched]
+
+# [v10.1-auto-patched]

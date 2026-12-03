@@ -57,9 +57,9 @@
   "tested_signatures": [],
   "arch_bandit": {
     "SIQS_siqs_adaptive_fb1.0_lp85": {
-      "trials": 13,
-      "acc_sum": 13.0,
-      "probe_sum": 4418.4
+      "trials": 22,
+      "acc_sum": 22.0,
+      "probe_sum": 11186.2
     }
   },
   "engine_bandit": {
@@ -99,9 +99,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 82,
-      "wins": 82,
-      "probe_sum": 328.0
+      "trials": 92,
+      "wins": 92,
+      "probe_sum": 368.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -134,9 +134,9 @@
       "probe_sum": 697.0
     },
     "siqs_entangle_gf2": {
-      "trials": 916,
-      "wins": 916,
-      "probe_sum": 318055.0
+      "trials": 1554,
+      "wins": 1554,
+      "probe_sum": 805300.0
     }
   },
   "sigma_bandit": {
@@ -177,7 +177,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 45,
+      "trials": 54,
       "reward": 5.2083
     },
     "109": {
@@ -245,15 +245,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 44,
+      "trials": 53,
       "reward": 5.125
     },
     "23": {
-      "trials": 44,
+      "trials": 53,
       "reward": 5.125
     },
     "11": {
-      "trials": 44,
+      "trials": 53,
       "reward": 5.125
     },
     "29": {
@@ -288,19 +288,19 @@
   "formula_findings": [
     {
       "target": "probes_used",
-      "formula": "638.025 + -362.762 * ks_entangle",
-      "val_score": 0.085,
+      "formula": "674.918 + -1827.936 * (pub_shadow_ratio - ks_entangle)^2",
+      "val_score": 0.0579,
       "verified": 1
     },
     {
       "target": "shadow_collapse_pct",
-      "formula": "30.030 + 12.803 * (pub_shadow_ratio - n_dr)^2",
-      "val_score": 0.0077,
+      "formula": "29.300 + 4.019 * (log_e - ks_entangle)",
+      "val_score": 0.0072,
       "verified": 0
     },
     {
       "target": "engine_route_siqs_vs_group",
-      "formula": "linear_router(top=log_e, base=0.985, val=0.985)",
+      "formula": "linear_router(top=pub_shadow_ratio, base=0.990, val=0.990)",
       "val_score": 0.0,
       "verified": 0
     }
@@ -380,5 +380,5 @@
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9722
+  "last_siqs_win_share": 0.9861
 }
