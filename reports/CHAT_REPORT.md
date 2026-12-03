@@ -1,11 +1,11 @@
 # Prime Ladder v7.2 (Path B) — Autonomous Compression, ECM & Number Discovery Report
 - **Unlocked AI Stage:** **`81-bit` RSA** (`n <= 2,417,851,639,229,258,349,412,351`, ~`25` digits) | **Interactive Decrypt Limit:** `14 char(s) (A-Z/0-9)` OR integer `<= 1,208,925,819,614,629,174,706,175`
-- **Active Stage Blind Score:** `80.6%` accuracy | `1219.7` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `36` keys/sec
-- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.542, "b2": 0.486, "b3": 0.611, "b4": 0.458, "b5": 0.472, "b6": 0.514, "b7": 0.528, "b8": 0.556, "b9": 0.444, "b10": 0.556, "b11": 0.556, "b12": 0.597, "b13": 0.5}`
-- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `16` API calls vs `75` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `91` cycles | `8` user tests | `2016` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `18048` Mod-210 wheel rules (`27839` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Active Stage Blind Score:** `87.5%` accuracy | `1230.5` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `40` keys/sec
+- **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.528, "b2": 0.5, "b3": 0.431, "b4": 0.5, "b5": 0.569, "b6": 0.5, "b7": 0.514, "b8": 0.5, "b9": 0.444, "b10": 0.5, "b11": 0.486, "b12": 0.486, "b13": 0.5}`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `16` API calls vs `78` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `94` cycles | `8` user tests | `2232` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `18648` Mod-210 wheel rules (`29195` hits) | Full archive: `reports/FULL_HISTORY.md`
 - **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(jacobi_nonres_first)`: `0.0%` | `pollard_p_minus_1_best(base_2)`: `0.0%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `0.0%` | `empirical_lehman_top_k`: `[1, 2, 3, 4, 5, 6]` | `empirical_lehman_peak_rate`: `0.0%` | `ecm_suyama_4curve`: `0.0%`
-- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#3` | order=`vanguard_first` | `lucas_b1_chunks=26` | `lucas_k_max=195` | `ecm_w3=8` | extra_batches=`2`
+- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#5` | arch=`L630x4 / E420` | order=`vanguard_first` | `b1_ch=32` | `lk=140` | `w3=8` | extra_b=`2` | `stall=2`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -22,6 +22,9 @@
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #94 | **81b** | 72 | -0.127 | 99.7% | 81.9% | **87.5%** | `+5.6%` | `1356.6->1230.5` | `40 k/s` | Saved | - | `{"ecm6_mod420_stage2": 39, "ecm_wave3": 4, "ecm_s1_fused": 2, "lucas_mod630_stage2": 12, "budget_exhausted": 9, "ecm_wave1": 2, "lucas_b1": 1, "ecm_wave2": 2, "ml_cipher_lap_root": 1}` |
+| #93 | **81b** | 72 | -0.087 | 99.6% | 84.7% | **86.1%** | `+1.4%` | `1205.7->1122.2` | `45 k/s` | Saved | - | `{"ecm6_mod420_stage2": 37, "lucas_mod630_stage2": 12, "budget_exhausted": 10, "ecm_wave2": 4, "lucas_b1": 3, "ecm_wave1": 2, "ecm_wave3": 2, "ml_cipher_lap_root": 2}` |
+| #92 | **81b** | 72 | -0.294 | 99.6% | 83.3% | **86.1%** | `+2.8%` | `1258.1->1158.9` | `45 k/s` | Saved | - | `{"ecm6_mod420_stage2": 35, "lucas_mod630_stage2": 13, "ecm_s1_fused": 3, "ecm_wave3": 4, "budget_exhausted": 10, "lucas_b1": 3, "ecm_wave2": 3, "ecm_wave1": 1}` |
 | #91 | **81b** | 72 | -0.210 | 99.6% | 84.7% | **80.6%** | `-4.2%` | `1199.9->1219.7` | `36 k/s` | Saved | - | `{"ecm5_mod210_stage2": 32, "budget_exhausted": 14, "parallel5_lucas_pm1_pp1": 14, "ecm_wave2": 1, "ecm_wave3": 4, "lucas5_b1": 5, "ecm_wave1": 1, "ml_cipher_lap_root": 1}` |
 | #90 | **81b** | 72 | -0.576 | 99.6% | 81.9% | **88.9%** | `+6.9%` | `1214.1->1194.5` | `54 k/s` | Saved | - | `{"budget_exhausted": 8, "ecm_wave3": 5, "parallel5_lucas_pm1_pp1": 13, "lucas5_b1": 4, "ecm5_mod210_stage2": 38, "ecm_wave1": 3, "ecm_wave2": 1}` |
 | #89 | **81b** | 72 | -0.031 | 99.6% | 70.8% | **77.8%** | `+6.9%` | `1413.3->1320.3` | `36 k/s` | Saved | - | `{"parallel5_lucas_pm1_pp1": 10, "budget_exhausted": 16, "ecm5_mod210_stage2": 36, "ecm_wave3": 3, "ecm_wave2": 2, "ml_cipher_lap_root": 1, "lucas5_b1": 2, "ecm_wave1": 2}` |
@@ -39,23 +42,20 @@
 | #77 | **76b** | 72 | -0.400 | 99.6% | 79.2% | **79.2%** | `+0.0%` | `1327.0->1346.0` | `51 k/s` | Yes | - | `{"ecm_wave3": 9, "budget_exhausted": 15, "ecm_paired_mod120": 33, "ecm_wave2": 7, "parallel3_lucas_pm1_pp1": 6, "ml_cipher_lap_root": 2}` |
 | #76 | **76b** | 72 | -0.275 | 99.6% | 84.7% | **84.7%** | `+0.0%` | `1146.7->1167.7` | `95 k/s` | Yes | - | `{"ecm_paired_mod120": 31, "parallel3_lucas_pm1_pp1": 6, "budget_exhausted": 11, "ecm_wave1": 5, "ecm_wave2": 9, "ecm_wave3": 9, "ml_cipher_lap_root": 1}` |
 | #75 | **76b** | 72 | -0.498 | 99.6% | 79.2% | **79.2%** | `+0.0%` | `1327.0->1346.0` | `60 k/s` | Yes | - | `{"ecm_wave3": 9, "budget_exhausted": 15, "ecm_paired_mod120": 33, "ecm_wave2": 7, "parallel3_lucas_pm1_pp1": 6, "ml_cipher_lap_root": 2}` |
-| #74 | **75b** | 72 | -0.242 | 99.6% | 91.7% | **91.7%** | `+0.0%` | `1051.3->1073.3` | `70 k/s` | Saved | UP! | `{"ecm_wave2": 14, "ecm_paired_mod120": 34, "ecm_wave3": 7, "ecm_wave1": 5, "parallel3_lucas_pm1_pp1": 3, "budget_exhausted": 6, "ml_cipher_lap_root": 2, "lucas_p_plus_1": 1}` |
-| #73 | **74b** | 72 | -0.338 | 99.6% | 93.1% | **93.1%** | `+0.0%` | `1218.5->1241.0` | `64 k/s` | Saved | UP! | `{"ecm_wave3": 10, "ecm_paired_mod120": 43, "budget_exhausted": 5, "parallel3_lucas_pm1_pp1": 6, "ecm_wave2": 5, "ecm_wave1": 3}` |
-| #72 | **73b** | 72 | -0.282 | 99.6% | 90.3% | **90.3%** | `+0.0%` | `1084.8->1106.6` | `56 k/s` | Saved | UP! | `{"budget_exhausted": 7, "parallel3_lucas_pm1_pp1": 2, "ecm_paired_mod120": 33, "ecm_wave3": 18, "lucas_p_plus_1": 1, "ecm_wave1": 4, "ecm_wave2": 7}` |
 
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
 | `17` | `13` | `-1` | `(11, 7)` | 97.2% | 79 | `(2411203512646063934628437, 1722933618719979502850511) -> 102962148281*23418348906877` |
-| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 78 | `(297565711048589637585199, 32723152613019658942691) -> 20542700377*14485228601287` |
-| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 76 | `(1634493773715244486321757, 655841984180899618498787) -> 55011553507*29711827234751` |
-| `17` | `257` | `1` | `(7, 11)` | 96.7% | 75 | `(1771140172591701730079777, 282898164461788155161035) -> 55675289797*31811961447341` |
-| `19` | `5` | `1` | `(7, 7)` | 97.2% | 74 | `(2144780202440491226788189, 244751473039080519008234) -> 637925772577*3362115616957` |
-| `17` | `257` | `-1` | `(7, 11)` | 96.7% | 71 | `(2363434662962633902926827, 2205671989917909161879618) -> 77340253327*30558920630501` |
-| `19` | `257` | `1` | `(7, 7)` | 95.0% | 71 | `(1733578499697180859568749, 1145635475796491291506110) -> 983970109687*1761820285627` |
+| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 79 | `(1414684686382579420307839, 863837889014116003903315) -> 43890004777*32232502447207` |
+| `17` | `17` | `-1` | `(7, 11)` | 97.1% | 78 | `(2263000688286087872273387, 521630965673630607924106) -> 57581878447*39300570758021` |
+| `17` | `257` | `1` | `(7, 11)` | 96.7% | 76 | `(1684087892412974300947997, 249300989760430763485916) -> 87746165797*19192723432601` |
+| `19` | `5` | `1` | `(7, 7)` | 97.2% | 75 | `(1421577022805674227781429, 1200143538882883532125799) -> 203661043507*6980112633847` |
+| `19` | `257` | `1` | `(7, 7)` | 95.0% | 73 | `(1266122369148594615691699, 721031726233235938138854) -> 1063311669307*1190734951657` |
+| `17` | `257` | `-1` | `(7, 11)` | 96.7% | 72 | `(1941684822769543624021577, 1886488736546906310058553) -> 208957456957*9292249489661` |
+| `17` | `29` | `-1` | `(7, 11)` | 96.9% | 71 | `(2180882023016296998705617, 1955912633959908024325763) -> 668180537467*3263911324451` |
+| `23` | `29` | `-1` | `(7, 29)` | 96.9% | 71 | `(2024278375571301029799293, 888988588226135832850791) -> 2259967*895711475243355779` |
 | `23` | `5` | `-1` | `(7, 29)` | 98.1% | 71 | `(1339847731555309587272573, 128683445898457064041603) -> 31593373507*42409137829439` |
-| `23` | `29` | `-1` | `(7, 29)` | 96.9% | 70 | `(2110270559847806430253913, 464377245686365916951245) -> 102054875947*20677802410379` |
-| `17` | `17` | `1` | `(11, 7)` | 97.1% | 69 | `(1866665125271255669636987, 720483246397309063677909) -> 664823913911*2807758695517` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
@@ -74,20 +74,24 @@
 ## 4. Cryptographic Separation Audit (Open-Book Train vs. Sealed Blind Vault)
 | Cycle | Phase | Public Sent `(e, n, c)` | AI Hint (Public Only) | Method & Probes | Solver Output `(m, d)` | Vault Unsealed Post-Run | Audit |
 |---:|---|---|---|---|---|---|---|
-| #91 | `BLIND_FINAL_TEST` | `(5, 1512890720794282855816123, 865328340729860416144614)` | elim=99.8%, sq_k=[29, 85, 21], lucas_P=[3, 4] | `ecm5_mod210_stage2` (1042p) | `m=214977071613664547773051, d=907734432260719256612141` | `[aefd04e6]` `4205434897*359746556027659, d=907734432260719256612141, m=214977071613664547773051` | **OK** |
-| #91 | `BLIND_FINAL_TEST` | `(29, 1812837702849091237748509, 139684867358697896596631)` | elim=99.6%, sq_k=[22, 33, 29], lucas_P=[5, 6] | `ecm5_mod210_stage2` (1558p) | `m=193041239378790280178847, d=1562791123143398330470069` | `[9ae009e3]` `1097725734461*1651448668769, d=1562791123143398330470069, m=193041239378790280178847` | **OK** |
-| #91 | `BLIND_PRACTICE` | `(257, 1815917927504429743762813, 687222733955863647753902)` | elim=99.6%, sq_k=[33, 3, 5], lucas_P=[3, 5] | `budget_exhausted` (2042p) | `m=None, d=None` | `[dadecae6]` `357950675899*5073095400487, d=409818053676816826715225, m=1634314095685982571646043` | **MISS** |
-| #91 | `BLIND_PRACTICE` | `(17, 1423188825265770080398159, 1336164617032622332997947)` | elim=99.6%, sq_k=[23, 30, 13], lucas_P=[4, 5] | `ecm5_mod210_stage2` (1961p) | `m=1360269583037900234163067, d=1172037856087165670673425` | `[822b62a1]` `83790338167*16985118527977, d=1172037856087165670673425, m=1360269583037900234163067` | **OK** |
-| #91 | `OPEN_BOOK_TRAIN` | `(5, 1852020317112384164699201, 285550976627733448595550)` | Learned: p%210=143, q%210=127, ln(q/p)=6.79 | `open_book_fit` (0p) | `m=1044177538947208012103112, d=740808126828674786643149` | `[OPEN (Tr]` `45558317633*40651639773697, d=740808126828674786643149, m=1044177538947208012103112` | **OK** |
-| #90 | `BLIND_FINAL_TEST` | `(17, 2391022558489686980687651, 1025424515457486181714329)` | elim=99.6%, sq_k=[26, 65, 14], lucas_P=[5, 6] | `ecm_wave3` (182p) | `m=1843704557530937623491622, d=2109725786884852847274353` | `[7ad614f4]` `119146383331*20067940726721, d=2109725786884852847274353, m=1843704557530937623491622` | **OK** |
-| #90 | `BLIND_FINAL_TEST` | `(17, 2083837336168243329547199, 1615658644559842457579909)` | elim=99.6%, sq_k=[15, 21, 29], lucas_P=[5, 9] | `budget_exhausted` (2042p) | `m=None, d=None` | `[76ca15e7]` `239669028407*8694645904057, d=1961258669326408484343281, m=1685057028636753474192232` | **MISS** |
-| #90 | `BLIND_PRACTICE` | `(23, 1703991917324909631562163, 984934857050284258543299)` | elim=99.6%, sq_k=[14, 2, 39], lucas_P=[3, 6] | `ecm5_mod210_stage2` (1110p) | `m=1274371212083862610112210, d=296346420403549263192071` | `[08d65e7c]` `417220982317*4084147225439, d=296346420403549263192071, m=1274371212083862610112210` | **OK** |
-| #90 | `BLIND_PRACTICE` | `(17, 1465272092595628605018391, 81770303958479108261042)` | elim=99.6%, sq_k=[70, 51, 65], lucas_P=[4, 5] | `ecm5_mod210_stage2` (1490p) | `m=1002868560918479354693407, d=344769904139383563350353` | `[24c1786e]` `541247349101*2707213430291, d=344769904139383563350353, m=1002868560918479354693407` | **OK** |
-| #90 | `OPEN_BOOK_TRAIN` | `(3, 1580268720797775082156699, 632218414379640301929486)` | Learned: p%210=191, q%210=179, ln(q/p)=5.20 | `open_book_fit` (0p) | `m=498955533093616312662921, d=1053512480520478412047467` | `[OPEN (Tr]` `93152540651*16964311544849, d=1053512480520478412047467, m=498955533093616312662921` | **OK** |
+| #94 | `BLIND_FINAL_TEST` | `(11, 1265498623065070289264101, 423431102516526287191737)` | elim=99.7%, sq_k=[85, 13, 34], lucas_P=[5, 6] | `ecm_wave3` (211p) | `m=259706857451471603988553, d=460181287430422306034099` | `[33c4a2e4]` `15314983*82631408932355347, d=460181287430422306034099, m=259706857451471603988553` | **OK** |
+| #94 | `BLIND_FINAL_TEST` | `(23, 1537026993885797287759349, 1331946900108469935771265)` | elim=99.6%, sq_k=[55, 15, 33], lucas_P=[4, 5] | `ecm6_mod420_stage2` (1492p) | `m=829553161739069775990445, d=334136303009287784110187` | `[2108b237]` `35713446271*43037767406219, d=334136303009287784110187, m=829553161739069775990445` | **OK** |
+| #94 | `BLIND_PRACTICE` | `(11, 2358027448885197809981839, 193985282122678392165617)` | elim=99.6%, sq_k=[7, 23, 10], lucas_P=[4, 9] | `ecm6_mod420_stage2` (1458p) | `m=1202025538675789652966329, d=1071830658575300410213691` | `[24ed2909]` `121451043541*19415456468179, d=1071830658575300410213691, m=1202025538675789652966329` | **OK** |
+| #94 | `BLIND_PRACTICE` | `(13, 2107056997739144434934669, 1747912668936585765843751)` | elim=99.6%, sq_k=[14, 41, 21], lucas_P=[4, 6] | `ecm6_mod420_stage2` (1933p) | `m=356930829266172719740327, d=1782894382698644125661317` | `[9c3fe9b5]` `549634379741*3833561137009, d=1782894382698644125661317, m=356930829266172719740327` | **OK** |
+| #94 | `OPEN_BOOK_TRAIN` | `(29, 2138977550643605677458989, 1860843095658760497812773)` | Learned: p%210=19, q%210=131, ln(q/p)=7.84 | `open_book_fit` (0p) | `m=588099666583364676024352, d=221273539714131346352309` | `[OPEN (Tr]` `29046297229*73640283089441, d=221273539714131346352309, m=588099666583364676024352` | **OK** |
+| #93 | `BLIND_FINAL_TEST` | `(23, 1347076316575671372519791, 371298020862329089059057)` | elim=99.6%, sq_k=[21, 91, 65], lucas_P=[5, 9] | `ecm6_mod420_stage2` (1458p) | `m=1158410280593476962057401, d=117137071006306523604215` | `[44776a88]` `511193921213*2635157150107, d=117137071006306523604215, m=1158410280593476962057401` | **OK** |
+| #93 | `BLIND_FINAL_TEST` | `(7, 1495002329633262363659591, 904829251920188419968815)` | elim=99.7%, sq_k=[3, 13, 31], lucas_P=[27, 29] | `ecm6_mod420_stage2` (1110p) | `m=616134498734873028110027, d=854287045500680876957143` | `[479710e2]` `218163627091*6852665357501, d=854287045500680876957143, m=616134498734873028110027` | **OK** |
+| #93 | `BLIND_PRACTICE` | `(29, 1461729665482876175645141, 550264721580589243239055)` | elim=99.6%, sq_k=[105, 41, 2], lucas_P=[4, 5] | `budget_exhausted` (1984p) | `m=None, d=None` | `[73067492]` `832215977591*1756430668051, d=1159302838139538385068569, m=384484349557211997836120` | **MISS** |
+| #93 | `BLIND_PRACTICE` | `(13, 1288848036577975425552859, 698810220451507798347435)` | elim=99.6%, sq_k=[70, 85, 11], lucas_P=[4, 5] | `budget_exhausted` (1984p) | `m=None, d=None` | `[a8912d6b]` `56003017393*23013903474763, d=693995096606487587186533, m=802098412788421688235550` | **MISS** |
+| #93 | `OPEN_BOOK_TRAIN` | `(17, 1997363916015921704931847, 1268098556552214996880667)` | Learned: p%210=131, q%210=137, ln(q/p)=3.00 | `open_book_fit` (0p) | `m=402845736464044126376836, d=1644887930831160372628353` | `[OPEN (Tr]` `315015665501*6340522503347, d=1644887930831160372628353, m=402845736464044126376836` | **OK** |
 
 ## 5. Hypothesis & Pattern Ledger (Latest 12)
 | Bits | Source | Pattern | Rule / Formula | Practice Lift | Blind Test Lift | Status |
 |---:|---|---|---|---:|---:|:---:|
+| 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_53`) | Eliminated 99.7% Mod-210 pairs; trained 457 keys; saved 126.2 probes | `+4.2%` | `+5.6%` | **VERIFIED** |
+| 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_67`) | Eliminated 99.6% Mod-210 pairs; trained 452 keys; saved 83.4 probes | `+4.2%` | `+1.4%` | **VERIFIED** |
+| 81b | `python_local_evo` | Auto-Genome Gen#5: FullW3_18ECM420_Balanced | HoF 80.0%->80.0% | L630x4/E420, b1=32, lk=140, w3=8 | `+5.6%` | `+2.8%` | **VERIFIED** |
+| 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_97`) | Eliminated 99.6% Mod-210 pairs; trained 447 keys; saved 1.9 probes | `+0.0%` | `+0.0%` | **REJECTED** |
 | 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_89`) | Eliminated 99.6% Mod-210 pairs; trained 442 keys; saved -19.7 probes | `+9.7%` | `-4.2%` | **REJECTED** |
 | 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_210`) | Eliminated 99.6% Mod-210 pairs; trained 442 keys; saved 19.5 probes | `-1.4%` | `+6.9%` | **VERIFIED** |
 | 81b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_37`) | Eliminated 99.6% Mod-210 pairs; trained 437 keys; saved 93.0 probes | `-6.9%` | `+6.9%` | **VERIFIED** |
@@ -96,20 +100,16 @@
 | 80b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_210`) | Eliminated 99.6% Mod-210 pairs; trained 437 keys; saved 36.1 probes | `+2.8%` | `+9.7%` | **VERIFIED** |
 | 80b | `python_local_evo` | Auto-Genome Gen#2: UCB1_Sigma_Refresh | phase=vanguard_first, b1_ch=30, lk=215, w3=8 | `+4.2%` | `+8.3%` | **VERIFIED** |
 | 80b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_47`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 11.5 probes | `+1.4%` | `+8.3%` | **VERIFIED** |
-| 79b | `python_local_evo` | Auto-Genome Gen#1: UCB1_Sigma_Refresh | phase=vanguard_first, b1_ch=30, lk=215, w3=8 | `+2.8%` | `+1.4%` | **VERIFIED** |
-| 79b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_71`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 2.5 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 79b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_71`) | Eliminated 99.6% Mod-210 pairs; trained 432 keys; saved 2.6 probes | `+0.0%` | `+0.0%` | **REJECTED** |
-| 78b | `python_ml` | Compression + ECM + Lucas + Atlas (`n_mod_43`) | Eliminated 99.6% Mod-210 pairs; trained 437 keys; saved 16.8 probes | `+0.0%` | `+1.4%` | **VERIFIED** |
 
 ## 6. Failure Forensics (Replayed Into Next Cycle's Open-Book Training & Simulator)
 | Cycle | Bits | Public `(e, n, c)` | Unsealed `q/p` | AI Pred `q/p` | Probes | Stop Reason |
 |---:|---:|---|---:|---:|---:|---|
-| #91 | 81b | `(11, 2293914794605381129353529, 2249008892757579994034132)` | `946.553` | `23.171` | 2042 | `budget_exhausted` |
-| #91 | 81b | `(257, 2065546161390104280151273, 882735883217966773813050)` | `71.468` | `262.750` | 2042 | `budget_exhausted` |
-| #91 | 81b | `(7, 2356718669332973446076473, 733506490841263434082049)` | `331.458` | `2566.060` | 2042 | `budget_exhausted` |
-| #91 | 81b | `(17, 2070603253671013062710609, 1162734881799929648232104)` | `4.622` | `8839.259` | 2042 | `budget_exhausted` |
-| #91 | 81b | `(29, 1553726894757231997977413, 8676710355434501592967)` | `3.012` | `62.365` | 2042 | `budget_exhausted` |
-| #90 | 81b | `(11, 2150741298876536344068647, 1298703933384807211732124)` | `2.092` | `177693.756` | 2042 | `budget_exhausted` |
+| #94 | 81b | `(7, 1227611112688831423040017, 1114499419985982633577737)` | `1.883` | `23.485` | 1984 | `budget_exhausted` |
+| #94 | 81b | `(5, 1983622979565150318577547, 1431707774798820578818370)` | `10.100` | `4978.436` | 1984 | `budget_exhausted` |
+| #94 | 81b | `(3, 1978458638326406722175143, 918065613885791667204405)` | `7.196` | `1259001.127` | 1984 | `budget_exhausted` |
+| #94 | 81b | `(29, 1231176128104302856731019, 574386491574360189267974)` | `882.584` | `96.521` | 1984 | `budget_exhausted` |
+| #94 | 81b | `(23, 1857509148277645594622453, 166110600640359630869039)` | `368.669` | `2241.545` | 1984 | `budget_exhausted` |
+| #93 | 81b | `(257, 2200427265735995281712491, 2109321057693848036009097)` | `148.448` | `35.991` | 2048 | `budget_exhausted` |
 
 ## 7. Latest Gemini Tournament Self-Edit Audit (Call #16 [high] — KEPT CURRENT)
 - **Rationale & Cost:** Guard caught: API request failed: Background long-decode timed out after 600s. (`0` tokens, `0` thinking, **`£0.0000`**)
@@ -137,17 +137,49 @@ _W4_EXT_CHUNKS = (
     953 * 967 * 971 * 977, 983 * 991 * 997 * 1009, 1013 * 1019 * 1021 * 1031, 1033 * 1039 * 1049 * 1051,
     1061 * 1063 * 1069 * 1087, 1091 * 1093 * 1097 * 1103, 1109 * 1117 * 1123 * 1129, 1151 * 1153 * 1163 * 1171,
     1181 * 1187 * 1193 * 1201, 1213 * 1217 * 1223 * 1229, 1231 * 1237 * 1249 * 1259, 1277 * 1279 * 1283 * 1289,
-    1291 * 1297 * 1301 * 1303, 1307 * 1319 * 1321 * 1327,
+    1291 * 1297 * 1301 * 1303, 1307 * 1319 * 1321 * 1327, 1361 * 1367 * 1373 * 1381, 1399 * 1409 * 1423 * 1427,
+    1429 * 1433 * 1439 * 1447, 1451 * 1453 * 1459 * 1471, 1481 * 1483 * 1487 * 1489, 1493 * 1499 * 1511 * 1523,
+    1531 * 1543 * 1549 * 1553, 1559 * 1567 * 1571 * 1579, 1583 * 1597 * 1601 * 1607, 1609 * 1613 * 1619 * 1621,
+    1627 * 1637 * 1657 * 1663,
 )
 _P_W1 = (1024, 729, 625, 343, 121, 169, 289, 361, 23, 29, 31, 37, 41, 43, 47)
 _P_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
 _P_W3 = (149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313)
 _MOD210_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103)
+_MOD420_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209)
+_MOD630_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131, 137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187, 191, 193, 197, 199, 209, 211, 221, 223, 227, 229, 233, 239, 241, 247, 251, 253, 257, 263, 269, 271, 277, 281, 283, 289, 293, 299, 307, 311, 313)
+_MOD30_OFFS = (1, 7, 11, 13, 17, 19, 23, 29)
 _T16_CURVES = ((83521, 57600, 18, 1), (62742241, 38937600, 32, 9))
-_DEF_VANGUARD = (6, 23, 11)
-_DEF_BATCH_B = (17, 29, 37, 7, 13)
-_DEF_BATCH_C = (19, 31, 41, 43, 47)
-_DEF_BATCH_D = (53, 59, 61, 67, 71)
+_DEF_VANGUARD = (6, 23, 11, 17)
+_DEF_BATCH_B = (29, 37, 7, 13, 19, 31)
+_DEF_BATCH_C = (41, 43, 47, 53, 59, 61)
+_DEF_BATCH_D = (67, 71, 73, 79, 83, 89)
+
+
+def _pxz24(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
+    p0 = ((x * b[0][1] - z * b[0][0]) * (x * b[1][1] - z * b[1][0]) * (x * b[2][1] - z * b[2][0]) * (x * b[3][1] - z * b[3][0]) * (x * b[4][1] - z * b[4][0]) * (x * b[5][1] - z * b[5][0]) * (x * b[6][1] - z * b[6][0]) * (x * b[7][1] - z * b[7][0]) * (x * b[8][1] - z * b[8][0]) * (x * b[9][1] - z * b[9][0]) * (x * b[10][1] - z * b[10][0]) * (x * b[11][1] - z * b[11][0])) % n
+    p1 = ((x * b[12][1] - z * b[12][0]) * (x * b[13][1] - z * b[13][0]) * (x * b[14][1] - z * b[14][0]) * (x * b[15][1] - z * b[15][0]) * (x * b[16][1] - z * b[16][0]) * (x * b[17][1] - z * b[17][0]) * (x * b[18][1] - z * b[18][0]) * (x * b[19][1] - z * b[19][0]) * (x * b[20][1] - z * b[20][0]) * (x * b[21][1] - z * b[21][0]) * (x * b[22][1] - z * b[22][0]) * (x * b[23][1] - z * b[23][0])) % n
+    return (p0 * p1) % n
+
+
+def _pxz48(x: int, z: int, b: list[tuple[int, int]], n: int) -> int:
+    p0 = ((x * b[0][1] - z * b[0][0]) * (x * b[1][1] - z * b[1][0]) * (x * b[2][1] - z * b[2][0]) * (x * b[3][1] - z * b[3][0]) * (x * b[4][1] - z * b[4][0]) * (x * b[5][1] - z * b[5][0]) * (x * b[6][1] - z * b[6][0]) * (x * b[7][1] - z * b[7][0]) * (x * b[8][1] - z * b[8][0]) * (x * b[9][1] - z * b[9][0]) * (x * b[10][1] - z * b[10][0]) * (x * b[11][1] - z * b[11][0])) % n
+    p1 = ((x * b[12][1] - z * b[12][0]) * (x * b[13][1] - z * b[13][0]) * (x * b[14][1] - z * b[14][0]) * (x * b[15][1] - z * b[15][0]) * (x * b[16][1] - z * b[16][0]) * (x * b[17][1] - z * b[17][0]) * (x * b[18][1] - z * b[18][0]) * (x * b[19][1] - z * b[19][0]) * (x * b[20][1] - z * b[20][0]) * (x * b[21][1] - z * b[21][0]) * (x * b[22][1] - z * b[22][0]) * (x * b[23][1] - z * b[23][0])) % n
+    p2 = ((x * b[24][1] - z * b[24][0]) * (x * b[25][1] - z * b[25][0]) * (x * b[26][1] - z * b[26][0]) * (x * b[27][1] - z * b[27][0]) * (x * b[28][1] - z * b[28][0]) * (x * b[29][1] - z * b[29][0]) * (x * b[30][1] - z * b[30][0]) * (x * b[31][1] - z * b[31][0]) * (x * b[32][1] - z * b[32][0]) * (x * b[33][1] - z * b[33][0]) * (x * b[34][1] - z * b[34][0]) * (x * b[35][1] - z * b[35][0])) % n
+    p3 = ((x * b[36][1] - z * b[36][0]) * (x * b[37][1] - z * b[37][0]) * (x * b[38][1] - z * b[38][0]) * (x * b[39][1] - z * b[39][0]) * (x * b[40][1] - z * b[40][0]) * (x * b[41][1] - z * b[41][0]) * (x * b[42][1] - z * b[42][0]) * (x * b[43][1] - z * b[43][0]) * (x * b[44][1] - z * b[44][0]) * (x * b[45][1] - z * b[45][0]) * (x * b[46][1] - z * b[46][0]) * (x * b[47][1] - z * b[47][0])) % n
+    return (p0 * p1 * p2 * p3) % n
+
+
+def _pv24(vc: int, b: list[int], n: int) -> int:
+    p0 = ((vc - b[0]) * (vc - b[1]) * (vc - b[2]) * (vc - b[3]) * (vc - b[4]) * (vc - b[5]) * (vc - b[6]) * (vc - b[7]) * (vc - b[8]) * (vc - b[9]) * (vc - b[10]) * (vc - b[11]) * (vc - b[12]) * (vc - b[13]) * (vc - b[14]) * (vc - b[15]) * (vc - b[16]) * (vc - b[17]) * (vc - b[18]) * (vc - b[19]) * (vc - b[20]) * (vc - b[21]) * (vc - b[22]) * (vc - b[23])) % n
+    return (p0) % n
+
+
+def _pv72(vc: int, b: list[int], n: int) -> int:
+    p0 = ((vc - b[0]) * (vc - b[1]) * (vc - b[2]) * (vc - b[3]) * (vc - b[4]) * (vc - b[5]) * (vc - b[6]) * (vc - b[7]) * (vc - b[8]) * (vc - b[9]) * (vc - b[10]) * (vc - b[11]) * (vc - b[12]) * (vc - b[13]) * (vc - b[14]) * (vc - b[15]) * (vc - b[16]) * (vc - b[17]) * (vc - b[18]) * (vc - b[19]) * (vc - b[20]) * (vc - b[21]) * (vc - b[22]) * (vc - b[23])) % n
+    p1 = ((vc - b[24]) * (vc - b[25]) * (vc - b[26]) * (vc - b[27]) * (vc - b[28]) * (vc - b[29]) * (vc - b[30]) * (vc - b[31]) * (vc - b[32]) * (vc - b[33]) * (vc - b[34]) * (vc - b[35]) * (vc - b[36]) * (vc - b[37]) * (vc - b[38]) * (vc - b[39]) * (vc - b[40]) * (vc - b[41]) * (vc - b[42]) * (vc - b[43]) * (vc - b[44]) * (vc - b[45]) * (vc - b[46]) * (vc - b[47])) % n
+    p2 = ((vc - b[48]) * (vc - b[49]) * (vc - b[50]) * (vc - b[51]) * (vc - b[52]) * (vc - b[53]) * (vc - b[54]) * (vc - b[55]) * (vc - b[56]) * (vc - b[57]) * (vc - b[58]) * (vc - b[59]) * (vc - b[60]) * (vc - b[61]) * (vc - b[62]) * (vc - b[63]) * (vc - b[64]) * (vc - b[65]) * (vc - b[66]) * (vc - b[67]) * (vc - b[68]) * (vc - b[69]) * (vc - b[70]) * (vc - b[71])) % n
+    return (p0 * p1 * p2) % n
 
 
 def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
@@ -201,10 +233,10 @@ def _build_exp(chunks: tuple[int, ...], budget: ProbeBudget) -> int:
 
 def _clean_sigmas(raw, fallback: tuple[int, ...], need: int) -> tuple[int, ...]:
     if not isinstance(raw, (list, tuple)):
-        return fallback
+        return fallback[:need]
     out = [int(s) for s in raw if isinstance(s, int) and 6 <= s <= 1000000]
     if len(out) < need:
-        return fallback
+        return fallback[:need]
     return tuple(out[:need])
 
 
@@ -301,7 +333,75 @@ def _init_curve_pool(sigmas: tuple[int, ...], use_t16: bool, kw1: int, n: int, b
     return 0, surv
 
 
-def _build_3curve_mod210_babies(c0: tuple[int, int, int], c1: tuple[int, int, int], c2: tuple[int, int, int], n: int, budget: ProbeBudget) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[tuple[int, int]], int]:
+def _run_ecm_batch_s1_staged(
+    sigmas: tuple[int, ...], use_t16: bool,
+    kw1: int, kw2: int, kw3_ecm: int, p_w3_ecm: tuple[int, ...],
+    n: int, budget: ProbeBudget,
+) -> tuple[int, str, list[tuple[int, int, int]]]:
+    hit, pool = _init_curve_pool(sigmas, use_t16, kw1, n, budget)
+    if hit:
+        return hit, "ecm_wave1", pool
+    hit, pool = _advance_ecm_wave(pool, kw2, _P_W2, n, budget)
+    if hit:
+        return hit, "ecm_wave2", pool
+    if kw3_ecm > 1:
+        hit, pool = _advance_ecm_wave(pool, kw3_ecm, p_w3_ecm, n, budget)
+        if hit:
+            return hit, "ecm_wave3", pool
+    return 0, "", pool
+
+
+def _run_ecm_batch_s1_fused(
+    sigmas: tuple[int, ...], k_s1: int, kw1: int, kw2: int, kw3_ecm: int,
+    p_w3_ecm: tuple[int, ...], n: int, budget: ProbeBudget,
+) -> tuple[int, str, list[tuple[int, int, int]]]:
+    c_s1 = (k_s1.bit_length() + 11) // 12
+    pool: list[tuple[int, int, int]] = []
+    starts: list[tuple[int, int, int]] = []
+    zprod = 1
+    for sig in sigmas:
+        if budget.used + c_s1 + 3 > budget.limit:
+            break
+        x, z, a24 = budget.ecm_curve(sig, n)
+        if x == 0:
+            if 1 < z < n:
+                return z, "ecm_wave1", pool
+            continue
+        if z == 0:
+            continue
+        x1, z1 = budget.ecm_mul(x, z, k_s1, a24, n)
+        starts.append((x, z, a24))
+        pool.append((x1, z1, a24))
+        zprod = (zprod * z1) % n
+    if not pool or budget.used >= budget.limit:
+        return 0, "", pool
+    g = budget.gcd(zprod, n)
+    if 1 < g < n:
+        return g, "ecm_s1_fused", pool
+    if g == n:
+        clean_pool: list[tuple[int, int, int]] = []
+        for idx_c in range(len(pool)):
+            if budget.used + 4 >= budget.limit:
+                break
+            x1, z1, a24 = pool[idx_c]
+            gc = budget.gcd(z1, n)
+            if 1 < gc < n:
+                return gc, "ecm_s1_fused", clean_pool
+            if gc == 1:
+                clean_pool.append((x1, z1, a24))
+            else:
+                sx, sz, sa = starts[idx_c]
+                f = _split_ecm_wave(sx, sz, sa, _P_W1 + _P_W2 + p_w3_ecm, n, budget)
+                if 1 < f < n:
+                    return f, "ecm_s1_fused", clean_pool
+        return 0, "", clean_pool
+    return 0, "", pool
+
+
+def _build_3curve_babies(
+    c0: tuple[int, int, int], c1: tuple[int, int, int], c2: tuple[int, int, int],
+    m_end: int, res_set: tuple[int, ...], n: int, budget: ProbeBudget,
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]], list[tuple[int, int]], int]:
     x0, z0, k0 = c0
     x1, z1, k1 = c1
     x2, z2, k2 = c2
@@ -325,7 +425,7 @@ def _build_3curve_mod210_babies(c0: tuple[int, int, int], c1: tuple[int, int, in
     pxp1, pzp1, pxc1, pzc1 = x1, z1, x7_1, z7_1
     mxp2, mzp2, mxc2, mzc2 = x2, z2, x5_2, z5_2
     pxp2, pzp2, pxc2, pzc2 = x2, z2, x7_2, z7_2
-    for m in range(2, 18):
+    for m in range(2, m_end):
         if budget.used >= budget.limit:
             break
         budget.step()
@@ -341,12 +441,12 @@ def _build_3curve_mod210_babies(c0: tuple[int, int, int], c1: tuple[int, int, in
         mxp2, mzp2, mxc2, mzc2 = mxc2, mzc2, (mzp2 * (u2a + v2a) * (u2a + v2a)) % n, (mxp2 * (u2a - v2a) * (u2a - v2a)) % n
         u2b, v2b = (pxc2 - pzc2) * xp6_2, (pxc2 + pzc2) * xm6_2
         pxp2, pzp2, pxc2, pzc2 = pxc2, pzc2, (pzp2 * (u2b + v2b) * (u2b + v2b)) % n, (pxp2 * (u2b - v2b) * (u2b - v2b)) % n
-        if (6 * m - 1) in _MOD210_RES:
+        if (6 * m - 1) in res_set:
             b0.append((mxc0, mzc0))
             b1.append((mxc1, mzc1))
             b2.append((mxc2, mzc2))
             za = (za * mzc0 * mzc1 * mzc2) % n
-        if (6 * m + 1) in _MOD210_RES:
+        if (6 * m + 1) in res_set:
             b0.append((pxc0, pzc0))
             b1.append((pxc1, pzc1))
             b2.append((pxc2, pzc2))
@@ -354,7 +454,10 @@ def _build_3curve_mod210_babies(c0: tuple[int, int, int], c1: tuple[int, int, in
     return b0, b1, b2, za
 
 
-def _build_2curve_mod210_babies(cA: tuple[int, int, int], cB: tuple[int, int, int], n: int, budget: ProbeBudget) -> tuple[list[tuple[int, int]], list[tuple[int, int]], int]:
+def _build_2curve_babies(
+    cA: tuple[int, int, int], cB: tuple[int, int, int],
+    m_end: int, res_set: tuple[int, ...], n: int, budget: ProbeBudget,
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]], int]:
     xA, zA, kA = cA
     xB, zB, kB = cB
     x5A, z5A = budget.ecm_mul(xA, zA, 5, kA, n)
@@ -371,7 +474,7 @@ def _build_2curve_mod210_babies(cA: tuple[int, int, int], cB: tuple[int, int, in
     pxpA, pzpA, pxcA, pzcA = xA, zA, x7A, z7A
     mxpB, mzpB, mxcB, mzcB = xB, zB, x5B, z5B
     pxpB, pzpB, pxcB, pzcB = xB, zB, x7B, z7B
-    for m in range(2, 18):
+    for m in range(2, m_end):
         if budget.used >= budget.limit:
             break
         budget.step()
@@ -383,11 +486,11 @@ def _build_2curve_mod210_babies(cA: tuple[int, int, int], cB: tuple[int, int, in
         mxpB, mzpB, mxcB, mzcB = mxcB, mzcB, (mzpB * (u1B + v1B) * (u1B + v1B)) % n, (mxpB * (u1B - v1B) * (u1B - v1B)) % n
         u2B, v2B = (pxcB - pzcB) * xp6B, (pxcB + pzcB) * xm6B
         pxpB, pzpB, pxcB, pzcB = pxcB, pzcB, (pzpB * (u2B + v2B) * (u2B + v2B)) % n, (pxpB * (u2B - v2B) * (u2B - v2B)) % n
-        if (6 * m - 1) in _MOD210_RES:
+        if (6 * m - 1) in res_set:
             bA.append((mxcA, mzcA))
             bB.append((mxcB, mzcB))
             za = (za * mzcA * mzcB) % n
-        if (6 * m + 1) in _MOD210_RES:
+        if (6 * m + 1) in res_set:
             bA.append((pxcA, pzcA))
             bB.append((pxcB, pzcB))
             za = (za * pzcA * pzcB) % n
@@ -412,12 +515,102 @@ def _ecm_s2_split(xp: int, zp: int, xc: int, zc: int, babies: list[tuple[int, in
     return 0
 
 
+def _ecm6_mod420_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, budget: ProbeBudget) -> int:
+    if len(curves) < 6 or budget.used + 100 >= budget.limit:
+        return 0
+    c0, c1, c2, c3, c4, c5 = curves[0], curves[1], curves[2], curves[3], curves[4], curves[5]
+    b0, b1, b2, za0 = _build_3curve_babies(c0, c1, c2, 36, _MOD420_RES, n, budget)
+    b3, b4, b5, za1 = _build_3curve_babies(c3, c4, c5, 36, _MOD420_RES, n, budget)
+    if len(b0) < 48 or len(b3) < 48 or budget.used + 20 >= budget.limit:
+        return 0
+    xS0, zS0 = budget.ecm_mul(c0[0], c0[1], 420, c0[2], n)
+    xc0, zc0 = budget.ecm_mul(c0[0], c0[1], 840, c0[2], n)
+    xS1, zS1 = budget.ecm_mul(c1[0], c1[1], 420, c1[2], n)
+    xc1, zc1 = budget.ecm_mul(c1[0], c1[1], 840, c1[2], n)
+    xS2, zS2 = budget.ecm_mul(c2[0], c2[1], 420, c2[2], n)
+    xc2, zc2 = budget.ecm_mul(c2[0], c2[1], 840, c2[2], n)
+    xS3, zS3 = budget.ecm_mul(c3[0], c3[1], 420, c3[2], n)
+    xc3, zc3 = budget.ecm_mul(c3[0], c3[1], 840, c3[2], n)
+    xS4, zS4 = budget.ecm_mul(c4[0], c4[1], 420, c4[2], n)
+    xc4, zc4 = budget.ecm_mul(c4[0], c4[1], 840, c4[2], n)
+    xS5, zS5 = budget.ecm_mul(c5[0], c5[1], 420, c5[2], n)
+    xc5, zc5 = budget.ecm_mul(c5[0], c5[1], 840, c5[2], n)
+    zchk = (za0 * za1 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2 * zS3 * zc3 * zS4 * zc4 * zS5 * zc5) % n
+    gb = budget.gcd(zchk, n)
+    if 1 < gb < n:
+        return gb
+    if gb == n:
+        for _, zb in b0 + b1 + b2 + b3 + b4 + b5:
+            if budget.used >= budget.limit:
+                break
+            g2 = budget.gcd(zb, n)
+            if 1 < g2 < n:
+                return g2
+    # Check k=1 (420 ± r covers 211..629) before stepping from k=2 (840 ± r)
+    p_init = (_pxz48(xS0, zS0, b0, n) * _pxz48(xS1, zS1, b1, n) * _pxz48(xS2, zS2, b2, n) * _pxz48(xS3, zS3, b3, n) * _pxz48(xS4, zS4, b4, n) * _pxz48(xS5, zS5, b5, n)) % n
+    g1 = budget.gcd(p_init, n)
+    if 1 < g1 < n:
+        return g1
+    xp0, zp0, xp1, zp1, xp2, zp2 = xS0, zS0, xS1, zS1, xS2, zS2
+    xp3, zp3, xp4, zp4, xp5, zp5 = xS3, zS3, xS4, zS4, xS5, zS5
+    xpS0, xmS0 = (xS0 + zS0) % n, (xS0 - zS0) % n
+    xpS1, xmS1 = (xS1 + zS1) % n, (xS1 - zS1) % n
+    xpS2, xmS2 = (xS2 + zS2) % n, (xS2 - zS2) % n
+    xpS3, xmS3 = (xS3 + zS3) % n, (xS3 - zS3) % n
+    xpS4, xmS4 = (xS4 + zS4) % n, (xS4 - zS4) % n
+    xpS5, xmS5 = (xS5 + zS5) % n, (xS5 - zS5) % n
+    prod, steps = 1, 0
+    s0, s1, s2 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2)
+    s3, s4, s5 = (xp3, zp3, xc3, zc3), (xp4, zp4, xc4, zc4), (xp5, zp5, xc5, zc5)
+    for k in range(2, k_max + 1):
+        if budget.used + 4 >= budget.limit:
+            break
+        budget.step()
+        p012 = (_pxz48(xc0, zc0, b0, n) * _pxz48(xc1, zc1, b1, n) * _pxz48(xc2, zc2, b2, n)) % n
+        p345 = (_pxz48(xc3, zc3, b3, n) * _pxz48(xc4, zc4, b4, n) * _pxz48(xc5, zc5, b5, n)) % n
+        prod = (prod * p012 * p345 * zc0 * zc1 * zc2 * zc3 * zc4 * zc5) % n
+        steps += 1
+        if (steps & 15) == 0 or k == k_max:
+            g = budget.gcd(prod, n)
+            if 1 < g < n:
+                return g
+            if g == n:
+                for sx, bx, xpSx, xmSx in (
+                    (s0, b0, xpS0, xmS0), (s1, b1, xpS1, xmS1), (s2, b2, xpS2, xmS2),
+                    (s3, b3, xpS3, xmS3), (s4, b4, xpS4, xmS4), (s5, b5, xpS5, xmS5),
+                ):
+                    if budget.used >= budget.limit:
+                        break
+                    budget.step()
+                    f = _ecm_s2_split(sx[0], sx[1], sx[2], sx[3], bx, xpSx, xmSx, n, steps, budget)
+                    if 1 < f < n:
+                        return f
+                return 0
+            prod, steps = 1, 0
+        u0, v0 = (xc0 - zc0) * xpS0, (xc0 + zc0) * xmS0
+        xp0, zp0, xc0, zc0 = xc0, zc0, (zp0 * (u0 + v0) * (u0 + v0)) % n, (xp0 * (u0 - v0) * (u0 - v0)) % n
+        u1, v1 = (xc1 - zc1) * xpS1, (xc1 + zc1) * xmS1
+        xp1, zp1, xc1, zc1 = xc1, zc1, (zp1 * (u1 + v1) * (u1 + v1)) % n, (xp1 * (u1 - v1) * (u1 - v1)) % n
+        u2, v2 = (xc2 - zc2) * xpS2, (xc2 + zc2) * xmS2
+        xp2, zp2, xc2, zc2 = xc2, zc2, (zp2 * (u2 + v2) * (u2 + v2)) % n, (xp2 * (u2 - v2) * (u2 - v2)) % n
+        u3, v3 = (xc3 - zc3) * xpS3, (xc3 + zc3) * xmS3
+        xp3, zp3, xc3, zc3 = xc3, zc3, (zp3 * (u3 + v3) * (u3 + v3)) % n, (xp3 * (u3 - v3) * (u3 - v3)) % n
+        u4, v4 = (xc4 - zc4) * xpS4, (xc4 + zc4) * xmS4
+        xp4, zp4, xc4, zc4 = xc4, zc4, (zp4 * (u4 + v4) * (u4 + v4)) % n, (xp4 * (u4 - v4) * (u4 - v4)) % n
+        u5, v5 = (xc5 - zc5) * xpS5, (xc5 + zc5) * xmS5
+        xp5, zp5, xc5, zc5 = xc5, zc5, (zp5 * (u5 + v5) * (u5 + v5)) % n, (xp5 * (u5 - v5) * (u5 - v5)) % n
+        if steps == 0:
+            s0, s1, s2 = (xp0, zp0, xc0, zc0), (xp1, zp1, xc1, zc1), (xp2, zp2, xc2, zc2)
+            s3, s4, s5 = (xp3, zp3, xc3, zc3), (xp4, zp4, xc4, zc4), (xp5, zp5, xc5, zc5)
+    return 0
+
+
 def _ecm5_mod210_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, budget: ProbeBudget) -> int:
     if len(curves) < 5 or budget.used + 65 >= budget.limit:
         return 0
     c0, c1, c2, c3, c4 = curves[0], curves[1], curves[2], curves[3], curves[4]
-    b0, b1, b2, za012 = _build_3curve_mod210_babies(c0, c1, c2, n, budget)
-    b3, b4, za34 = _build_2curve_mod210_babies(c3, c4, n, budget)
+    b0, b1, b2, za012 = _build_3curve_babies(c0, c1, c2, 18, _MOD210_RES, n, budget)
+    b3, b4, za34 = _build_2curve_babies(c3, c4, 18, _MOD210_RES, n, budget)
     if len(b0) < 24 or len(b3) < 24 or budget.used + 16 >= budget.limit:
         return 0
     xS0, zS0 = budget.ecm_mul(c0[0], c0[1], 210, c0[2], n)
@@ -430,20 +623,16 @@ def _ecm5_mod210_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
     xc3, zc3 = budget.ecm_mul(c3[0], c3[1], 420, c3[2], n)
     xS4, zS4 = budget.ecm_mul(c4[0], c4[1], 210, c4[2], n)
     xc4, zc4 = budget.ecm_mul(c4[0], c4[1], 420, c4[2], n)
-    for zchk, b_all in (
-        (za012 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2, b0 + b1 + b2),
-        (za34 * zS3 * zc3 * zS4 * zc4, b3 + b4),
-    ):
-        gb = budget.gcd(zchk % n, n)
-        if 1 < gb < n:
-            return gb
-        if gb == n:
-            for _, zb in b_all:
-                if budget.used >= budget.limit:
-                    break
-                g2 = budget.gcd(zb, n)
-                if 1 < g2 < n:
-                    return g2
+    gb = budget.gcd((za012 * za34 * zS0 * zc0 * zS1 * zc1 * zS2 * zc2 * zS3 * zc3 * zS4 * zc4) % n, n)
+    if 1 < gb < n:
+        return gb
+    if gb == n:
+        for _, zb in b0 + b1 + b2 + b3 + b4:
+            if budget.used >= budget.limit:
+                break
+            g2 = budget.gcd(zb, n)
+            if 1 < g2 < n:
+                return g2
     xp0, zp0, xp1, zp1, xp2, zp2, xp3, zp3, xp4, zp4 = xS0, zS0, xS1, zS1, xS2, zS2, xS3, zS3, xS4, zS4
     xpS0, xmS0 = (xS0 + zS0) % n, (xS0 - zS0) % n
     xpS1, xmS1 = (xS1 + zS1) % n, (xS1 - zS1) % n
@@ -456,12 +645,9 @@ def _ecm5_mod210_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
         if budget.used + 4 >= budget.limit:
             break
         budget.step()
-        d0 = ((xc0 * b0[0][1] - zc0 * b0[0][0]) * (xc0 * b0[1][1] - zc0 * b0[1][0]) * (xc0 * b0[2][1] - zc0 * b0[2][0]) * (xc0 * b0[3][1] - zc0 * b0[3][0]) * (xc0 * b0[4][1] - zc0 * b0[4][0]) * (xc0 * b0[5][1] - zc0 * b0[5][0]) * (xc0 * b0[6][1] - zc0 * b0[6][0]) * (xc0 * b0[7][1] - zc0 * b0[7][0]) * (xc0 * b0[8][1] - zc0 * b0[8][0]) * (xc0 * b0[9][1] - zc0 * b0[9][0]) * (xc0 * b0[10][1] - zc0 * b0[10][0]) * (xc0 * b0[11][1] - zc0 * b0[11][0]) * (xc0 * b0[12][1] - zc0 * b0[12][0]) * (xc0 * b0[13][1] - zc0 * b0[13][0]) * (xc0 * b0[14][1] - zc0 * b0[14][0]) * (xc0 * b0[15][1] - zc0 * b0[15][0]) * (xc0 * b0[16][1] - zc0 * b0[16][0]) * (xc0 * b0[17][1] - zc0 * b0[17][0]) * (xc0 * b0[18][1] - zc0 * b0[18][0]) * (xc0 * b0[19][1] - zc0 * b0[19][0]) * (xc0 * b0[20][1] - zc0 * b0[20][0]) * (xc0 * b0[21][1] - zc0 * b0[21][0]) * (xc0 * b0[22][1] - zc0 * b0[22][0]) * (xc0 * b0[23][1] - zc0 * b0[23][0])) % n
-        d1 = ((xc1 * b1[0][1] - zc1 * b1[0][0]) * (xc1 * b1[1][1] - zc1 * b1[1][0]) * (xc1 * b1[2][1] - zc1 * b1[2][0]) * (xc1 * b1[3][1] - zc1 * b1[3][0]) * (xc1 * b1[4][1] - zc1 * b1[4][0]) * (xc1 * b1[5][1] - zc1 * b1[5][0]) * (xc1 * b1[6][1] - zc1 * b1[6][0]) * (xc1 * b1[7][1] - zc1 * b1[7][0]) * (xc1 * b1[8][1] - zc1 * b1[8][0]) * (xc1 * b1[9][1] - zc1 * b1[9][0]) * (xc1 * b1[10][1] - zc1 * b1[10][0]) * (xc1 * b1[11][1] - zc1 * b1[11][0]) * (xc1 * b1[12][1] - zc1 * b1[12][0]) * (xc1 * b1[13][1] - zc1 * b1[13][0]) * (xc1 * b1[14][1] - zc1 * b1[14][0]) * (xc1 * b1[15][1] - zc1 * b1[15][0]) * (xc1 * b1[16][1] - zc1 * b1[16][0]) * (xc1 * b1[17][1] - zc1 * b1[17][0]) * (xc1 * b1[18][1] - zc1 * b1[18][0]) * (xc1 * b1[19][1] - zc1 * b1[19][0]) * (xc1 * b1[20][1] - zc1 * b1[20][0]) * (xc1 * b1[21][1] - zc1 * b1[21][0]) * (xc1 * b1[22][1] - zc1 * b1[22][0]) * (xc1 * b1[23][1] - zc1 * b1[23][0])) % n
-        d2 = ((xc2 * b2[0][1] - zc2 * b2[0][0]) * (xc2 * b2[1][1] - zc2 * b2[1][0]) * (xc2 * b2[2][1] - zc2 * b2[2][0]) * (xc2 * b2[3][1] - zc2 * b2[3][0]) * (xc2 * b2[4][1] - zc2 * b2[4][0]) * (xc2 * b2[5][1] - zc2 * b2[5][0]) * (xc2 * b2[6][1] - zc2 * b2[6][0]) * (xc2 * b2[7][1] - zc2 * b2[7][0]) * (xc2 * b2[8][1] - zc2 * b2[8][0]) * (xc2 * b2[9][1] - zc2 * b2[9][0]) * (xc2 * b2[10][1] - zc2 * b2[10][0]) * (xc2 * b2[11][1] - zc2 * b2[11][0]) * (xc2 * b2[12][1] - zc2 * b2[12][0]) * (xc2 * b2[13][1] - zc2 * b2[13][0]) * (xc2 * b2[14][1] - zc2 * b2[14][0]) * (xc2 * b2[15][1] - zc2 * b2[15][0]) * (xc2 * b2[16][1] - zc2 * b2[16][0]) * (xc2 * b2[17][1] - zc2 * b2[17][0]) * (xc2 * b2[18][1] - zc2 * b2[18][0]) * (xc2 * b2[19][1] - zc2 * b2[19][0]) * (xc2 * b2[20][1] - zc2 * b2[20][0]) * (xc2 * b2[21][1] - zc2 * b2[21][0]) * (xc2 * b2[22][1] - zc2 * b2[22][0]) * (xc2 * b2[23][1] - zc2 * b2[23][0])) % n
-        d3 = ((xc3 * b3[0][1] - zc3 * b3[0][0]) * (xc3 * b3[1][1] - zc3 * b3[1][0]) * (xc3 * b3[2][1] - zc3 * b3[2][0]) * (xc3 * b3[3][1] - zc3 * b3[3][0]) * (xc3 * b3[4][1] - zc3 * b3[4][0]) * (xc3 * b3[5][1] - zc3 * b3[5][0]) * (xc3 * b3[6][1] - zc3 * b3[6][0]) * (xc3 * b3[7][1] - zc3 * b3[7][0]) * (xc3 * b3[8][1] - zc3 * b3[8][0]) * (xc3 * b3[9][1] - zc3 * b3[9][0]) * (xc3 * b3[10][1] - zc3 * b3[10][0]) * (xc3 * b3[11][1] - zc3 * b3[11][0]) * (xc3 * b3[12][1] - zc3 * b3[12][0]) * (xc3 * b3[13][1] - zc3 * b3[13][0]) * (xc3 * b3[14][1] - zc3 * b3[14][0]) * (xc3 * b3[15][1] - zc3 * b3[15][0]) * (xc3 * b3[16][1] - zc3 * b3[16][0]) * (xc3 * b3[17][1] - zc3 * b3[17][0]) * (xc3 * b3[18][1] - zc3 * b3[18][0]) * (xc3 * b3[19][1] - zc3 * b3[19][0]) * (xc3 * b3[20][1] - zc3 * b3[20][0]) * (xc3 * b3[21][1] - zc3 * b3[21][0]) * (xc3 * b3[22][1] - zc3 * b3[22][0]) * (xc3 * b3[23][1] - zc3 * b3[23][0])) % n
-        d4 = ((xc4 * b4[0][1] - zc4 * b4[0][0]) * (xc4 * b4[1][1] - zc4 * b4[1][0]) * (xc4 * b4[2][1] - zc4 * b4[2][0]) * (xc4 * b4[3][1] - zc4 * b4[3][0]) * (xc4 * b4[4][1] - zc4 * b4[4][0]) * (xc4 * b4[5][1] - zc4 * b4[5][0]) * (xc4 * b4[6][1] - zc4 * b4[6][0]) * (xc4 * b4[7][1] - zc4 * b4[7][0]) * (xc4 * b4[8][1] - zc4 * b4[8][0]) * (xc4 * b4[9][1] - zc4 * b4[9][0]) * (xc4 * b4[10][1] - zc4 * b4[10][0]) * (xc4 * b4[11][1] - zc4 * b4[11][0]) * (xc4 * b4[12][1] - zc4 * b4[12][0]) * (xc4 * b4[13][1] - zc4 * b4[13][0]) * (xc4 * b4[14][1] - zc4 * b4[14][0]) * (xc4 * b4[15][1] - zc4 * b4[15][0]) * (xc4 * b4[16][1] - zc4 * b4[16][0]) * (xc4 * b4[17][1] - zc4 * b4[17][0]) * (xc4 * b4[18][1] - zc4 * b4[18][0]) * (xc4 * b4[19][1] - zc4 * b4[19][0]) * (xc4 * b4[20][1] - zc4 * b4[20][0]) * (xc4 * b4[21][1] - zc4 * b4[21][0]) * (xc4 * b4[22][1] - zc4 * b4[22][0]) * (xc4 * b4[23][1] - zc4 * b4[23][0])) % n
-        prod = (prod * d0 * d1 * d2 * d3 * d4 * zc0 * zc1 * zc2 * zc3 * zc4) % n
+        p012 = (_pxz24(xc0, zc0, b0, n) * _pxz24(xc1, zc1, b1, n) * _pxz24(xc2, zc2, b2, n)) % n
+        p34 = (_pxz24(xc3, zc3, b3, n) * _pxz24(xc4, zc4, b4, n)) % n
+        prod = (prod * p012 * p34 * zc0 * zc1 * zc2 * zc3 * zc4) % n
         steps += 1
         if (steps & 15) == 0 or k == k_max:
             g = budget.gcd(prod, n)
@@ -472,6 +658,9 @@ def _ecm5_mod210_stage2(curves: list[tuple[int, int, int]], n: int, k_max: int, 
                     (s0, b0, xpS0, xmS0), (s1, b1, xpS1, xmS1), (s2, b2, xpS2, xmS2),
                     (s3, b3, xpS3, xmS3), (s4, b4, xpS4, xmS4),
                 ):
+                    if budget.used >= budget.limit:
+                        break
+                    budget.step()
                     f = _ecm_s2_split(sx[0], sx[1], sx[2], sx[3], bx, xpSx, xmSx, n, steps, budget)
                     if 1 < f < n:
                         return f
@@ -507,10 +696,158 @@ def _split_lucas_series(vp: int, vc: int, babies: list[int], vS: int, n: int, st
     return 0
 
 
-def _lucas5_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
-    if len(v_list) < 5 or budget.used + 45 >= budget.limit:
+def _init_mod30_seed(v: int, n: int, budget: ProbeBudget) -> tuple[int, list[int], list[int]]:
+    budget.step()
+    v2 = (v * v - 2) % n
+    v3 = (v2 * v - v) % n
+    v4 = (v2 * v2 - 2) % n
+    v5 = (v3 * v2 - v) % n
+    v6 = (v3 * v3 - 2) % n
+    v7 = (v4 * v3 - v) % n
+    v8 = (v4 * v4 - 2) % n
+    v9 = (v5 * v4 - v) % n
+    budget.step()
+    v10 = (v5 * v5 - 2) % n
+    v11 = (v6 * v5 - v) % n
+    v13 = (v7 * v6 - v) % n
+    v15 = (v8 * v7 - v) % n
+    v17 = (v10 * v7 - v3) % n
+    v19 = (v11 * v8 - v3) % n
+    v23 = (v13 * v10 - v3) % n
+    v29 = (v19 * v10 - v9) % n
+    v30 = (v15 * v15 - 2) % n
+    return v30, [v29, v23, v19, v17, v13, v11, v7, v], [v, v7, v11, v13, v17, v19, v23, v29]
+
+
+def _build_2stream_mod630_babies(vA: int, vB: int, n: int, budget: ProbeBudget) -> tuple[list[int], list[int]]:
+    v30A, pA, cA = _init_mod30_seed(vA, n, budget)
+    v30B, pB, cB = _init_mod30_seed(vB, n, budget)
+    bA = [cA[0], cA[2], cA[3], cA[4], cA[5], cA[6], cA[7]]
+    bB = [cB[0], cB[2], cB[3], cB[4], cB[5], cB[6], cB[7]]
+    for m in range(1, 11):
+        if budget.used >= budget.limit:
+            break
+        budget.step()
+        nA0, nA1, nA2, nA3 = (cA[0] * v30A - pA[0]) % n, (cA[1] * v30A - pA[1]) % n, (cA[2] * v30A - pA[2]) % n, (cA[3] * v30A - pA[3]) % n
+        nA4, nA5, nA6, nA7 = (cA[4] * v30A - pA[4]) % n, (cA[5] * v30A - pA[5]) % n, (cA[6] * v30A - pA[6]) % n, (cA[7] * v30A - pA[7]) % n
+        nB0, nB1, nB2, nB3 = (cB[0] * v30B - pB[0]) % n, (cB[1] * v30B - pB[1]) % n, (cB[2] * v30B - pB[2]) % n, (cB[3] * v30B - pB[3]) % n
+        nB4, nB5, nB6, nB7 = (cB[4] * v30B - pB[4]) % n, (cB[5] * v30B - pB[5]) % n, (cB[6] * v30B - pB[6]) % n, (cB[7] * v30B - pB[7]) % n
+        pA, cA = cA, [nA0, nA1, nA2, nA3, nA4, nA5, nA6, nA7]
+        pB, cB = cB, [nB0, nB1, nB2, nB3, nB4, nB5, nB6, nB7]
+        base = 30 * m
+        if (base + 1) in _MOD630_RES:
+            bA.append(nA0); bB.append(nB0)
+        if (base + 7) in _MOD630_RES:
+            bA.append(nA1); bB.append(nB1)
+        if (base + 11) in _MOD630_RES:
+            bA.append(nA2); bB.append(nB2)
+        if (base + 13) in _MOD630_RES:
+            bA.append(nA3); bB.append(nB3)
+        if (base + 17) in _MOD630_RES:
+            bA.append(nA4); bB.append(nB4)
+        if (base + 19) in _MOD630_RES:
+            bA.append(nA5); bB.append(nB5)
+        if (base + 23) in _MOD630_RES:
+            bA.append(nA6); bB.append(nB6)
+        if (base + 29) in _MOD630_RES:
+            bA.append(nA7); bB.append(nB7)
+    return bA, bB
+
+
+def _build_1stream_mod630_babies(vA: int, n: int, budget: ProbeBudget) -> list[int]:
+    v30A, pA, cA = _init_mod30_seed(vA, n, budget)
+    bA = [cA[0], cA[2], cA[3], cA[4], cA[5], cA[6], cA[7]]
+    for m in range(1, 11):
+        if budget.used >= budget.limit:
+            break
+        budget.step()
+        nA0, nA1, nA2, nA3 = (cA[0] * v30A - pA[0]) % n, (cA[1] * v30A - pA[1]) % n, (cA[2] * v30A - pA[2]) % n, (cA[3] * v30A - pA[3]) % n
+        nA4, nA5, nA6, nA7 = (cA[4] * v30A - pA[4]) % n, (cA[5] * v30A - pA[5]) % n, (cA[6] * v30A - pA[6]) % n, (cA[7] * v30A - pA[7]) % n
+        pA, cA = cA, [nA0, nA1, nA2, nA3, nA4, nA5, nA6, nA7]
+        base = 30 * m
+        if (base + 1) in _MOD630_RES:
+            bA.append(nA0)
+        if (base + 7) in _MOD630_RES:
+            bA.append(nA1)
+        if (base + 11) in _MOD630_RES:
+            bA.append(nA2)
+        if (base + 13) in _MOD630_RES:
+            bA.append(nA3)
+        if (base + 17) in _MOD630_RES:
+            bA.append(nA4)
+        if (base + 19) in _MOD630_RES:
+            bA.append(nA5)
+        if (base + 23) in _MOD630_RES:
+            bA.append(nA6)
+        if (base + 29) in _MOD630_RES:
+            bA.append(nA7)
+    return bA
+
+
+def _lucas_mod630_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
+    ns = len(v_list)
+    if ns < 4 or budget.used + 60 >= budget.limit:
         return 0
-    v0, v1, v2, v3, v4 = v_list[0], v_list[1], v_list[2], v_list[3], v_list[4]
+    b0, b1 = _build_2stream_mod630_babies(v_list[0], v_list[1], n, budget)
+    b2, b3 = _build_2stream_mod630_babies(v_list[2], v_list[3], n, budget)
+    use5 = ns >= 5
+    b4 = _build_1stream_mod630_babies(v_list[4], n, budget) if use5 else []
+    if len(b0) < 72 or len(b2) < 72 or (use5 and len(b4) < 72) or budget.used + 16 >= budget.limit:
+        return 0
+    vS0, vc0 = budget.lucas_v(v_list[0], 630, n), budget.lucas_v(v_list[0], 1260, n)
+    vS1, vc1 = budget.lucas_v(v_list[1], 630, n), budget.lucas_v(v_list[1], 1260, n)
+    vS2, vc2 = budget.lucas_v(v_list[2], 630, n), budget.lucas_v(v_list[2], 1260, n)
+    vS3, vc3 = budget.lucas_v(v_list[3], 630, n), budget.lucas_v(v_list[3], 1260, n)
+    vS4, vc4 = (budget.lucas_v(v_list[4], 630, n), budget.lucas_v(v_list[4], 1260, n)) if use5 else (2, 2)
+    vp0, vp1, vp2, vp3, vp4 = vS0, vS1, vS2, vS3, vS4
+    prod, steps = 1, 0
+    sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
+    for k in range(2, k_max + 1):
+        if budget.used + 2 >= budget.limit:
+            break
+        budget.step()
+        p01 = (_pv72(vc0, b0, n) * _pv72(vc1, b1, n)) % n
+        p23 = (_pv72(vc2, b2, n) * _pv72(vc3, b3, n)) % n
+        if use5:
+            prod = (prod * p01 * p23 * _pv72(vc4, b4, n)) % n
+        else:
+            prod = (prod * p01 * p23) % n
+        steps += 1
+        if (steps & 15) == 0 or k == k_max:
+            g = budget.gcd(prod, n)
+            if 1 < g < n:
+                return g
+            if g == n:
+                streams = [(sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2), (sp3, sc3, b3, vS3)]
+                if use5:
+                    streams.append((sp4, sc4, b4, vS4))
+                for spx, scx, bx, vSx in streams:
+                    if budget.used >= budget.limit:
+                        break
+                    budget.step()
+                    f = _split_lucas_series(spx, scx, bx, vSx, n, steps, budget)
+                    if 1 < f < n:
+                        return f
+                return 0
+            prod, steps = 1, 0
+        vp0, vc0 = vc0, (vc0 * vS0 - vp0) % n
+        vp1, vc1 = vc1, (vc1 * vS1 - vp1) % n
+        vp2, vc2 = vc2, (vc2 * vS2 - vp2) % n
+        vp3, vc3 = vc3, (vc3 * vS3 - vp3) % n
+        if use5:
+            vp4, vc4 = vc4, (vc4 * vS4 - vp4) % n
+        if steps == 0:
+            sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
+    return 0
+
+
+def _lucas_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBudget) -> int:
+    ns = len(v_list)
+    if ns < 4 or budget.used + 45 >= budget.limit:
+        return 0
+    use5 = ns >= 5
+    v0, v1, v2, v3 = v_list[0], v_list[1], v_list[2], v_list[3]
+    v4 = v_list[4] if use5 else 2
     b0, b1, b2, b3, b4 = [v0], [v1], [v2], [v3], [v4]
     budget.step()
     v2_0, v2_1, v2_2, v2_3, v2_4 = (v0 * v0 - 2) % n, (v1 * v1 - 2) % n, (v2 * v2 - 2) % n, (v3 * v3 - 2) % n, (v4 * v4 - 2) % n
@@ -536,27 +873,20 @@ def _lucas5_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBu
         pp2, pc2 = pc2, (pc2 * v6_2 - pp2) % n
         mp3, mc3 = mc3, (mc3 * v6_3 - mp3) % n
         pp3, pc3 = pc3, (pc3 * v6_3 - pp3) % n
-        mp4, mc4 = mc4, (mc4 * v6_4 - mp4) % n
-        pp4, pc4 = pc4, (pc4 * v6_4 - pp4) % n
+        if use5:
+            mp4, mc4 = mc4, (mc4 * v6_4 - mp4) % n
+            pp4, pc4 = pc4, (pc4 * v6_4 - pp4) % n
         if (6 * m - 1) in _MOD210_RES:
-            b0.append(mc0)
-            b1.append(mc1)
-            b2.append(mc2)
-            b3.append(mc3)
-            b4.append(mc4)
+            b0.append(mc0); b1.append(mc1); b2.append(mc2); b3.append(mc3); b4.append(mc4)
         if (6 * m + 1) in _MOD210_RES:
-            b0.append(pc0)
-            b1.append(pc1)
-            b2.append(pc2)
-            b3.append(pc3)
-            b4.append(pc4)
+            b0.append(pc0); b1.append(pc1); b2.append(pc2); b3.append(pc3); b4.append(pc4)
     if len(b0) < 24 or budget.used + 12 >= budget.limit:
         return 0
     vS0, vc0 = budget.lucas_v(v0, 210, n), budget.lucas_v(v0, 420, n)
     vS1, vc1 = budget.lucas_v(v1, 210, n), budget.lucas_v(v1, 420, n)
     vS2, vc2 = budget.lucas_v(v2, 210, n), budget.lucas_v(v2, 420, n)
     vS3, vc3 = budget.lucas_v(v3, 210, n), budget.lucas_v(v3, 420, n)
-    vS4, vc4 = budget.lucas_v(v4, 210, n), budget.lucas_v(v4, 420, n)
+    vS4, vc4 = (budget.lucas_v(v4, 210, n), budget.lucas_v(v4, 420, n)) if use5 else (2, 2)
     vp0, vp1, vp2, vp3, vp4 = vS0, vS1, vS2, vS3, vS4
     prod, steps = 1, 0
     sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
@@ -564,22 +894,25 @@ def _lucas5_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBu
         if budget.used + 2 >= budget.limit:
             break
         budget.step()
-        d0 = ((vc0 - b0[0]) * (vc0 - b0[1]) * (vc0 - b0[2]) * (vc0 - b0[3]) * (vc0 - b0[4]) * (vc0 - b0[5]) * (vc0 - b0[6]) * (vc0 - b0[7]) * (vc0 - b0[8]) * (vc0 - b0[9]) * (vc0 - b0[10]) * (vc0 - b0[11]) * (vc0 - b0[12]) * (vc0 - b0[13]) * (vc0 - b0[14]) * (vc0 - b0[15]) * (vc0 - b0[16]) * (vc0 - b0[17]) * (vc0 - b0[18]) * (vc0 - b0[19]) * (vc0 - b0[20]) * (vc0 - b0[21]) * (vc0 - b0[22]) * (vc0 - b0[23])) % n
-        d1 = ((vc1 - b1[0]) * (vc1 - b1[1]) * (vc1 - b1[2]) * (vc1 - b1[3]) * (vc1 - b1[4]) * (vc1 - b1[5]) * (vc1 - b1[6]) * (vc1 - b1[7]) * (vc1 - b1[8]) * (vc1 - b1[9]) * (vc1 - b1[10]) * (vc1 - b1[11]) * (vc1 - b1[12]) * (vc1 - b1[13]) * (vc1 - b1[14]) * (vc1 - b1[15]) * (vc1 - b1[16]) * (vc1 - b1[17]) * (vc1 - b1[18]) * (vc1 - b1[19]) * (vc1 - b1[20]) * (vc1 - b1[21]) * (vc1 - b1[22]) * (vc1 - b1[23])) % n
-        d2 = ((vc2 - b2[0]) * (vc2 - b2[1]) * (vc2 - b2[2]) * (vc2 - b2[3]) * (vc2 - b2[4]) * (vc2 - b2[5]) * (vc2 - b2[6]) * (vc2 - b2[7]) * (vc2 - b2[8]) * (vc2 - b2[9]) * (vc2 - b2[10]) * (vc2 - b2[11]) * (vc2 - b2[12]) * (vc2 - b2[13]) * (vc2 - b2[14]) * (vc2 - b2[15]) * (vc2 - b2[16]) * (vc2 - b2[17]) * (vc2 - b2[18]) * (vc2 - b2[19]) * (vc2 - b2[20]) * (vc2 - b2[21]) * (vc2 - b2[22]) * (vc2 - b2[23])) % n
-        d3 = ((vc3 - b3[0]) * (vc3 - b3[1]) * (vc3 - b3[2]) * (vc3 - b3[3]) * (vc3 - b3[4]) * (vc3 - b3[5]) * (vc3 - b3[6]) * (vc3 - b3[7]) * (vc3 - b3[8]) * (vc3 - b3[9]) * (vc3 - b3[10]) * (vc3 - b3[11]) * (vc3 - b3[12]) * (vc3 - b3[13]) * (vc3 - b3[14]) * (vc3 - b3[15]) * (vc3 - b3[16]) * (vc3 - b3[17]) * (vc3 - b3[18]) * (vc3 - b3[19]) * (vc3 - b3[20]) * (vc3 - b3[21]) * (vc3 - b3[22]) * (vc3 - b3[23])) % n
-        d4 = ((vc4 - b4[0]) * (vc4 - b4[1]) * (vc4 - b4[2]) * (vc4 - b4[3]) * (vc4 - b4[4]) * (vc4 - b4[5]) * (vc4 - b4[6]) * (vc4 - b4[7]) * (vc4 - b4[8]) * (vc4 - b4[9]) * (vc4 - b4[10]) * (vc4 - b4[11]) * (vc4 - b4[12]) * (vc4 - b4[13]) * (vc4 - b4[14]) * (vc4 - b4[15]) * (vc4 - b4[16]) * (vc4 - b4[17]) * (vc4 - b4[18]) * (vc4 - b4[19]) * (vc4 - b4[20]) * (vc4 - b4[21]) * (vc4 - b4[22]) * (vc4 - b4[23])) % n
-        prod = (prod * d0 * d1 * d2 * d3 * d4) % n
+        p01 = (_pv24(vc0, b0, n) * _pv24(vc1, b1, n)) % n
+        p23 = (_pv24(vc2, b2, n) * _pv24(vc3, b3, n)) % n
+        if use5:
+            prod = (prod * p01 * p23 * _pv24(vc4, b4, n)) % n
+        else:
+            prod = (prod * p01 * p23) % n
         steps += 1
         if (steps & 15) == 0 or k == k_max:
             g = budget.gcd(prod, n)
             if 1 < g < n:
                 return g
             if g == n:
-                for spx, scx, bx, vSx in (
-                    (sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2),
-                    (sp3, sc3, b3, vS3), (sp4, sc4, b4, vS4),
-                ):
+                streams = [(sp0, sc0, b0, vS0), (sp1, sc1, b1, vS1), (sp2, sc2, b2, vS2), (sp3, sc3, b3, vS3)]
+                if use5:
+                    streams.append((sp4, sc4, b4, vS4))
+                for spx, scx, bx, vSx in streams:
+                    if budget.used >= budget.limit:
+                        break
+                    budget.step()
                     f = _split_lucas_series(spx, scx, bx, vSx, n, steps, budget)
                     if 1 < f < n:
                         return f
@@ -589,30 +922,32 @@ def _lucas5_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBu
         vp1, vc1 = vc1, (vc1 * vS1 - vp1) % n
         vp2, vc2 = vc2, (vc2 * vS2 - vp2) % n
         vp3, vc3 = vc3, (vc3 * vS3 - vp3) % n
-        vp4, vc4 = vc4, (vc4 * vS4 - vp4) % n
+        if use5:
+            vp4, vc4 = vc4, (vc4 * vS4 - vp4) % n
         if steps == 0:
             sp0, sc0, sp1, sc1, sp2, sc2, sp3, sc3, sp4, sc4 = vp0, vc0, vp1, vc1, vp2, vc2, vp3, vc3, vp4, vc4
     return 0
 
 
-def _run_lucas5_phase(
+def _run_lucas_phase(
     kw1: int, kw2: int, kw3_full: int, kw4: int,
-    seeds: tuple[int, ...], lucas_k_max: int, n: int, budget: ProbeBudget,
+    seeds: tuple[int, ...], lucas_wheel: int, lucas_k_max: int, n: int, budget: ProbeBudget,
 ) -> tuple[int, str]:
     k_b1 = kw1 * kw2 * kw3_full * kw4 * (19 * 23 * 29 * 31)
     k_cost = (k_b1.bit_length() + 15) // 16
-    v_list: list[int] = []
-    if budget.used + k_cost * 5 + 14 > budget.limit:
+    need_streams = len(seeds) + 1
+    if budget.used + k_cost * need_streams + 14 > budget.limit:
         return 0, ""
+    v_list: list[int] = []
     for ps in seeds:
         v = budget.lucas_v(ps % n, k_b1, n)
         g = budget.gcd((v - 2) % n, n)
         if 1 < g < n:
-            return g, "lucas5_b1"
+            return g, "lucas_b1"
         if g == n:
             f = _split_s1_stream(ps, False, (kw1, kw2, kw3_full, kw4), n, budget)
             if 1 < f < n:
-                return f, "lucas5_b1"
+                return f, "lucas_b1"
         elif g == 1:
             v_list.append(v)
     b = budget.powmod(2, k_b1, n)
@@ -625,29 +960,16 @@ def _run_lucas5_phase(
             return f, "pollard_p_minus_1"
     elif g == 1 and b > 1 and budget.gcd(b, n) == 1:
         v_list.append((b + pow(b, -1, n)) % n)
-    if len(v_list) == 5:
-        hit = _lucas5_mod210_stage2(v_list, n, lucas_k_max, budget)
-        if 1 < hit < n:
-            return hit, "parallel5_lucas_pm1_pp1"
+    if len(v_list) >= 4:
+        if lucas_wheel == 630:
+            hit = _lucas_mod630_stage2(v_list, n, lucas_k_max, budget)
+            if 1 < hit < n:
+                return hit, "lucas_mod630_stage2"
+        else:
+            hit = _lucas_mod210_stage2(v_list, n, lucas_k_max, budget)
+            if 1 < hit < n:
+                return hit, "lucas_mod210_stage2"
     return 0, ""
-
-
-def _run_ecm_batch_s1(
-    sigmas: tuple[int, ...], use_t16: bool,
-    kw1: int, kw2: int, kw3_ecm: int, p_w3_ecm: tuple[int, ...],
-    n: int, budget: ProbeBudget,
-) -> tuple[int, str, list[tuple[int, int, int]]]:
-    hit, pool = _init_curve_pool(sigmas, use_t16, kw1, n, budget)
-    if hit:
-        return hit, "ecm_wave1", pool
-    hit, pool = _advance_ecm_wave(pool, kw2, _P_W2, n, budget)
-    if hit:
-        return hit, "ecm_wave2", pool
-    if kw3_ecm > 1:
-        hit, pool = _advance_ecm_wave(pool, kw3_ecm, p_w3_ecm, n, budget)
-        if hit:
-            return hit, "ecm_wave3", pool
-    return 0, "", pool
 
 
 def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
@@ -713,17 +1035,24 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
+    # Dual-wheel architectural genome parameters (v8.3 default: Mod-630 Lucas + 6-Curve Mod-420 ECM)
     phase_order = str(gmap.get("phase_order") or "vanguard_first")
-    lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
-    lucas_k_max = max(80, min(320, int(gmap.get("lucas_k_max", 215))))
-    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 8))))
-    ecm_k_van = max(40, min(180, int(gmap.get("ecm_k_vanguard", 124))))
-    ecm_k_bat = max(40, min(180, int(gmap.get("ecm_k_batch", 130))))
+    lucas_wheel = 210 if int(gmap.get("lucas_wheel", 630)) == 210 else 630
+    lucas_streams = 4 if int(gmap.get("lucas_streams", 5)) <= 4 else 5
+    ecm_wheel = 210 if int(gmap.get("ecm_wheel", 420)) == 210 else 420
+    lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 34))))
+    lucas_k_max = max(60, min(320, int(gmap.get("lucas_k_max", 155))))
+    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 6))))
+    ecm_k_van = max(35, min(180, int(gmap.get("ecm_k_vanguard", 72))))
+    ecm_k_bat = max(35, min(180, int(gmap.get("ecm_k_batch", 72))))
     max_extra = max(1, min(3, int(gmap.get("ecm_max_extra_batches", 2))))
-    v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 3)
-    b_sigs = _clean_sigmas(gmap.get("batch_b_sigmas"), _DEF_BATCH_B, 5)
-    c_sigs = _clean_sigmas(gmap.get("batch_c_sigmas"), _DEF_BATCH_C, 5)
-    d_sigs = _clean_sigmas(gmap.get("batch_d_sigmas"), _DEF_BATCH_D, 5)
+
+    b_sz = 6 if ecm_wheel == 420 else 5
+    v_need = b_sz - 2
+    v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, v_need)
+    b_sigs = _clean_sigmas(gmap.get("batch_b_sigmas"), _DEF_BATCH_B, b_sz)
+    c_sigs = _clean_sigmas(gmap.get("batch_c_sigmas"), _DEF_BATCH_C, b_sz)
+    d_sigs = _clean_sigmas(gmap.get("batch_d_sigmas"), _DEF_BATCH_D, b_sz)
 
     kw1 = _build_exp(_W1_CHUNKS, budget)
     kw2 = _build_exp(_W2_CHUNKS, budget)
@@ -733,46 +1062,56 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     kw3_full = kw3_ecm * kw3_tail
     kw4 = _build_exp(_W4_EXT_CHUNKS[:lucas_b1_n], budget)
 
+    n_lseeds = lucas_streams - 1
     raw_seeds = hints.get("lucas_seeds") or (3, 4, 5, 6)
-    seeds = tuple(raw_seeds)[:4] if len(raw_seeds) >= 4 else (3, 4, 5, 6)
+    seeds = tuple(raw_seeds)[:n_lseeds] if len(raw_seeds) >= n_lseeds else (3, 4, 5, 6)[:n_lseeds]
 
     vanguard: list[tuple[int, int, int]] = []
     if phase_order == "lucas_first":
-        hit, tag = _run_lucas5_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_k_max, n, budget)
+        hit, tag = _run_lucas_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_wheel, lucas_k_max, n, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
-        hit, tag, vanguard = _run_ecm_batch_s1(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
+        hit, tag, vanguard = _run_ecm_batch_s1_staged(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
     else:
-        hit, tag, vanguard = _run_ecm_batch_s1(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
+        hit, tag, vanguard = _run_ecm_batch_s1_staged(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
-        hit, tag = _run_lucas5_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_k_max, n, budget)
+        hit, tag = _run_lucas_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_wheel, lucas_k_max, n, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
-    if len(vanguard) >= 5 and budget.limit - budget.used >= 85:
-        k_ecm = min(ecm_k_van, ((budget.limit - budget.used - 64) * 16) // 17)
-        if k_ecm >= 12:
-            res = _solve(_ecm5_mod210_stage2(vanguard, n, k_ecm, budget), "ecm5_mod210_stage2")
+    s2_setup = 100 if ecm_wheel == 420 else 64
+    if len(vanguard) >= b_sz and budget.limit - budget.used >= s2_setup + 15:
+        k_ecm = min(ecm_k_van, ((budget.limit - budget.used - s2_setup) * 16) // 17)
+        if k_ecm >= 10:
+            if ecm_wheel == 420:
+                res = _solve(_ecm6_mod420_stage2(vanguard, n, k_ecm, budget), "ecm6_mod420_stage2")
+            else:
+                res = _solve(_ecm5_mod210_stage2(vanguard, n, k_ecm, budget), "ecm5_mod210_stage2")
             if res:
                 return res
 
-    s1_est = 5 * (23 + ((kw3_ecm.bit_length() + 11) // 12)) + 85
+    k_s1 = kw1 * kw2 * kw3_ecm
+    s1_fused_est = b_sz * (((k_s1.bit_length() + 11) // 12) + 1) + s2_setup + 18
     extra_pools = (b_sigs, c_sigs, d_sigs)[:max_extra]
     for b_idx, batch_sigmas in enumerate(extra_pools):
-        if budget.limit - budget.used < s1_est:
+        if budget.limit - budget.used < s1_fused_est:
             break
-        hit, tag, pool = _run_ecm_batch_s1(batch_sigmas, False, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
+        budget.step()
+        hit, tag, pool = _run_ecm_batch_s1_fused(batch_sigmas, k_s1, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
         rem = budget.limit - budget.used
-        if len(pool) >= 5 and rem >= 85:
-            cap_k = ecm_k_bat + 12 if b_idx == len(extra_pools) - 1 else ecm_k_bat
-            k_ecm = min(cap_k, ((rem - 64) * 16) // 17)
-            if k_ecm >= 12:
-                res = _solve(_ecm5_mod210_stage2(pool, n, k_ecm, budget), "ecm5_mod210_stage2")
+        if len(pool) >= b_sz and rem >= s2_setup + 15:
+            cap_k = ecm_k_bat + 25 if b_idx == len(extra_pools) - 1 else ecm_k_bat
+            k_ecm = min(cap_k, ((rem - s2_setup) * 16) // 17)
+            if k_ecm >= 10:
+                if ecm_wheel == 420:
+                    res = _solve(_ecm6_mod420_stage2(pool, n, k_ecm, budget), "ecm6_mod420_stage2")
+                else:
+                    res = _solve(_ecm5_mod210_stage2(pool, n, k_ecm, budget), "ecm5_mod210_stage2")
                 if res:
                     return res
 

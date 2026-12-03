@@ -1,42 +1,121 @@
 {
-  "version": "8.2-auto",
-  "generation": 3,
+  "version": "8.3-auto",
+  "generation": 5,
   "bits_tuned_for": 81,
   "phase_order": "vanguard_first",
-  "lucas_b1_chunks": 26,
-  "lucas_k_max": 195,
+  "lucas_wheel": 630,
+  "lucas_streams": 4,
+  "ecm_wheel": 420,
+  "lucas_b1_chunks": 32,
+  "lucas_k_max": 140,
   "ecm_wave3_chunks": 8,
-  "ecm_k_vanguard": 155,
-  "ecm_k_batch": 145,
+  "ecm_k_vanguard": 72,
+  "ecm_k_batch": 72,
   "ecm_max_extra_batches": 2,
   "vanguard_sigmas": [
-    67,
-    43,
-    197
+    6,
+    23,
+    11,
+    17
   ],
   "batch_b_sigmas": [
-    31,
-    167,
-    139,
+    29,
+    37,
+    7,
     13,
-    101
+    19,
+    31
   ],
   "batch_c_sigmas": [
-    113,
-    83,
-    97,
-    193,
-    127
+    41,
+    43,
+    47,
+    53,
+    59,
+    61
   ],
   "batch_d_sigmas": [
-    11,
-    191,
-    29,
-    199,
-    137
+    67,
+    71,
+    73,
+    79,
+    83,
+    89
   ],
-  "best_accuracy": 0.8056,
-  "best_avg_probes": 1219.7,
+  "best_accuracy": 0.8611,
+  "best_avg_probes": 1158.9,
+  "stall_count": 2,
+  "underperform_streak": 0,
+  "prev_champion": {
+    "phase_order": "vanguard_first",
+    "lucas_wheel": 630,
+    "lucas_streams": 5,
+    "ecm_wheel": 420,
+    "lucas_b1_chunks": 34,
+    "lucas_k_max": 155,
+    "ecm_wave3_chunks": 6,
+    "ecm_k_vanguard": 72,
+    "ecm_k_batch": 72,
+    "ecm_max_extra_batches": 2,
+    "vanguard_sigmas": [
+      6,
+      23,
+      11,
+      17
+    ],
+    "batch_b_sigmas": [
+      29,
+      37,
+      7,
+      13,
+      19,
+      31
+    ],
+    "batch_c_sigmas": [
+      41,
+      43,
+      47,
+      53,
+      59,
+      61
+    ],
+    "batch_d_sigmas": [
+      67,
+      71,
+      73,
+      79,
+      83,
+      89
+    ],
+    "version": "8.3-auto",
+    "generation": 4
+  },
+  "tested_signatures": [
+    "van|L630x4|E420|b1=34|lk=155|w3=6|ev=84|eb=84|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x5|E420|b1=38|lk=170|w3=6|ev=66|eb=66|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=28|lk=130|w3=5|ev=54|eb=54|xb=3|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=34|lk=200|w3=6|ev=64|eb=64|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x5|E420|b1=34|lk=155|w3=6|ev=72|eb=72|xb=2|vs=(23, 73, 223, 227)",
+    "luc|L630x5|E420|b1=34|lk=155|w3=6|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x5|E420|b1=42|lk=215|w3=7|ev=58|eb=58|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x5|E420|b1=32|lk=148|w3=6|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=36|lk=155|w3=8|ev=66|eb=66|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=32|lk=185|w3=8|ev=64|eb=64|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(211, 137, 173, 227)",
+    "luc|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x5|E420|b1=34|lk=155|w3=6|ev=78|eb=78|xb=2|vs=(6, 23, 11, 17)",
+    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(163, 211, 199, 137)",
+    "van|L630x4|E210|b1=32|lk=140|w3=7|ev=128|eb=128|xb=2|vs=(6, 23, 11)",
+    "van|L630x5|E420|b1=49|lk=155|w3=5|ev=68|eb=68|xb=2|vs=(6, 23, 11, 17)"
+  ],
+  "arch_bandit": {
+    "L630_S4_E420_B3": {
+      "trials": 3,
+      "acc_sum": 2.5972,
+      "probe_sum": 3511.6
+    }
+  },
   "engine_bandit": {
     "ecm5_mod210_stage2": {
       "trials": 246,
@@ -54,29 +133,49 @@
       "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 76,
+      "trials": 105,
       "wins": 0,
-      "probe_sum": 155204.0
+      "probe_sum": 212868.0
     },
     "ecm_wave1": {
-      "trials": 11,
-      "wins": 11,
-      "probe_sum": 797.0
+      "trials": 16,
+      "wins": 16,
+      "probe_sum": 1272.0
     },
     "ecm_wave2": {
-      "trials": 11,
-      "wins": 11,
-      "probe_sum": 9369.0
+      "trials": 20,
+      "wins": 20,
+      "probe_sum": 10746.0
     },
     "ecm_wave3": {
-      "trials": 31,
-      "wins": 31,
-      "probe_sum": 20113.0
+      "trials": 41,
+      "wins": 41,
+      "probe_sum": 22685.0
     },
     "ml_cipher_lap_root": {
+      "trials": 8,
+      "wins": 8,
+      "probe_sum": 32.0
+    },
+    "ecm6_mod420_stage2": {
+      "trials": 111,
+      "wins": 111,
+      "probe_sum": 148547.0
+    },
+    "lucas_mod630_stage2": {
+      "trials": 37,
+      "wins": 37,
+      "probe_sum": 30910.0
+    },
+    "ecm_s1_fused": {
       "trials": 5,
       "wins": 5,
-      "probe_sum": 20.0
+      "probe_sum": 7638.0
+    },
+    "lucas_b1": {
+      "trials": 7,
+      "wins": 7,
+      "probe_sum": 3638.0
     }
   },
   "sigma_bandit": {
@@ -85,12 +184,12 @@
       "reward": 0.3472
     },
     "53": {
-      "trials": 1,
-      "reward": 0.3472
+      "trials": 4,
+      "reward": 0.5416
     },
     "89": {
-      "trials": 1,
-      "reward": 0.3472
+      "trials": 4,
+      "reward": 0.4444
     },
     "149": {
       "trials": 1,
@@ -101,24 +200,24 @@
       "reward": 0.1667
     },
     "47": {
-      "trials": 1,
-      "reward": 0.1667
+      "trials": 4,
+      "reward": 0.3611
     },
     "61": {
-      "trials": 1,
-      "reward": 0.1667
+      "trials": 4,
+      "reward": 0.3611
     },
     "131": {
       "trials": 1,
       "reward": 0.1667
     },
     "7": {
-      "trials": 1,
-      "reward": 0.0833
+      "trials": 4,
+      "reward": 0.5972
     },
     "17": {
-      "trials": 1,
-      "reward": 0.0833
+      "trials": 4,
+      "reward": 1.2222
     },
     "109": {
       "trials": 1,
@@ -129,24 +228,24 @@
       "reward": 0.0833
     },
     "71": {
-      "trials": 1,
-      "reward": 0.0833
+      "trials": 4,
+      "reward": 0.1805
     },
     "67": {
-      "trials": 6,
-      "reward": 2.0279
+      "trials": 9,
+      "reward": 2.1251
     },
     "43": {
-      "trials": 6,
-      "reward": 2.0279
+      "trials": 9,
+      "reward": 2.2223
     },
     "197": {
       "trials": 6,
       "reward": 2.0279
     },
     "31": {
-      "trials": 6,
-      "reward": 0.8889
+      "trials": 9,
+      "reward": 1.4028
     },
     "167": {
       "trials": 6,
@@ -157,8 +256,8 @@
       "reward": 0.8889
     },
     "13": {
-      "trials": 6,
-      "reward": 0.8889
+      "trials": 9,
+      "reward": 1.4028
     },
     "101": {
       "trials": 6,
@@ -169,8 +268,8 @@
       "reward": 0.4584
     },
     "83": {
-      "trials": 6,
-      "reward": 0.4584
+      "trials": 9,
+      "reward": 0.5556
     },
     "97": {
       "trials": 6,
@@ -183,24 +282,64 @@
     "127": {
       "trials": 6,
       "reward": 0.4584
+    },
+    "6": {
+      "trials": 3,
+      "reward": 1.1389
+    },
+    "23": {
+      "trials": 3,
+      "reward": 1.1389
+    },
+    "11": {
+      "trials": 3,
+      "reward": 1.1389
+    },
+    "29": {
+      "trials": 3,
+      "reward": 0.5139
+    },
+    "37": {
+      "trials": 3,
+      "reward": 0.5139
+    },
+    "19": {
+      "trials": 3,
+      "reward": 0.5139
+    },
+    "41": {
+      "trials": 3,
+      "reward": 0.1944
+    },
+    "59": {
+      "trials": 3,
+      "reward": 0.1944
+    },
+    "73": {
+      "trials": 3,
+      "reward": 0.0972
+    },
+    "79": {
+      "trials": 3,
+      "reward": 0.0972
     }
   },
   "formula_findings": [
     {
       "target": "shadow_collapse_pct",
-      "formula": "44.403 + -1.032 * (bit_density - log_e)",
-      "val_score": 0.0014,
+      "formula": "26.451 + 36.652 * pub_shadow_ratio",
+      "val_score": 0.0097,
       "verified": 0
     },
     {
       "target": "log_q_over_p",
-      "formula": "6.973 + -1.195 * n_ld",
-      "val_score": 0.0088,
-      "verified": 0
+      "formula": "6.476 + 2.961 * (bit_density - log_e)",
+      "val_score": 0.031,
+      "verified": 1
     },
     {
       "target": "engine_route_lucas_vs_ecm",
-      "formula": "linear_router(top=pub_shadow_ratio, base=0.775, val=0.775)",
+      "formula": "linear_router(top=pub_shadow_ratio, base=0.800, val=0.800)",
       "val_score": 0.0,
       "verified": 0
     }
@@ -229,7 +368,23 @@
       "prac_acc": 0.9028,
       "test_acc": 0.8056,
       "test_probes": 1219.7
+    },
+    {
+      "gen": 4,
+      "bits": 81,
+      "mutation": "AUTO_UPGRADE_v8.3_Mod630_Mod420",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
+    },
+    {
+      "gen": 5,
+      "bits": 81,
+      "mutation": "FullW3_18ECM420_Balanced | HoF 80.0%->80.0%",
+      "prac_acc": 0.8611,
+      "test_acc": 0.8611,
+      "test_probes": 1158.9
     }
   ],
-  "last_ecm_win_share": 0.5278
+  "last_ecm_win_share": 0.6806
 }

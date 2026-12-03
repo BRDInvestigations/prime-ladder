@@ -55,6 +55,7 @@ from gemini_evolver import (
 from prime_atlas import legal_prime_pairs_mod210, prime_to_sequence_index, safe_log_ratio
 from local_evolution import (
     attach_genome_to_hints,
+    check_and_rollback_genome,
     discover_public_formulas,
     load_genome,
     run_local_genome_tournament,
@@ -591,12 +592,24 @@ def run_single_cycle(
 
     local_promoted = False
     if prac_ml["ok"] and test_ml["accuracy"] < 0.90:
-        print(f"[LOCAL EVO] Running £0.00 autonomous genome tournament for {bits}-bit...", flush=True)
+        hard_vault, hard_hints = None, None
+        if replay_rows and len(replay_rows) >= 4:
+            try:
+                hard_vault = SealedChallengeVault(replay_rows[:24])
+                hard_hints, _ = predict_hints_from_public_only(models, hard_vault.public_challenges)
+                _attach_sim_priors(hard_hints, sim_report)
+            except Exception:
+                hard_vault, hard_hints = None, None
+        print(f"[LOCAL EVO v8.3] Running £0.00 architectural tournament for {bits}-bit (stall={active_genome.get('stall_count', 0)})...", flush=True)
         loc_res = run_local_genome_tournament(
             current_solver, prac_vault, prac_hints, test_vault, test_hints,
             prac_ml, test_ml, evaluate_blind_vault, bits,
             discovery_insights=get_discovery_insights_for_gemini(bits),
             probe_limit=PROBE_LIMIT,
+            blind_test=test_blind,
+            hard_vault=hard_vault,
+            hard_hints=hard_hints,
+            cycle_seed=cycle_seed,
         )
         if loc_res["promoted"] and loc_res["new_test"] is not None:
             local_promoted = True
@@ -605,7 +618,7 @@ def run_single_cycle(
             prac_ml = loc_res["new_prac"]
             attach_genome_to_hints(test_hints, active_genome)
             test_ml, test_outputs = _evaluate_blind_vault_with_outputs(current_solver, test_vault, test_hints, PROBE_LIMIT)
-            summary = f"Local Evo Gen#{active_genome['generation']} ({loc_res['best_label']}) -> {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p)"
+            summary = f"Local Evo v8.3 Gen#{active_genome['generation']} ({loc_res['best_label']}) -> {test_ml['accuracy']*100:.1f}% ({test_ml['avg_probes']:.1f}p)"
             print(f"[LOCAL EVO PROMOTED] {summary}", flush=True)
             with get_conn() as conn:
                 conn.execute(
@@ -613,14 +626,19 @@ def run_single_cycle(
                     (
                         bits, approx_digits, "python_local_evo",
                         f"Auto-Genome Gen#{active_genome['generation']}: {loc_res['best_label']}",
-                        f"phase={active_genome['phase_order']}, b1_ch={active_genome['lucas_b1_chunks']}, lk={active_genome['lucas_k_max']}, w3={active_genome['ecm_wave3_chunks']}",
+                        f"L{active_genome.get('lucas_wheel',630)}x{active_genome.get('lucas_streams',5)}/E{active_genome.get('ecm_wheel',420)}, b1={active_genome['lucas_b1_chunks']}, lk={active_genome['lucas_k_max']}, w3={active_genome['ecm_wave3_chunks']}",
                         prac_ml["accuracy"] - prac_blind["accuracy"],
                         test_ml["accuracy"] - test_blind["accuracy"],
                         1,
                     ),
                 )
         else:
-            print(f"[LOCAL EVO] Checked {loc_res['evaluated']} mutations in {loc_res['elapsed_s']}s -> kept Gen#{active_genome['generation']}.", flush=True)
+            active_genome = loc_res["new_genome"]
+            print(f"[LOCAL EVO v8.3] Checked {loc_res['evaluated']} arch mutations in {loc_res['elapsed_s']}s -> kept Gen#{active_genome['generation']} (stall={active_genome.get('stall_count', 0)}).", flush=True)
+    active_genome, did_rb, rb_msg = check_and_rollback_genome(active_genome, test_ml["accuracy"], test_blind["accuracy"], bits)
+    if did_rb:
+        print(f"[SELF-HEAL] {rb_msg}", flush=True)
+        summary = f"{summary} | {rb_msg}"
     if (not prac_ml["ok"]) or (test_ml["accuracy"] < 0.90):
         allowed, guard_reason = _can_spend_gemini(run_spent_gbp, run_api_calls)
         if not allowed:
@@ -1014,9 +1032,10 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
         g_live = load_genome()
         lines.append(
             f"- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#{g_live.get('generation', 0)}` "
-            f"| order=`{g_live.get('phase_order')}` | `lucas_b1_chunks={g_live.get('lucas_b1_chunks')}` "
-            f"| `lucas_k_max={g_live.get('lucas_k_max')}` | `ecm_w3={g_live.get('ecm_wave3_chunks')}` "
-            f"| extra_batches=`{g_live.get('ecm_max_extra_batches')}`"
+            f"| arch=`L{g_live.get('lucas_wheel', 630)}x{g_live.get('lucas_streams', 5)} / E{g_live.get('ecm_wheel', 420)}` "
+            f"| order=`{g_live.get('phase_order')}` | `b1_ch={g_live.get('lucas_b1_chunks')}` "
+            f"| `lk={g_live.get('lucas_k_max')}` | `w3={g_live.get('ecm_wave3_chunks')}` "
+            f"| extra_b=`{g_live.get('ecm_max_extra_batches')}` | `stall={g_live.get('stall_count', 0)}`"
         )
     lines.append("")
 
@@ -1142,17 +1161,21 @@ def main():
     if args.mode == "learn_and_evolve":
         _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
         t_start = time.monotonic()
+        no_progress_steps = 0
         for step in range(args.max_cycles):
             if step > 0 and (time.monotonic() - t_start) > args.time_budget_sec:
                 print(f"[LOOP] Reached {args.time_budget_sec}s time budget after {step} cycles.", flush=True)
                 break
             prev = bits
             bits, used_api, run_spent_gbp, run_api_calls, latest_sim = run_single_cycle(
-                bits, 7000 + int(get_state()["total_cycles"]) + step, run_spent_gbp, run_api_calls
+                bits, 7000 + int(get_state()["total_cycles"]) * 13 + step * 3, run_spent_gbp, run_api_calls
             )
             if bits == prev and not used_api:
-                break
-
+                no_progress_steps += 1
+                if no_progress_steps >= 2:
+                    break
+            else:
+                no_progress_steps = 0
         final_bits = int(get_state()["current_bits"])
         if final_bits > max(6, int(state["current_bits"])):
             tr, _, te = generate_bit_splits(bits=final_bits, target_unique_n=160, seed=88888)
@@ -1178,3 +1201,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# [v8.3-auto-patched]
