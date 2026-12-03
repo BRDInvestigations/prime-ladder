@@ -1,61 +1,48 @@
 import math
 
-STRATEGY_VERSION = "v7.2-2048bit-jacobi-overhang-atlas"
+STRATEGY_VERSION = "v8.0-f2-indep-jacobi-euler-lap-sieve"
 
 FEATURE_PRIMES = (
     3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43,
     47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
 )
-_PRIMORIAL_53 = 3 * 5 * 7 * 11 * 13 * 17 * 19 * 23 * 29 * 31 * 37 * 41 * 43 * 47 * 53
-_PRIMORIAL_97 = _PRIMORIAL_53 * 59 * 61 * 67 * 71 * 73 * 79 * 83 * 89 * 97
-_PRIMORIAL_199 = (
-    _PRIMORIAL_97 * 101 * 103 * 107 * 109 * 113 * 127 * 131 * 137 * 139
-    * 149 * 151 * 157 * 163 * 167 * 173 * 179 * 181 * 191 * 193 * 197 * 199
+_B_53_CH = (15015 * 323, 221 * 899, 1591 * 2021, 2491)
+_B_97_CH = (3599 * 4757, 5329 * 6241, 7387 * 8633)
+_B_199_CH = (
+    101 * 103 * 107 * 109, 113 * 127 * 131 * 137, 139 * 149 * 151 * 157,
+    163 * 167 * 173 * 179, 181 * 191 * 193 * 197, 199,
 )
-_PRIMORIAL_397 = (
-    _PRIMORIAL_199 * 211 * 223 * 227 * 229 * 233 * 239 * 241 * 251
-    * 257 * 263 * 269 * 271 * 277 * 281 * 283 * 293 * 307
-    * 311 * 313 * 317 * 331 * 337 * 347 * 349 * 353 * 359 * 367 * 373 * 379 * 383 * 389 * 397
+_B_397_CH = (
+    211 * 223 * 227 * 229, 233 * 239 * 241 * 251, 257 * 263 * 269 * 271,
+    277 * 281 * 283 * 293, 307 * 311 * 313 * 317, 331 * 337 * 347 * 349,
+    353 * 359 * 367 * 373, 379 * 383 * 389 * 397,
 )
-_PRIMORIAL_751 = (
-    _PRIMORIAL_397 * 401 * 409 * 419 * 421 * 431 * 433 * 439 * 443 * 449 * 457 * 461 * 463
-    * 467 * 479 * 487 * 491 * 499 * 503 * 509 * 521 * 523 * 541 * 547 * 557 * 563 * 569
-    * 571 * 577 * 587 * 593 * 599 * 601 * 607 * 613 * 617 * 619 * 631 * 641 * 643 * 647
-    * 653 * 659 * 661 * 673 * 677 * 683 * 691 * 701 * 709 * 719 * 727 * 733 * 739 * 743 * 751
+_B_997_CH = (
+    401 * 409 * 419 * 421, 431 * 433 * 439 * 443, 449 * 457 * 461 * 463,
+    467 * 479 * 487 * 491, 499 * 503 * 509 * 521, 523 * 541 * 547 * 557,
+    563 * 569 * 571 * 577, 587 * 593 * 599 * 601, 607 * 613 * 617 * 619,
+    631 * 641 * 643 * 647, 653 * 659 * 661 * 673, 677 * 683 * 691 * 701,
+    709 * 719 * 727 * 733, 739 * 743 * 751 * 757, 761 * 769 * 773 * 787,
+    797 * 809 * 811 * 821, 823 * 827 * 829 * 839, 853 * 857 * 859 * 863,
+    877 * 881 * 883 * 887, 907 * 911 * 919 * 929, 937 * 941 * 947 * 953,
+    967 * 971 * 977 * 983, 991 * 997,
 )
-_PRIMORIAL_1511 = (
-    _PRIMORIAL_751 * 757 * 761 * 769 * 773 * 787 * 797 * 809 * 811 * 821 * 823 * 827 * 829
-    * 839 * 853 * 857 * 859 * 863 * 877 * 881 * 883 * 887 * 907 * 911 * 919 * 929 * 937
-    * 941 * 947 * 953 * 967 * 971 * 977 * 983 * 991 * 997 * 1009 * 1013 * 1019 * 1021
-    * 1031 * 1033 * 1039 * 1049 * 1051 * 1061 * 1063 * 1069 * 1087 * 1091 * 1093 * 1097
-    * 1103 * 1109 * 1117 * 1123 * 1129 * 1151 * 1153 * 1163 * 1171 * 1181 * 1187 * 1193
-    * 1201 * 1213 * 1217 * 1223 * 1229 * 1231 * 1237 * 1249 * 1259 * 1277 * 1279 * 1283
-    * 1289 * 1291 * 1297 * 1301 * 1303 * 1307 * 1319 * 1321 * 1327 * 1361 * 1367 * 1373
-    * 1381 * 1399 * 1409 * 1423 * 1427 * 1429 * 1433 * 1439 * 1447 * 1451 * 1453 * 1459
-    * 1471 * 1481 * 1483 * 1487 * 1489 * 1493 * 1499 * 1511
+_F2_INDEP_LUCAS_SEEDS = (
+    3, 4, 5, 6, 9, 11, 15, 17, 21, 27, 29, 35, 39, 41, 45, 51, 57, 59, 65, 69, 75, 81,
 )
-_PRIMORIAL_2503 = (
-    _PRIMORIAL_1511 * 1523 * 1531 * 1543 * 1549 * 1553 * 1559 * 1567 * 1571 * 1579 * 1583
-    * 1597 * 1601 * 1607 * 1609 * 1613 * 1619 * 1621 * 1627 * 1637 * 1657 * 1663 * 1667
-    * 1669 * 1693 * 1697 * 1699 * 1709 * 1721 * 1723 * 1733 * 1741 * 1747 * 1753 * 1759
-    * 1777 * 1783 * 1787 * 1789 * 1801 * 1811 * 1823 * 1831 * 1847 * 1861 * 1867 * 1871
-    * 1873 * 1877 * 1879 * 1889 * 1901 * 1907 * 1913 * 1931 * 1933 * 1949 * 1951 * 1973
-    * 1979 * 1987 * 1993 * 1997 * 1999 * 2003 * 2011 * 2017 * 2027 * 2029 * 2039 * 2053
-    * 2063 * 2069 * 2081 * 2083 * 2087 * 2089 * 2099 * 2111 * 2113 * 2129 * 2131 * 2137
-    * 2141 * 2143 * 2153 * 2161 * 2179 * 2203 * 2207 * 2213 * 2221 * 2237 * 2239 * 2243
-    * 2251 * 2267 * 2269 * 2273 * 2281 * 2287 * 2293 * 2297 * 2309 * 2311 * 2333 * 2339
-    * 2341 * 2347 * 2351 * 2357 * 2371 * 2377 * 2381 * 2383 * 2389 * 2393 * 2399 * 2411
-    * 2417 * 2423 * 2437 * 2441 * 2447 * 2459 * 2467 * 2473 * 2477 * 2503
+_OVERHANG_K = (
+    1, 2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21, 22, 23,
+    26, 29, 30, 31, 33, 34, 35, 37, 38, 39, 41, 42, 43, 46, 47, 51, 55, 65, 70, 77, 85, 91, 105,
 )
 _DENSE_FAREY_K = (
     30, 20, 12, 35, 6, 40, 15, 28, 45, 2, 55, 36,
     21, 10, 24, 44, 3, 14, 4, 18, 5, 7, 8, 1,
 )
-_INDEP_LUCAS_SEEDS = (3, 4, 6, 16, 20, 11, 5, 8, 10, 13, 17, 19, 23, 29)
-_OVERHANG_K = (
-    1, 2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21, 22, 23,
-    26, 29, 30, 31, 33, 34, 35, 37, 38, 39, 41, 42, 43, 46, 47,
-)
+_ETH_RES_PRIMES = {
+    3: (7, 13, 19, 31, 37, 43, 61, 67, 73),
+    5: (11, 31, 41, 61, 71, 101, 131, 151),
+    7: (29, 43, 71, 113, 127, 197, 211, 239),
+}
 
 
 def _safe_mantissa(val: int, ref_bits: int) -> float:
@@ -90,6 +77,27 @@ def _jacobi(a: int, n: int) -> int:
     return result if n == 1 else 0
 
 
+def _chunk_gcd_hit(n: int, chunks: tuple[int, ...]) -> int:
+    for ch in chunks:
+        g = math.gcd(n, ch)
+        if g > 1:
+            return g
+    return 1
+
+
+def _passes_eth_power_sieve(val: int, e: int) -> bool:
+    if val <= 1 or e <= 1:
+        return False
+    primes = _ETH_RES_PRIMES.get(e)
+    if not primes:
+        return True
+    for q in primes:
+        r = val % q
+        if r != 0 and pow(r, (q - 1) // e, q) != 1:
+            return False
+    return True
+
+
 def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[str]]:
     root = math.isqrt(n)
     ceil_r = root + 1 if root * root < n else root
@@ -106,23 +114,20 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     pop_n = n.bit_count() / float(bit_len)
     pop_c = c.bit_count() / float(bit_len)
 
-    has_small_53 = 1.0 if math.gcd(n, _PRIMORIAL_53) > 1 else 0.0
-    has_mid_97 = 1.0 if (has_small_53 == 0.0 and math.gcd(n, _PRIMORIAL_97) > 1) else 0.0
-    has_101_199 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and math.gcd(n, _PRIMORIAL_199) > 1) else 0.0
-    has_211_397 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and math.gcd(n, _PRIMORIAL_397) > 1) else 0.0
-    has_401_751 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and math.gcd(n, _PRIMORIAL_751) > 1) else 0.0
-    has_757_1511 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and has_401_751 == 0.0 and math.gcd(n, _PRIMORIAL_1511) > 1) else 0.0
-    has_1523_2503 = 1.0 if (has_small_53 == 0.0 and has_mid_97 == 0.0 and has_101_199 == 0.0 and has_211_397 == 0.0 and has_401_751 == 0.0 and has_757_1511 == 0.0 and math.gcd(n, _PRIMORIAL_2503) > 1) else 0.0
+    f53 = 1.0 if _chunk_gcd_hit(n, _B_53_CH) > 1 else 0.0
+    f97 = 1.0 if (f53 == 0.0 and _chunk_gcd_hit(n, _B_97_CH) > 1) else 0.0
+    f199 = 1.0 if (f53 == 0.0 and f97 == 0.0 and _chunk_gcd_hit(n, _B_199_CH) > 1) else 0.0
+    f397 = 1.0 if (f53 == 0.0 and f97 == 0.0 and f199 == 0.0 and _chunk_gcd_hit(n, _B_397_CH) > 1) else 0.0
+    f997 = 1.0 if (f53 == 0.0 and f97 == 0.0 and f199 == 0.0 and f397 == 0.0 and _chunk_gcd_hit(n, _B_997_CH) > 1) else 0.0
 
     vals: list[float] = [
         mantissa, frac_above_sq, frac_below_ceil_sq, sqrt_gap_ratio, c_norm, euler_res, euler_half,
-        xor_norm, pop_n, pop_c,
-        has_small_53, has_mid_97, has_101_199, has_211_397, has_401_751, has_757_1511, has_1523_2503,
+        xor_norm, pop_n, pop_c, f53, f97, f199, f397, f997,
     ]
     names: list[str] = [
-        "mantissa_2", "frac_above_isqrt", "frac_below_ceil_sq", "sqrt_gap_ratio", "c_over_n", "euler_resonance_c_n1", "euler_half_pow",
-        "xor_nc_norm", "popcount_n", "popcount_c",
-        "has_factor_le_53", "has_factor_59_97", "has_factor_101_199", "has_factor_211_397", "has_factor_401_751", "has_factor_757_1511", "has_factor_1523_2503",
+        "mantissa_2", "frac_above_isqrt", "frac_below_ceil_sq", "sqrt_gap_ratio", "c_over_n",
+        "euler_resonance_c_n1", "euler_half_pow", "xor_nc_norm", "popcount_n", "popcount_c",
+        "has_factor_le_53", "has_factor_59_97", "has_factor_101_199", "has_factor_211_397", "has_factor_401_997",
     ]
 
     for i in range(8):
@@ -143,8 +148,7 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     jac_c = float(_jacobi(c, n)) if (n & 1) == 1 else 0.0
     jac_c1 = float(_jacobi(c + 1, n)) if (n & 1) == 1 else 0.0
     vals.extend([
-        jac_c,
-        jac_c1,
+        jac_c, jac_c1,
         (ceil_r & 3) / 4.0,
         ((ceil_r * ceil_r - n) & 7) / 8.0,
         (n & 7) / 8.0,
@@ -161,17 +165,9 @@ def extract_custom_features(e: int, n: int, c: int) -> tuple[list[float], list[s
     ])
 
     for k in range(4):
-        if e <= 17:
-            val_k = c + k * n
-            log_root = math.log(val_k) / float(e)
-            if log_root < 35.0:
-                approx = math.exp(log_root)
-                vals.append(abs(approx - round(approx)))
-            else:
-                vals.append(0.5)
-        else:
-            vals.append(0.5)
-        names.append(f"lap_root_err_k{k}")
+        sieve_hit = 1.0 if (e in (3, 5, 7) and _passes_eth_power_sieve(c + k * n, e)) else 0.0
+        vals.append(sieve_hit)
+        names.append(f"lap_euler_sieve_k{k}")
 
     best_oh = 1 << 60
     best_oh_k = 1
@@ -194,17 +190,17 @@ def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
     root = math.isqrt(n)
     beam = list(hints.get("p_beam_candidates", []))
 
-    g_hi = math.gcd(n, _PRIMORIAL_2503)
-    if 1 < g_hi < n and g_hi <= root:
-        if g_hi not in beam:
-            beam.insert(0, g_hi)
-    elif g_hi == 1 and hints.get("pred_p_est", 0) < 2521:
-        hints["pred_p_est"] = min(root, max(2521, int(hints.get("pred_p_est", 2521))))
+    for ch_grp in (_B_53_CH, _B_97_CH, _B_199_CH, _B_397_CH, _B_997_CH):
+        g_sm = _chunk_gcd_hit(n, ch_grp)
+        if 1 < g_sm < n and g_sm <= root:
+            if g_sm not in beam:
+                beam.insert(0, g_sm)
+            break
 
     neg_seeds: list[int] = []
     pos_seeds: list[int] = []
     if (n & 1) == 1 and n > 29:
-        for ps in _INDEP_LUCAS_SEEDS:
+        for ps in _F2_INDEP_LUCAS_SEEDS:
             d_jac = ps * ps - 4
             j = _jacobi(d_jac, n)
             if j == 0:
@@ -217,19 +213,21 @@ def refine_hints_from_public(e: int, n: int, c: int, base_hints: dict) -> dict:
                 pos_seeds.append(ps)
             if len(neg_seeds) >= 2 and len(pos_seeds) >= 2:
                 break
-    lucas_seeds: list[int] = []
-    if neg_seeds:
-        lucas_seeds.append(neg_seeds[0])
-    lucas_seeds.extend(pos_seeds[:2])
-    if len(neg_seeds) > 1 and len(lucas_seeds) < 4:
-        lucas_seeds.append(neg_seeds[1])
-    for ps in _INDEP_LUCAS_SEEDS:
+
+    lucas_seeds: list[int] = list(neg_seeds[:2]) + list(pos_seeds[:1])
+    for ps in pos_seeds[1:] + list(_F2_INDEP_LUCAS_SEEDS):
         if len(lucas_seeds) >= 4:
             break
         if ps not in lucas_seeds:
             lucas_seeds.append(ps)
     hints["lucas_seeds"] = lucas_seeds[:4]
     hints["p_beam_candidates"] = beam[:14]
+
+    if e in (3, 5, 7):
+        valid_laps = [k for k in range(18) if _passes_eth_power_sieve(c + k * n, e)]
+        hints["cand_laps"] = valid_laps[:2]
+    else:
+        hints["cand_laps"] = []
 
     ranked_k: list[tuple[int, int]] = []
     for k in _OVERHANG_K:
