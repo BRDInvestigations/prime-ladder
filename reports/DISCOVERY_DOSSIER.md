@@ -1,25 +1,26 @@
 # Prime Ladder v7.3 — Number Discovery & Deep X-Ray Dossier
-- **Exact Numbers Cataloged (2048-bit Lossless TEXT):** `4248` total (`3906` SOLVED | `342` FAILED) across `65b`–`104b`
+- **Exact Numbers Cataloged (2048-bit Lossless TEXT):** `4896` total (`4554` SOLVED | `342` FAILED) across `65b`–`112b`
 - **Machine-Readable Dataset:** `reports/number_discovery_atlas.csv` (latest `1000` exact records with `(B1, B2)` & multiplier X-rays)
 
 ## 1. Solved vs. Unsolved Shadow-Compression Fingerprint
 | Outcome | Keys | Avg Probes | Avg `q/p` | Avg `(p±1)` Collapse % | Avg `(p-1)` Leftover Bits | Avg `(p+1)` Leftover Bits | Avg Fermat Gap Bits | Avg Bit Density |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **FAILED** | 342 | 2029.8 | 19269629534057.79 | **37.3%** | 28.7b | 28.3b | 41.13b | 0.5179 |
-| **SOLVED** | 3906 | 1042.4 | 11064032211352.8 | **42.4%** | 26.3b | 26.3b | 44.32b | 0.5132 |
+| **SOLVED** | 4554 | 934.8 | 157417457660012.3 | **40.8%** | 28.0b | 28.0b | 46.12b | 0.5128 |
 
 ## 1.5. Deep X-Ray Bottleneck Diagnosis (Why Failed Keys Escaped)
 | Hidden Archetype | Failed Keys | Solved Keys | Failed Avg `q/p` | Failed Avg Best-`k` Shadow Bits | Exact Meaning |
 |---|---:|---:|---:|---:|---|
-| `RIGID_SIEVE_OR_ECM_TARGET` | **247** | 2185 | 26678020876165.87 | 39.8b | All p±1 & q±1 rigid — requires multi-curve ECM or GF(2)/SQUFOF square compression |
-| `DEEP_STAGE2_11K_TO_65K` | **68** | 773 | 28351000.7 | 37.4b | Smooth B1<=4093 with one prime in 11k..65k — rescued by wider Stage-2 wheel |
-| `B1_GAP_317_TO_997` | **19** | 415 | 537.68 | 34.7b | Medium factor in 317..997 blocked Stage-2 — rescued by raising Stage-1 B1 |
-| `IN_RANGE_JACOBI_OR_POWER` | **8** | 533 | 92527044566.32 | 36.8b | Already inside B1<=313, B2<=10.6k — escaped via 25% Lucas Jacobi blind spot or prime power |
+| `RIGID_SIEVE_OR_ECM_TARGET` | **247** | 2773 | 26678020876165.87 | 39.8b | All p±1 & q±1 rigid — requires multi-curve ECM or GF(2)/SQUFOF square compression |
+| `DEEP_STAGE2_11K_TO_65K` | **68** | 806 | 28351000.7 | 37.4b | Smooth B1<=4093 with one prime in 11k..65k — rescued by wider Stage-2 wheel |
+| `B1_GAP_317_TO_997` | **19** | 428 | 537.68 | 34.7b | Medium factor in 317..997 blocked Stage-2 — rescued by raising Stage-1 B1 |
+| `IN_RANGE_JACOBI_OR_POWER` | **8** | 547 | 92527044566.32 | 36.8b | Already inside B1<=313, B2<=10.6k — escaped via 25% Lucas Jacobi blind spot or prime power |
 
 ## 2. Which Compression / Twisted-Clock Engine Cracks Which Shadow?
 | Winning Engine | Cracked Keys | Avg Bits | Avg Probes | Avg `(p±1)` Collapse % | Avg Fermat Gap Bits |
 |---|---:|---:|---:|---:|---:|
 | `qs_entangle_gf2` | 1347 | 95.1b | 1225.2p | 33.0% | 49.09b |
+| `siqs_entangle_gf2` | 633 | 108.0b | 293.0p | 31.4% | 56.98b |
 | `ecm_paired_mod120` | 354 | 72.8b | 1446.3p | 39.3% | 36.17b |
 | `ecm_wave3` | 337 | 74.8b | 570.8p | 50.2% | 41.58b |
 | `ecm6_mod420_stage2` | 318 | 83.1b | 1181.4p | 33.8% | 43.66b |
@@ -28,25 +29,24 @@
 | `lucas_mod630_stage2` | 202 | 84.4b | 799.0p | 55.6% | 45.51b |
 | `parallel5_lucas_pm1_pp1` | 121 | 80.0b | 852.5p | 55.7% | 42.4b |
 | `ecm_wave1` | 115 | 74.6b | 118.6p | 69.1% | 51.29b |
+| `ml_cipher_lap_root` | 96 | 90.0b | 5.6p | 38.2% | 47.59b |
 | `ecm4_mod210_stage2` | 96 | 77.0b | 1727.0p | 34.8% | 38.12b |
-| `parallel3_lucas_pm1_pp1` | 90 | 73.0b | 1130.1p | 62.9% | 35.72b |
-| `ml_cipher_lap_root` | 81 | 86.5b | 5.8p | 41.4% | 46.04b |
 
 ## 3. Top 12 Biggest High-Bit Compression Shortcuts Observed (Exact Digits)
 | Bits | Engine (Probes) | Exact `n` | Exact `p * q` | Best Public `k` (`Shadow Bits`) | `(p-1)/(p+1)` Leftover Bits | Collapse % |
 |---:|---|---|---|---|---|---:|
-| **104b** | `qs_entangle_gf2` (1883p) | `15121706266228334483691737466601` | `1038267049 * 14564370776085695158849` | `k=19` (`51b`) | `0b / 25b` | **100.0%** |
-| **104b** | `ml_cipher_lap_root` (4p) | `13637930638105703859987772479421` | `2080391507540347 * 6555463521493543` | `k=10` (`52b`) | `11b / 49b` | **78.4%** |
-| **104b** | `qs_entangle_gf2` (987p) | `12216717163794307709324346316837` | `196529502590959 * 62162255553158443` | `k=85` (`51b`) | `20b / 13b` | **72.9%** |
-| **104b** | `qs_entangle_gf2` (1351p) | `15500877103337325672442708194581` | `716509084799 * 21633887737356096619` | `k=30` (`51b`) | `35b / 12b` | **70.0%** |
-| **104b** | `qs_entangle_gf2` (1519p) | `18751929261849626667072516199889` | `732833272468961 * 25588261295332849` | `k=33` (`52b`) | `39b / 17b` | **66.0%** |
-| **104b** | `qs_entangle_gf2` (1519p) | `20143406626917589251725902677731` | `4470415997824277 * 4505935607943703` | `k=91` (`53b`) | `18b / 48b` | **65.4%** |
-| **104b** | `qs_entangle_gf2` (1183p) | `20157263581761019823457777112009` | `449914973137627 * 44802384417633067` | `k=91` (`53b`) | `17b / 38b` | **65.3%** |
-| **104b** | `qs_entangle_gf2` (763p) | `15851350764819259414889606030983` | `52965727729 * 299275615468231668727` | `k=3` (`51b`) | `13b / 20b` | **63.9%** |
-| **104b** | `qs_entangle_gf2` (1043p) | `18236864007792655832645305184147` | `51575398410671 * 353596182865732957` | `k=33` (`50b`) | `43b / 17b` | **63.0%** |
-| **104b** | `ml_cipher_lap_root` (4p) | `14676336139879313504525196983321` | `1379088718044799 * 10642053660395879` | `k=42` (`53b`) | `34b / 21b` | **58.8%** |
-| **104b** | `qs_entangle_gf2` (1799p) | `17408649002042162103956962085179` | `460025263 * 37842810824157198740533` | `k=1` (`48b`) | `16b / 12b` | **58.6%** |
-| **104b** | `qs_entangle_gf2` (1911p) | `14173799823980672025397762027441` | `63737077181 * 222379193569388787461` | `k=23` (`47b`) | `15b / 26b` | **58.3%** |
+| **112b** | `siqs_entangle_gf2` (342p) | `2790765339278028727320959567156263` | `1315718182019 * 2121096582396949723277` | `k=15` (`53b`) | `40b / 16b` | **61.0%** |
+| **112b** | `siqs_entangle_gf2` (342p) | `3989707429953048312957906157520729` | `4956353530059977 * 804968290852482577` | `k=2` (`53b`) | `24b / 34b` | **54.7%** |
+| **112b** | `siqs_entangle_gf2` (328p) | `3726821322104835669714413603385701` | `6316938491 * 589972710263775729665311` | `k=23` (`48b`) | `30b / 15b` | **54.5%** |
+| **112b** | `siqs_entangle_gf2` (468p) | `4315834917785073755275032332869529` | `32368333201 * 133335099184277386766729` | `k=39` (`55b`) | `18b / 17b` | **51.4%** |
+| **112b** | `siqs_entangle_gf2` (281p) | `3526726108383170049814154924132329` | `28373573509127489 * 124296155619899561` | `k=11` (`54b`) | `43b / 28b` | **49.1%** |
+| **112b** | `siqs_entangle_gf2` (398p) | `4377424596775427905341482665001369` | `16177681958373407 * 270584167004823367` | `k=21` (`56b`) | `42b / 28b` | **48.1%** |
+| **112b** | `siqs_entangle_gf2` (398p) | `3862688335877116200015669001643053` | `259235446919 * 14900309281716559586987` | `k=23` (`53b`) | `20b / 32b` | **47.4%** |
+| **112b** | `siqs_entangle_gf2` (484p) | `4896050290935013213478596135129607` | `9487471298898559 * 516054292728497273` | `k=70` (`54b`) | `48b / 29b` | **46.3%** |
+| **112b** | `siqs_entangle_gf2` (412p) | `4020576617782849403072004569190037` | `3551856076185503 * 1131964959036495179` | `k=65` (`56b`) | `30b / 28b` | **46.2%** |
+| **112b** | `siqs_entangle_gf2` (272p) | `2877040473281554576076293874414617` | `16822323572939363 * 171025153618469459` | `k=29` (`54b`) | `31b / 51b` | **42.6%** |
+| **112b** | `siqs_entangle_gf2` (286p) | `3378203618585269432120739053059787` | `21567672633961 * 156632738076053000467` | `k=55` (`52b`) | `36b / 26b` | **42.2%** |
+| **112b** | `siqs_entangle_gf2` (409p) | `3556026839084385188875962130914917` | `26006110536873853 * 136738126758414089` | `k=21` (`55b`) | `32b / 45b` | **41.8%** |
 
 ## 4. Top 15 Unsolved Frontier Keys (With Exact X-Ray Prescription)
 | Bits | Exact `n` | Exact `p * q` | `q/p` | Best Branch (`B1 / B2` Req) | Best `k` (`Shad`) | Warp Steps | Archetype |

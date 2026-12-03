@@ -1,20 +1,23 @@
 {
-  "version": "9.0-qs-auto",
-  "generation": 8,
-  "bits_tuned_for": 102,
-  "phase_order": "qs_early_max",
-  "qs_mode": "qs_early",
+  "version": "10.0-siqs-auto",
+  "generation": 9,
+  "bits_tuned_for": 104,
+  "phase_order": "siqs_adaptive",
+  "qs_mode": "siqs_adaptive",
   "qs_min_bits": 72,
-  "qs_fb_scale": 1.33,
-  "qs_width_scale": 1.27,
+  "siqs_min_bits": 94,
+  "skip_ecm_above_bits": 100,
+  "qs_fb_scale": 1.0,
+  "qs_width_scale": 1.0,
+  "lp_mult": 85,
   "lucas_wheel": 630,
   "lucas_streams": 4,
   "ecm_wheel": 420,
   "lucas_b1_chunks": 30,
-  "lucas_k_max": 110,
+  "lucas_k_max": 120,
   "ecm_wave3_chunks": 4,
-  "ecm_k_vanguard": 52,
-  "ecm_k_batch": 64,
+  "ecm_k_vanguard": 60,
+  "ecm_k_batch": 60,
   "ecm_max_extra_batches": 2,
   "vanguard_sigmas": [
     6,
@@ -46,102 +49,17 @@
     83,
     89
   ],
-  "best_accuracy": 0.9167,
-  "best_avg_probes": 1271.2,
-  "stall_count": 3,
+  "best_accuracy": 0.0,
+  "best_avg_probes": 2048.0,
+  "stall_count": 0,
   "underperform_streak": 0,
-  "prev_champion": {
-    "phase_order": "qs_early_max",
-    "qs_mode": "qs_early",
-    "qs_min_bits": 72,
-    "qs_fb_scale": 1.15,
-    "qs_width_scale": 1.15,
-    "lucas_wheel": 630,
-    "lucas_streams": 4,
-    "ecm_wheel": 420,
-    "lucas_b1_chunks": 30,
-    "lucas_k_max": 135,
-    "ecm_wave3_chunks": 4,
-    "ecm_k_vanguard": 64,
-    "ecm_k_batch": 64,
-    "ecm_max_extra_batches": 2,
-    "vanguard_sigmas": [
-      6,
-      23,
-      11,
-      17
-    ],
-    "batch_b_sigmas": [
-      29,
-      37,
-      7,
-      13,
-      19,
-      31
-    ],
-    "batch_c_sigmas": [
-      41,
-      43,
-      47,
-      53,
-      59,
-      61
-    ],
-    "batch_d_sigmas": [
-      67,
-      71,
-      73,
-      79,
-      83,
-      89
-    ],
-    "version": "9.0-qs-auto",
-    "generation": 7
-  },
-  "tested_signatures": [
-    "QS=qs_ea|fb=1.05|w=1.1|Ls=4|b1=30|lk=135|w3=5|ev=64|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.18|w=1.12|Ls=4|b1=30|lk=110|w3=6|ev=52|vs=(6, 23, 11, 17)",
-    "QS=after|fb=0.85|w=0.9|Ls=4|b1=30|lk=135|w3=6|ev=64|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.15|w=1.15|Ls=4|b1=30|lk=135|w3=4|ev=64|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.0|w=1.0|Ls=4|b1=36|lk=165|w3=6|ev=80|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.0|w=1.0|Ls=5|b1=30|lk=135|w3=6|ev=56|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.0|w=1.0|Ls=4|b1=30|lk=135|w3=6|ev=64|vs=(179, 151, 137, 107)",
-    "QS=after|fb=0.82|w=0.95|Ls=4|b1=36|lk=145|w3=8|ev=60|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.05|w=1.1|Ls=4|b1=30|lk=135|w3=6|ev=64|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.33|w=1.27|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.0|w=1.05|Ls=4|b1=30|lk=135|w3=4|ev=64|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.15|w=1.15|Ls=4|b1=36|lk=165|w3=4|ev=80|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.15|w=1.15|Ls=5|b1=30|lk=135|w3=4|ev=56|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.15|w=1.15|Ls=4|b1=30|lk=135|w3=4|ev=64|vs=(151, 179, 107, 227)",
-    "QS=after|fb=1.0|w=0.95|Ls=4|b1=24|lk=145|w3=4|ev=72|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.05|w=1.1|Ls=4|b1=30|lk=110|w3=6|ev=52|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.4|w=1.35|Ls=4|b1=30|lk=90|w3=4|ev=45|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.18|w=1.17|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.15|w=1.15|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(6, 23, 11, 17)",
-    "QS=after|fb=1.33|w=1.27|Ls=4|b1=36|lk=140|w3=4|ev=68|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.33|w=1.27|Ls=5|b1=30|lk=110|w3=4|ev=56|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.33|w=1.27|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(227, 191, 179, 107)",
-    "QS=after|fb=1.0|w=0.95|Ls=4|b1=32|lk=145|w3=8|ev=48|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.33|w=1.27|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(227, 179, 107, 199)",
-    "QS=qs_ea|fb=0.92|w=0.85|Ls=4|b1=32|lk=105|w3=4|ev=60|vs=(6, 23, 11, 17)",
-    "QS=qs_ea|fb=1.33|w=1.27|Ls=4|b1=30|lk=110|w3=4|ev=52|vs=(151, 107, 211, 191)",
-    "QS=qs_ea|fb=0.92|w=1.05|Ls=4|b1=36|lk=145|w3=6|ev=48|vs=(6, 23, 11, 17)"
-  ],
+  "prev_champion": null,
+  "tested_signatures": [],
   "arch_bandit": {
-    "QS_after_vanguard_fb1.0_L4": {
-      "trials": 12,
-      "acc_sum": 11.7082,
-      "probe_sum": 13380.7
-    },
-    "QS_qs_early_fb1.15_L4": {
+    "SIQS_siqs_adaptive_fb1.0_lp85": {
       "trials": 9,
-      "acc_sum": 8.7639,
-      "probe_sum": 8931.0
-    },
-    "QS_qs_early_fb1.33_L4": {
-      "trials": 5,
-      "acc_sum": 4.3889,
-      "probe_sum": 6736.9
+      "acc_sum": 9.0,
+      "probe_sum": 2577.0
     }
   },
   "engine_bandit": {
@@ -181,9 +99,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 62,
-      "wins": 62,
-      "probe_sum": 248.0
+      "trials": 77,
+      "wins": 77,
+      "probe_sum": 308.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -214,6 +132,11 @@
       "trials": 1,
       "wins": 1,
       "probe_sum": 697.0
+    },
+    "siqs_entangle_gf2": {
+      "trials": 633,
+      "wins": 633,
+      "probe_sum": 185490.0
     }
   },
   "sigma_bandit": {
@@ -254,7 +177,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 32,
+      "trials": 41,
       "reward": 5.2083
     },
     "109": {
@@ -322,15 +245,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 31,
+      "trials": 40,
       "reward": 5.125
     },
     "23": {
-      "trials": 31,
+      "trials": 40,
       "reward": 5.125
     },
     "11": {
-      "trials": 31,
+      "trials": 40,
       "reward": 5.125
     },
     "29": {
@@ -362,23 +285,22 @@
       "reward": 0.1111
     }
   },
-  "scale_stats": {},
   "formula_findings": [
     {
       "target": "probes_used",
-      "formula": "1373.222 + 1818.277 * (pub_shadow_ratio - ks_entangle)",
-      "val_score": 0.0882,
+      "formula": "690.967 + 367.027 * (log_e - n_mod210)^2",
+      "val_score": 0.0425,
       "verified": 1
     },
     {
       "target": "shadow_collapse_pct",
-      "formula": "33.354 + 9.115 * (log_e - pub_shadow_ratio)^2",
-      "val_score": 0.0051,
+      "formula": "31.510 + 1.533 * (n_ld - n_dr)",
+      "val_score": 0.0049,
       "verified": 0
     },
     {
-      "target": "engine_route_qs_vs_group",
-      "formula": "linear_router(top=bit_density, base=0.830, val=0.830)",
+      "target": "engine_route_siqs_vs_group",
+      "formula": "linear_router(top=ks_entangle, base=0.975, val=0.975)",
       "val_score": 0.0,
       "verified": 0
     }
@@ -447,8 +369,16 @@
       "prac_acc": 1.0,
       "test_acc": 0.9167,
       "test_probes": 1271.2
+    },
+    {
+      "gen": 9,
+      "bits": 104,
+      "mutation": "AUTO_UPGRADE_v10.0_SIQS_MultiPoly",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_qs_win_share": 0.8611
+  "last_siqs_win_share": 0.9583
 }
