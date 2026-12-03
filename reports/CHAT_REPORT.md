@@ -3,13 +3,12 @@
 - **Active Stage Blind Score:** `0.0%` accuracy | `2048.0` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `0` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{}`
 - **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `132` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `150` cycles | `10` user tests | `5832` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `26541` Mod-210 wheel rules (`54088` hits) | Full archive: `reports/FULL_HISTORY.md`
-- **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(jacobi_nonres_first)`: `0.0%` | `pollard_p_minus_1_best(base_2)`: `0.0%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `0.0%` | `empirical_lehman_top_k`: `[1, 2, 3, 4, 5, 6]` | `empirical_lehman_peak_rate`: `0.0%` | `ecm_suyama_4curve`: `0.0%`
-- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#9` | mode=`siqs_adaptive` | `fb_scale=1.0` | `w_scale=1.0` | `lp_mult=85` | `skip_ecm>=100b` | `stall=0`
+- **Permanent DB Memory (`data/rsa_lab.db`):** `150` cycles | `11` user tests | `5832` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `26604` Mod-210 wheel rules (`54376` hits) | Full archive: `reports/FULL_HISTORY.md`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #11 | `DECRYPT_PUBLIC_KEY` | key=(65537,36230935407945378055578232356019403167), c=21149785712664722734287535612486375641 | `(65537, 36230935407945378055578232356019403167, 21149785712664722734287535612486375641)` | `siqs_entangle_gf2` (1090p) | 1797653575384406388089 (`'UTF-8: astronomy'`) | `28962303356681728036069170152509918793` | External (pow(m,e,n)==c) | **PASS** |
 | #10 | `DECRYPT_PUBLIC_KEY` | key=(65537,25523080712460224124063109332453863), c=17718559114519828145202485504348330 | `(65537, 25523080712460224124063109332453863, 17718559114519828145202485504348330)` | `siqs_entangle_gf2` (782p) | 1999265664662330307688 (`'UTF-8: labyrinth'`) | `15118268966502981325795515298082273` | External (pow(m,e,n)==c) | **PASS** |
 | #9 | `DECRYPT_PUBLIC_KEY` | key=(65537,176015158972009787971991), c=60269060862314256017016 | `(65537, 176015158972009787971991, 60269060862314256017016)` | `ecm6_mod420_stage2` (1051p) | 1833250015800909259116 (`' Q7T9VFGWZAWQW'`) | `151395006045509387013473` | External (pow(m,e,n)==c) | **PASS** |
 | #8 | `DECRYPT_BLIND_VAULT` | text_base42: 'LEGEND' | `(7, 772245228739, 95158805628)` | `pollard_p_minus_1` (92p) | 1718260115 (`'LEGEND'`) | `110320492463` | Seal e967ea8b -> d=110320492463, m=1718260115 | **PASS** |
@@ -55,9 +54,9 @@
 | `17` | `17` | `-1` | `(7, 11)` | 97.1% | 109 | `(59713589777382426173026425734490868937, 50397391869129420898725413546029435010) -> 469243626600096307*127254983109812515091` |
 | `17` | `13` | `-1` | `(11, 7)` | 97.2% | 107 | `(75441810959304264266484893284505708927, 51735868154757404337442325366413267990) -> 5363626797630393791*14065447467865183297` |
 | `17` | `29` | `-1` | `(7, 11)` | 96.9% | 106 | `(48292568388072120736655022877535901497, 44846714158915600865518284645519786940) -> 14203742651437*3399988972849091755592381` |
-| `23` | `29` | `1` | `(11, 13)` | 96.9% | 105 | `(64216596895866513622430087412392631893, 62908399187871535157467758766400747792) -> 2952955317168865271*21746552181979486483` |
+| `23` | `29` | `1` | `(11, 13)` | 96.9% | 106 | `(61672535347432404879818364640313248793, 27664771657163360447806697112277141874) -> 344929633643504141*178797439628434336573` |
 | `23` | `257` | `1` | `(11, 13)` | 96.7% | 104 | `(83755095880163411098439543737226013743, 5229027515277407682510107602646200808) -> 403836668216309891*207398442172420748773` |
-| `19` | `5` | `-1` | `(7, 7)` | 97.2% | 104 | `(46254359483794746270751424693045408689, 2606122445736433407729623607729068925) -> 6026382994941636097*7675310301821052337` |
+| `19` | `5` | `1` | `(7, 7)` | 97.2% | 104 | `(52373099246075533646600954438388775759, 38308174719314844097496286622211304706) -> 1103287425826269367*47470040915994753577` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
