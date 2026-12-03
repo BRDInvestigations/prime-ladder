@@ -1,16 +1,20 @@
 {
-  "version": "8.3-auto",
-  "generation": 5,
+  "version": "9.0-qs-auto",
+  "generation": 6,
   "bits_tuned_for": 81,
-  "phase_order": "vanguard_first",
+  "phase_order": "vanguard_qs_hybrid",
+  "qs_mode": "after_vanguard",
+  "qs_min_bits": 72,
+  "qs_fb_scale": 1.0,
+  "qs_width_scale": 1.0,
   "lucas_wheel": 630,
   "lucas_streams": 4,
   "ecm_wheel": 420,
-  "lucas_b1_chunks": 32,
-  "lucas_k_max": 140,
-  "ecm_wave3_chunks": 8,
-  "ecm_k_vanguard": 72,
-  "ecm_k_batch": 72,
+  "lucas_b1_chunks": 30,
+  "lucas_k_max": 135,
+  "ecm_wave3_chunks": 6,
+  "ecm_k_vanguard": 64,
+  "ecm_k_batch": 64,
   "ecm_max_extra_batches": 2,
   "vanguard_sigmas": [
     6,
@@ -42,82 +46,17 @@
     83,
     89
   ],
-  "best_accuracy": 0.8611,
-  "best_avg_probes": 1158.9,
-  "stall_count": 4,
+  "best_accuracy": 0.0,
+  "best_avg_probes": 2048.0,
+  "stall_count": 0,
   "underperform_streak": 0,
-  "prev_champion": {
-    "phase_order": "vanguard_first",
-    "lucas_wheel": 630,
-    "lucas_streams": 5,
-    "ecm_wheel": 420,
-    "lucas_b1_chunks": 34,
-    "lucas_k_max": 155,
-    "ecm_wave3_chunks": 6,
-    "ecm_k_vanguard": 72,
-    "ecm_k_batch": 72,
-    "ecm_max_extra_batches": 2,
-    "vanguard_sigmas": [
-      6,
-      23,
-      11,
-      17
-    ],
-    "batch_b_sigmas": [
-      29,
-      37,
-      7,
-      13,
-      19,
-      31
-    ],
-    "batch_c_sigmas": [
-      41,
-      43,
-      47,
-      53,
-      59,
-      61
-    ],
-    "batch_d_sigmas": [
-      67,
-      71,
-      73,
-      79,
-      83,
-      89
-    ],
-    "version": "8.3-auto",
-    "generation": 4
-  },
-  "tested_signatures": [
-    "van|L630x4|E420|b1=34|lk=155|w3=6|ev=84|eb=84|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x5|E420|b1=38|lk=170|w3=6|ev=66|eb=66|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=28|lk=130|w3=5|ev=54|eb=54|xb=3|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=34|lk=200|w3=6|ev=64|eb=64|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x5|E420|b1=34|lk=155|w3=6|ev=72|eb=72|xb=2|vs=(23, 73, 223, 227)",
-    "luc|L630x5|E420|b1=34|lk=155|w3=6|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x5|E420|b1=42|lk=215|w3=7|ev=58|eb=58|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x5|E420|b1=32|lk=148|w3=6|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=36|lk=155|w3=8|ev=66|eb=66|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=32|lk=185|w3=8|ev=64|eb=64|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(211, 137, 173, 227)",
-    "luc|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x5|E420|b1=34|lk=155|w3=6|ev=78|eb=78|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(163, 211, 199, 137)",
-    "van|L630x4|E210|b1=32|lk=140|w3=7|ev=128|eb=128|xb=2|vs=(6, 23, 11)",
-    "van|L630x5|E420|b1=49|lk=155|w3=5|ev=68|eb=68|xb=2|vs=(6, 23, 11, 17)",
-    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(151, 211, 107, 223)",
-    "van|L630x5|E420|b1=49|lk=195|w3=5|ev=78|eb=78|xb=2|vs=(211, 179, 151, 137)",
-    "van|L630x4|E420|b1=32|lk=140|w3=8|ev=72|eb=72|xb=2|vs=(173, 191, 151, 211)",
-    "van|L210x4|E210|b1=49|lk=265|w3=7|ev=142|eb=142|xb=2|vs=(173, 191, 163)"
-  ],
+  "prev_champion": null,
+  "tested_signatures": [],
   "arch_bandit": {
-    "L630_S4_E420_B3": {
-      "trials": 5,
-      "acc_sum": 4.3055,
-      "probe_sum": 5744.2
+    "QS_after_vanguard_fb1.0_L4": {
+      "trials": 10,
+      "acc_sum": 9.861,
+      "probe_sum": 10686.3
     }
   },
   "engine_bandit": {
@@ -137,39 +76,39 @@
       "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 126,
+      "trials": 136,
       "wins": 0,
-      "probe_sum": 254532.0
+      "probe_sum": 274824.0
     },
     "ecm_wave1": {
-      "trials": 18,
-      "wins": 18,
-      "probe_sum": 1462.0
+      "trials": 26,
+      "wins": 26,
+      "probe_sum": 2173.0
     },
     "ecm_wave2": {
-      "trials": 25,
-      "wins": 25,
-      "probe_sum": 11595.0
+      "trials": 50,
+      "wins": 50,
+      "probe_sum": 15598.0
     },
     "ecm_wave3": {
-      "trials": 51,
-      "wins": 51,
-      "probe_sum": 25323.0
+      "trials": 80,
+      "wins": 80,
+      "probe_sum": 31902.0
     },
     "ml_cipher_lap_root": {
-      "trials": 12,
-      "wins": 12,
-      "probe_sum": 48.0
+      "trials": 34,
+      "wins": 34,
+      "probe_sum": 136.0
     },
     "ecm6_mod420_stage2": {
-      "trials": 177,
-      "wins": 177,
-      "probe_sum": 234210.0
+      "trials": 305,
+      "wins": 305,
+      "probe_sum": 362698.0
     },
     "lucas_mod630_stage2": {
-      "trials": 66,
-      "wins": 66,
-      "probe_sum": 55251.0
+      "trials": 181,
+      "wins": 181,
+      "probe_sum": 145033.0
     },
     "ecm_s1_fused": {
       "trials": 7,
@@ -177,9 +116,19 @@
       "probe_sum": 10354.0
     },
     "lucas_b1": {
-      "trials": 12,
-      "wins": 12,
-      "probe_sum": 6313.0
+      "trials": 32,
+      "wins": 32,
+      "probe_sum": 15051.0
+    },
+    "qs_entangle_gf2": {
+      "trials": 362,
+      "wins": 362,
+      "probe_sum": 510042.0
+    },
+    "pollard_p_minus_1": {
+      "trials": 1,
+      "wins": 1,
+      "probe_sum": 697.0
     }
   },
   "sigma_bandit": {
@@ -216,12 +165,12 @@
       "reward": 0.1667
     },
     "7": {
-      "trials": 6,
+      "trials": 16,
       "reward": 0.9028
     },
     "17": {
-      "trials": 6,
-      "reward": 1.9722
+      "trials": 16,
+      "reward": 4.611
     },
     "109": {
       "trials": 1,
@@ -248,7 +197,7 @@
       "reward": 2.0279
     },
     "31": {
-      "trials": 11,
+      "trials": 21,
       "reward": 1.7084
     },
     "167": {
@@ -260,7 +209,7 @@
       "reward": 0.8889
     },
     "13": {
-      "trials": 11,
+      "trials": 21,
       "reward": 1.7084
     },
     "101": {
@@ -288,27 +237,27 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 5,
-      "reward": 1.8889
+      "trials": 15,
+      "reward": 4.5277
     },
     "23": {
-      "trials": 5,
-      "reward": 1.8889
+      "trials": 15,
+      "reward": 4.5277
     },
     "11": {
-      "trials": 5,
-      "reward": 1.8889
+      "trials": 15,
+      "reward": 4.5277
     },
     "29": {
-      "trials": 5,
+      "trials": 15,
       "reward": 0.8195
     },
     "37": {
-      "trials": 5,
+      "trials": 15,
       "reward": 0.8195
     },
     "19": {
-      "trials": 5,
+      "trials": 15,
       "reward": 0.8195
     },
     "41": {
@@ -328,23 +277,24 @@
       "reward": 0.1111
     }
   },
+  "scale_stats": {},
   "formula_findings": [
     {
+      "target": "probes_used",
+      "formula": "1053.065 + 39.323 * n_mod210",
+      "val_score": 0.0064,
+      "verified": 0
+    },
+    {
       "target": "shadow_collapse_pct",
-      "formula": "23.936 + 40.632 * pub_shadow_ratio",
-      "val_score": 0.0043,
+      "formula": "39.849 + 19.630 * (bit_density - pub_k)^2",
+      "val_score": 0.0088,
       "verified": 0
     },
     {
-      "target": "log_q_over_p",
-      "formula": "6.992 + -5.209 * (bit_density - n_dr)^2",
-      "val_score": 0.008,
-      "verified": 0
-    },
-    {
-      "target": "engine_route_lucas_vs_ecm",
-      "formula": "linear_router(top=pub_shadow_ratio, base=0.775, val=0.775)",
-      "val_score": 0.0,
+      "target": "engine_route_qs_vs_group",
+      "formula": "linear_router(top=pub_shadow_ratio, base=0.560, val=0.440)",
+      "val_score": -0.12,
       "verified": 0
     }
   ],
@@ -388,7 +338,16 @@
       "prac_acc": 0.8611,
       "test_acc": 0.8611,
       "test_probes": 1158.9
+    },
+    {
+      "gen": 6,
+      "bits": 81,
+      "mutation": "AUTO_UPGRADE_v9.0_QS_Entangle_GF2",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
   ],
-  "last_ecm_win_share": 0.5833
+  "last_ecm_win_share": 0.3056,
+  "last_qs_win_share": 0.5556
 }
