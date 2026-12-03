@@ -9,23 +9,27 @@ _W3_CHUNKS = (
     149 * 151 * 157 * 163, 167 * 173 * 179 * 181, 191 * 193 * 197 * 199, 211 * 223 * 227 * 229,
     233 * 239 * 241 * 251, 257 * 263 * 269 * 271, 277 * 281 * 283 * 293, 307 * 311 * 313,
 )
-_W4_997_CHUNKS = (
+_W4_EXT_CHUNKS = (
     317 * 331 * 337 * 347, 349 * 353 * 359 * 367, 373 * 379 * 383 * 389, 397 * 401 * 409 * 419,
     421 * 431 * 433 * 439, 443 * 449 * 457 * 461, 463 * 467 * 479 * 487, 491 * 499 * 503 * 509,
     521 * 523 * 541 * 547, 557 * 563 * 569 * 571, 577 * 587 * 593 * 599, 601 * 607 * 613 * 617,
     619 * 631 * 641 * 643, 647 * 653 * 659 * 661, 673 * 677 * 683 * 691, 701 * 709 * 719 * 727,
     733 * 739 * 743 * 751, 757 * 761 * 769 * 773, 787 * 797 * 809 * 811, 821 * 823 * 827 * 829,
     839 * 853 * 857 * 859, 863 * 877 * 881 * 883, 887 * 907 * 911 * 919, 929 * 937 * 941 * 947,
-    953 * 967 * 971 * 977, 983 * 991 * 997,
+    953 * 967 * 971 * 977, 983 * 991 * 997 * 1009, 1013 * 1019 * 1021 * 1031, 1033 * 1039 * 1049 * 1051,
+    1061 * 1063 * 1069 * 1087, 1091 * 1093 * 1097 * 1103, 1109 * 1117 * 1123 * 1129, 1151 * 1153 * 1163 * 1171,
+    1181 * 1187 * 1193 * 1201, 1213 * 1217 * 1223 * 1229, 1231 * 1237 * 1249 * 1259, 1277 * 1279 * 1283 * 1289,
+    1291 * 1297 * 1301 * 1303, 1307 * 1319 * 1321 * 1327,
 )
 _P_W1 = (1024, 729, 625, 343, 121, 169, 289, 361, 23, 29, 31, 37, 41, 43, 47)
 _P_W2 = (53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139)
 _P_W3 = (149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313)
 _MOD210_RES = (1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103)
 _T16_CURVES = ((83521, 57600, 18, 1), (62742241, 38937600, 32, 9))
-_SUYAMA_VANGUARD = (6, 23, 11)
-_SUYAMA_BATCH_B = (17, 29, 37, 7, 13)
-_SUYAMA_BATCH_C = (19, 31, 41, 43, 47)
+_DEF_VANGUARD = (6, 23, 11)
+_DEF_BATCH_B = (17, 29, 37, 7, 13)
+_DEF_BATCH_C = (19, 31, 41, 43, 47)
+_DEF_BATCH_D = (53, 59, 61, 67, 71)
 
 
 def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | None, int | None]:
@@ -75,6 +79,15 @@ def _build_exp(chunks: tuple[int, ...], budget: ProbeBudget) -> int:
         budget.step()
         k *= ch
     return k
+
+
+def _clean_sigmas(raw, fallback: tuple[int, ...], need: int) -> tuple[int, ...]:
+    if not isinstance(raw, (list, tuple)):
+        return fallback
+    out = [int(s) for s in raw if isinstance(s, int) and 6 <= s <= 1000000]
+    if len(out) < need:
+        return fallback
+    return tuple(out[:need])
 
 
 def _split_s1_stream(seed: int, is_pollard: bool, exps: tuple[int, ...], n: int, budget: ProbeBudget) -> int:
@@ -464,8 +477,64 @@ def _lucas5_mod210_stage2(v_list: list[int], n: int, k_max: int, budget: ProbeBu
     return 0
 
 
+def _run_lucas5_phase(
+    kw1: int, kw2: int, kw3_full: int, kw4: int,
+    seeds: tuple[int, ...], lucas_k_max: int, n: int, budget: ProbeBudget,
+) -> tuple[int, str]:
+    k_b1 = kw1 * kw2 * kw3_full * kw4 * (19 * 23 * 29 * 31)
+    k_cost = (k_b1.bit_length() + 15) // 16
+    v_list: list[int] = []
+    if budget.used + k_cost * 5 + 14 > budget.limit:
+        return 0, ""
+    for ps in seeds:
+        v = budget.lucas_v(ps % n, k_b1, n)
+        g = budget.gcd((v - 2) % n, n)
+        if 1 < g < n:
+            return g, "lucas5_b1"
+        if g == n:
+            f = _split_s1_stream(ps, False, (kw1, kw2, kw3_full, kw4), n, budget)
+            if 1 < f < n:
+                return f, "lucas5_b1"
+        elif g == 1:
+            v_list.append(v)
+    b = budget.powmod(2, k_b1, n)
+    g = budget.gcd((b - 1) % n, n)
+    if 1 < g < n:
+        return g, "pollard_p_minus_1"
+    if g == n:
+        f = _split_s1_stream(2, True, (kw1, kw2, kw3_full, kw4), n, budget)
+        if 1 < f < n:
+            return f, "pollard_p_minus_1"
+    elif g == 1 and b > 1 and budget.gcd(b, n) == 1:
+        v_list.append((b + pow(b, -1, n)) % n)
+    if len(v_list) == 5:
+        hit = _lucas5_mod210_stage2(v_list, n, lucas_k_max, budget)
+        if 1 < hit < n:
+            return hit, "parallel5_lucas_pm1_pp1"
+    return 0, ""
+
+
+def _run_ecm_batch_s1(
+    sigmas: tuple[int, ...], use_t16: bool,
+    kw1: int, kw2: int, kw3_ecm: int, p_w3_ecm: tuple[int, ...],
+    n: int, budget: ProbeBudget,
+) -> tuple[int, str, list[tuple[int, int, int]]]:
+    hit, pool = _init_curve_pool(sigmas, use_t16, kw1, n, budget)
+    if hit:
+        return hit, "ecm_wave1", pool
+    hit, pool = _advance_ecm_wave(pool, kw2, _P_W2, n, budget)
+    if hit:
+        return hit, "ecm_wave2", pool
+    if kw3_ecm > 1:
+        hit, pool = _advance_ecm_wave(pool, kw3_ecm, p_w3_ecm, n, budget)
+        if hit:
+            return hit, "ecm_wave3", pool
+    return 0, "", pool
+
+
 def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
     hints = ml_hints or {}
+    gmap = hints.get("genome") if isinstance(hints.get("genome"), dict) else {}
 
     def _solve(p: int, tag: str) -> tuple[int, int | None, str] | None:
         if 1 < p < n:
@@ -526,78 +595,64 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    kw1 = _build_exp(_W1_CHUNKS, budget)
-    hit, vanguard = _init_curve_pool(_SUYAMA_VANGUARD, True, kw1, n, budget)
-    if hit:
-        return _solve(hit, "ecm_wave1") or (None, None, "budget_exhausted")
-    kw2 = _build_exp(_W2_CHUNKS, budget)
-    hit, vanguard = _advance_ecm_wave(vanguard, kw2, _P_W2, n, budget)
-    if hit:
-        return _solve(hit, "ecm_wave2") or (None, None, "budget_exhausted")
-    kw3 = _build_exp(_W3_CHUNKS, budget)
-    hit, vanguard = _advance_ecm_wave(vanguard, kw3, _P_W3, n, budget)
-    if hit:
-        return _solve(hit, "ecm_wave3") or (None, None, "budget_exhausted")
+    phase_order = str(gmap.get("phase_order") or "vanguard_first")
+    lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
+    lucas_k_max = max(80, min(320, int(gmap.get("lucas_k_max", 215))))
+    ecm_w3_n = max(4, min(len(_W3_CHUNKS), int(gmap.get("ecm_wave3_chunks", 8))))
+    ecm_k_van = max(40, min(180, int(gmap.get("ecm_k_vanguard", 124))))
+    ecm_k_bat = max(40, min(180, int(gmap.get("ecm_k_batch", 130))))
+    max_extra = max(1, min(3, int(gmap.get("ecm_max_extra_batches", 2))))
+    v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 3)
+    b_sigs = _clean_sigmas(gmap.get("batch_b_sigmas"), _DEF_BATCH_B, 5)
+    c_sigs = _clean_sigmas(gmap.get("batch_c_sigmas"), _DEF_BATCH_C, 5)
+    d_sigs = _clean_sigmas(gmap.get("batch_d_sigmas"), _DEF_BATCH_D, 5)
 
-    kw4 = _build_exp(_W4_997_CHUNKS, budget)
-    k_997 = kw1 * kw2 * kw3 * kw4 * (23 * 29 * 31)
-    k997_cost = (k_997.bit_length() + 15) // 16
+    kw1 = _build_exp(_W1_CHUNKS, budget)
+    kw2 = _build_exp(_W2_CHUNKS, budget)
+    kw3_ecm = _build_exp(_W3_CHUNKS[:ecm_w3_n], budget)
+    p_w3_ecm = _P_W3[:ecm_w3_n * 4]
+    kw3_tail = _build_exp(_W3_CHUNKS[ecm_w3_n:], budget) if ecm_w3_n < len(_W3_CHUNKS) else 1
+    kw3_full = kw3_ecm * kw3_tail
+    kw4 = _build_exp(_W4_EXT_CHUNKS[:lucas_b1_n], budget)
+
     raw_seeds = hints.get("lucas_seeds") or (3, 4, 5, 6)
     seeds = tuple(raw_seeds)[:4] if len(raw_seeds) >= 4 else (3, 4, 5, 6)
-    v_list: list[int] = []
-    if budget.used + k997_cost * 5 + 14 <= budget.limit:
-        for ps in seeds:
-            v = budget.lucas_v(ps % n, k_997, n)
-            g = budget.gcd((v - 2) % n, n)
-            res = _solve(g, "lucas5_b997")
-            if res:
-                return res
-            if g == n:
-                f = _split_s1_stream(ps, False, (kw1, kw2, kw3, kw4), n, budget)
-                res = _solve(f, "lucas5_b997")
-                if res:
-                    return res
-            elif g == 1:
-                v_list.append(v)
-        b = budget.powmod(2, k_997, n)
-        g = budget.gcd((b - 1) % n, n)
-        res = _solve(g, "pollard_p_minus_1")
-        if res:
-            return res
-        if g == n:
-            f = _split_s1_stream(2, True, (kw1, kw2, kw3, kw4), n, budget)
-            res = _solve(f, "pollard_p_minus_1")
-            if res:
-                return res
-        elif g == 1 and b > 1 and budget.gcd(b, n) == 1:
-            v_list.append((b + pow(b, -1, n)) % n)
-        if len(v_list) == 5:
-            res = _solve(_lucas5_mod210_stage2(v_list, n, 215, budget), "parallel5_lucas_pm1_pp1")
-            if res:
-                return res
+
+    vanguard: list[tuple[int, int, int]] = []
+    if phase_order == "lucas_first":
+        hit, tag = _run_lucas5_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_k_max, n, budget)
+        if hit:
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
+        hit, tag, vanguard = _run_ecm_batch_s1(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
+        if hit:
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
+    else:
+        hit, tag, vanguard = _run_ecm_batch_s1(v_sigs, True, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
+        if hit:
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
+        hit, tag = _run_lucas5_phase(kw1, kw2, kw3_full, kw4, seeds, lucas_k_max, n, budget)
+        if hit:
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
 
     if len(vanguard) >= 5 and budget.limit - budget.used >= 85:
-        k_ecm = min(129, ((budget.limit - budget.used - 64) * 16) // 17)
+        k_ecm = min(ecm_k_van, ((budget.limit - budget.used - 64) * 16) // 17)
         if k_ecm >= 12:
             res = _solve(_ecm5_mod210_stage2(vanguard, n, k_ecm, budget), "ecm5_mod210_stage2")
             if res:
                 return res
 
-    for batch_sigmas in (_SUYAMA_BATCH_B, _SUYAMA_BATCH_C):
-        if budget.limit - budget.used < 295:
+    s1_est = 5 * (23 + ((kw3_ecm.bit_length() + 11) // 12)) + 85
+    extra_pools = (b_sigs, c_sigs, d_sigs)[:max_extra]
+    for b_idx, batch_sigmas in enumerate(extra_pools):
+        if budget.limit - budget.used < s1_est:
             break
-        hit, pool = _init_curve_pool(batch_sigmas, False, kw1, n, budget)
+        hit, tag, pool = _run_ecm_batch_s1(batch_sigmas, False, kw1, kw2, kw3_ecm, p_w3_ecm, n, budget)
         if hit:
-            return _solve(hit, "ecm_wave1") or (None, None, "budget_exhausted")
-        hit, pool = _advance_ecm_wave(pool, kw2, _P_W2, n, budget)
-        if hit:
-            return _solve(hit, "ecm_wave2") or (None, None, "budget_exhausted")
-        hit, pool = _advance_ecm_wave(pool, kw3, _P_W3, n, budget)
-        if hit:
-            return _solve(hit, "ecm_wave3") or (None, None, "budget_exhausted")
+            return _solve(hit, tag) or (None, None, "budget_exhausted")
         rem = budget.limit - budget.used
         if len(pool) >= 5 and rem >= 85:
-            k_ecm = min(135, ((rem - 64) * 16) // 17)
+            cap_k = ecm_k_bat + 12 if b_idx == len(extra_pools) - 1 else ecm_k_bat
+            k_ecm = min(cap_k, ((rem - 64) * 16) // 17)
             if k_ecm >= 12:
                 res = _solve(_ecm5_mod210_stage2(pool, n, k_ecm, budget), "ecm5_mod210_stage2")
                 if res:
