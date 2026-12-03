@@ -1,18 +1,18 @@
 {
   "version": "9.0-qs-auto",
-  "generation": 6,
-  "bits_tuned_for": 81,
-  "phase_order": "vanguard_qs_hybrid",
-  "qs_mode": "after_vanguard",
+  "generation": 7,
+  "bits_tuned_for": 93,
+  "phase_order": "qs_early_max",
+  "qs_mode": "qs_early",
   "qs_min_bits": 72,
-  "qs_fb_scale": 1.0,
-  "qs_width_scale": 1.0,
+  "qs_fb_scale": 1.15,
+  "qs_width_scale": 1.15,
   "lucas_wheel": 630,
   "lucas_streams": 4,
   "ecm_wheel": 420,
   "lucas_b1_chunks": 30,
   "lucas_k_max": 135,
-  "ecm_wave3_chunks": 6,
+  "ecm_wave3_chunks": 4,
   "ecm_k_vanguard": 64,
   "ecm_k_batch": 64,
   "ecm_max_extra_batches": 2,
@@ -46,17 +46,78 @@
     83,
     89
   ],
-  "best_accuracy": 0.0,
-  "best_avg_probes": 2048.0,
+  "best_accuracy": 1.0,
+  "best_avg_probes": 704.5,
   "stall_count": 0,
   "underperform_streak": 0,
-  "prev_champion": null,
-  "tested_signatures": [],
+  "prev_champion": {
+    "phase_order": "vanguard_qs_hybrid",
+    "qs_mode": "after_vanguard",
+    "qs_min_bits": 72,
+    "qs_fb_scale": 1.0,
+    "qs_width_scale": 1.0,
+    "lucas_wheel": 630,
+    "lucas_streams": 4,
+    "ecm_wheel": 420,
+    "lucas_b1_chunks": 30,
+    "lucas_k_max": 135,
+    "ecm_wave3_chunks": 6,
+    "ecm_k_vanguard": 64,
+    "ecm_k_batch": 64,
+    "ecm_max_extra_batches": 2,
+    "vanguard_sigmas": [
+      6,
+      23,
+      11,
+      17
+    ],
+    "batch_b_sigmas": [
+      29,
+      37,
+      7,
+      13,
+      19,
+      31
+    ],
+    "batch_c_sigmas": [
+      41,
+      43,
+      47,
+      53,
+      59,
+      61
+    ],
+    "batch_d_sigmas": [
+      67,
+      71,
+      73,
+      79,
+      83,
+      89
+    ],
+    "version": "9.0-qs-auto",
+    "generation": 6
+  },
+  "tested_signatures": [
+    "QS=qs_ea|fb=1.05|w=1.1|Ls=4|b1=30|lk=135|w3=5|ev=64|vs=(6, 23, 11, 17)",
+    "QS=after|fb=1.18|w=1.12|Ls=4|b1=30|lk=110|w3=6|ev=52|vs=(6, 23, 11, 17)",
+    "QS=after|fb=0.85|w=0.9|Ls=4|b1=30|lk=135|w3=6|ev=64|vs=(6, 23, 11, 17)",
+    "QS=qs_ea|fb=1.15|w=1.15|Ls=4|b1=30|lk=135|w3=4|ev=64|vs=(6, 23, 11, 17)",
+    "QS=after|fb=1.0|w=1.0|Ls=4|b1=36|lk=165|w3=6|ev=80|vs=(6, 23, 11, 17)",
+    "QS=after|fb=1.0|w=1.0|Ls=5|b1=30|lk=135|w3=6|ev=56|vs=(6, 23, 11, 17)",
+    "QS=after|fb=1.0|w=1.0|Ls=4|b1=30|lk=135|w3=6|ev=64|vs=(179, 151, 137, 107)",
+    "QS=after|fb=0.82|w=0.95|Ls=4|b1=36|lk=145|w3=8|ev=60|vs=(6, 23, 11, 17)"
+  ],
   "arch_bandit": {
     "QS_after_vanguard_fb1.0_L4": {
-      "trials": 10,
-      "acc_sum": 9.861,
-      "probe_sum": 10686.3
+      "trials": 12,
+      "acc_sum": 11.7082,
+      "probe_sum": 13380.7
+    },
+    "QS_qs_early_fb1.15_L4": {
+      "trials": 8,
+      "acc_sum": 7.8333,
+      "probe_sum": 7729.9
     }
   },
   "engine_bandit": {
@@ -76,39 +137,39 @@
       "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 136,
+      "trials": 159,
       "wins": 0,
-      "probe_sum": 274824.0
+      "probe_sum": 321540.0
     },
     "ecm_wave1": {
-      "trials": 26,
-      "wins": 26,
-      "probe_sum": 2173.0
+      "trials": 30,
+      "wins": 30,
+      "probe_sum": 2512.0
     },
     "ecm_wave2": {
-      "trials": 50,
-      "wins": 50,
-      "probe_sum": 15598.0
+      "trials": 66,
+      "wins": 66,
+      "probe_sum": 18098.0
     },
     "ecm_wave3": {
-      "trials": 80,
-      "wins": 80,
-      "probe_sum": 31902.0
+      "trials": 86,
+      "wins": 86,
+      "probe_sum": 33254.0
     },
     "ml_cipher_lap_root": {
-      "trials": 34,
-      "wins": 34,
-      "probe_sum": 136.0
+      "trials": 51,
+      "wins": 51,
+      "probe_sum": 204.0
     },
     "ecm6_mod420_stage2": {
-      "trials": 305,
-      "wins": 305,
-      "probe_sum": 362698.0
+      "trials": 318,
+      "wins": 318,
+      "probe_sum": 375686.0
     },
     "lucas_mod630_stage2": {
-      "trials": 181,
-      "wins": 181,
-      "probe_sum": 145033.0
+      "trials": 202,
+      "wins": 202,
+      "probe_sum": 161399.0
     },
     "ecm_s1_fused": {
       "trials": 7,
@@ -116,14 +177,14 @@
       "probe_sum": 10354.0
     },
     "lucas_b1": {
-      "trials": 32,
-      "wins": 32,
-      "probe_sum": 15051.0
+      "trials": 35,
+      "wins": 35,
+      "probe_sum": 16530.0
     },
     "qs_entangle_gf2": {
-      "trials": 362,
-      "wins": 362,
-      "probe_sum": 510042.0
+      "trials": 979,
+      "wins": 979,
+      "probe_sum": 1178783.0
     },
     "pollard_p_minus_1": {
       "trials": 1,
@@ -165,12 +226,12 @@
       "reward": 0.1667
     },
     "7": {
-      "trials": 16,
+      "trials": 26,
       "reward": 0.9028
     },
     "17": {
-      "trials": 16,
-      "reward": 4.611
+      "trials": 26,
+      "reward": 5.1527
     },
     "109": {
       "trials": 1,
@@ -197,7 +258,7 @@
       "reward": 2.0279
     },
     "31": {
-      "trials": 21,
+      "trials": 31,
       "reward": 1.7084
     },
     "167": {
@@ -209,7 +270,7 @@
       "reward": 0.8889
     },
     "13": {
-      "trials": 21,
+      "trials": 31,
       "reward": 1.7084
     },
     "101": {
@@ -237,27 +298,27 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 15,
-      "reward": 4.5277
+      "trials": 25,
+      "reward": 5.0694
     },
     "23": {
-      "trials": 15,
-      "reward": 4.5277
+      "trials": 25,
+      "reward": 5.0694
     },
     "11": {
-      "trials": 15,
-      "reward": 4.5277
+      "trials": 25,
+      "reward": 5.0694
     },
     "29": {
-      "trials": 15,
+      "trials": 25,
       "reward": 0.8195
     },
     "37": {
-      "trials": 15,
+      "trials": 25,
       "reward": 0.8195
     },
     "19": {
-      "trials": 15,
+      "trials": 25,
       "reward": 0.8195
     },
     "41": {
@@ -281,20 +342,20 @@
   "formula_findings": [
     {
       "target": "probes_used",
-      "formula": "1053.065 + 39.323 * n_mod210",
-      "val_score": 0.0064,
-      "verified": 0
+      "formula": "1438.581 + -856.571 * (ks_entangle * ks_entangle)",
+      "val_score": 0.1342,
+      "verified": 1
     },
     {
       "target": "shadow_collapse_pct",
-      "formula": "39.849 + 19.630 * (bit_density - pub_k)^2",
-      "val_score": 0.0088,
+      "formula": "38.999 + -1.417 * (ks_entangle / (|n_dr| + 0.15))",
+      "val_score": 0.0079,
       "verified": 0
     },
     {
       "target": "engine_route_qs_vs_group",
-      "formula": "linear_router(top=pub_shadow_ratio, base=0.560, val=0.440)",
-      "val_score": -0.12,
+      "formula": "linear_router(top=pub_shadow_ratio, base=0.965, val=0.965)",
+      "val_score": 0.0,
       "verified": 0
     }
   ],
@@ -346,8 +407,16 @@
       "prac_acc": 0.0,
       "test_acc": 0.0,
       "test_probes": 0.0
+    },
+    {
+      "gen": 7,
+      "bits": 93,
+      "mutation": "QS_MaxCrusher(fb=1.15,w3=4)",
+      "prac_acc": 1.0,
+      "test_acc": 1.0,
+      "test_probes": 704.5
     }
   ],
-  "last_ecm_win_share": 0.3056,
-  "last_qs_win_share": 0.5556
+  "last_ecm_win_share": 0.0139,
+  "last_qs_win_share": 0.9722
 }

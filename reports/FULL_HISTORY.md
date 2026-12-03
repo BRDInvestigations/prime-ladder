@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `106` | Total Decrypt Runs: `9` | Discovery Atlas Keys: `3096` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `116` | Total Decrypt Runs: `9` | Discovery Atlas Keys: `3816` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -17,6 +17,16 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #116 | **100b** | 72 | -0.218 | 99.6% | 47.2% | **98.6%** | `+51.4%` | `1781.4->1088.3` | `14 k/s` | Saved | UP! | `{"qs_entangle_gf2": 70, "ecm_wave2": 1, "budget_exhausted": 1}` |
+| #115 | **99b** | 72 | -0.361 | 99.6% | 70.8% | **100.0%** | `+29.2%` | `1628.9->969.8` | `15 k/s` | Saved | UP! | `{"qs_entangle_gf2": 71, "ml_cipher_lap_root": 1}` |
+| #114 | **98b** | 72 | -0.385 | 99.6% | 41.7% | **93.1%** | `+51.4%` | `1740.7->1293.8` | `16 k/s` | Saved | UP! | `{"qs_entangle_gf2": 66, "budget_exhausted": 5, "ml_cipher_lap_root": 1}` |
+| #113 | **97b** | 72 | -0.316 | 99.6% | 45.8% | **95.8%** | `+50.0%` | `1670.2->1135.5` | `17 k/s` | Saved | UP! | `{"ml_cipher_lap_root": 2, "qs_entangle_gf2": 65, "ecm_wave2": 1, "budget_exhausted": 3, "ecm_wave3": 1}` |
+| #112 | **96b** | 72 | -1.232 | 99.7% | 50.0% | **97.2%** | `+47.2%` | `1722.6->946.8` | `20 k/s` | Saved | UP! | `{"qs_entangle_gf2": 65, "ml_cipher_lap_root": 4, "budget_exhausted": 2, "ecm_wave2": 1}` |
+| #111 | **95b** | 72 | -0.336 | 99.7% | 76.4% | **98.6%** | `+22.2%` | `1437.6->853.8` | `22 k/s` | Saved | UP! | `{"qs_entangle_gf2": 63, "ecm_wave1": 2, "ecm_wave2": 2, "ecm_wave3": 1, "budget_exhausted": 1, "ml_cipher_lap_root": 3}` |
+| #110 | **94b** | 72 | -0.107 | 99.6% | 87.5% | **100.0%** | `+12.5%` | `1305.9->737.4` | `20 k/s` | Saved | UP! | `{"qs_entangle_gf2": 64, "ml_cipher_lap_root": 2, "ecm_wave2": 5, "ecm_wave3": 1}` |
+| #109 | **93b** | 72 | -0.175 | 99.6% | 86.1% | **100.0%** | `+13.9%` | `1451.3->704.5` | `24 k/s` | Saved | UP! | `{"qs_entangle_gf2": 67, "ecm_wave2": 4, "ml_cipher_lap_root": 1}` |
+| #108 | **92b** | 72 | -0.108 | 99.6% | 90.3% | **90.3%** | `+0.0%` | `1452.8->1441.9` | `19 k/s` | Saved | UP! | `{"ecm6_mod420_stage2": 6, "qs_entangle_gf2": 45, "lucas_b1": 2, "budget_exhausted": 7, "lucas_mod630_stage2": 9, "ml_cipher_lap_root": 1, "ecm_wave2": 1, "ecm_wave3": 1}` |
+| #107 | **91b** | 72 | -0.067 | 99.6% | 93.1% | **94.4%** | `+1.4%` | `1305.7->1252.5` | `23 k/s` | Saved | UP! | `{"ecm6_mod420_stage2": 7, "qs_entangle_gf2": 41, "lucas_mod630_stage2": 12, "budget_exhausted": 4, "ecm_wave3": 2, "ml_cipher_lap_root": 2, "ecm_wave2": 1, "lucas_b1": 1, "ecm_wave1": 2}` |
 | #106 | **90b** | 72 | 0.125 | 99.6% | 97.2% | **97.2%** | `+0.0%` | `1219.0->1200.4` | `33 k/s` | Saved | UP! | `{"ecm6_mod420_stage2": 15, "qs_entangle_gf2": 40, "lucas_mod630_stage2": 7, "ecm_wave2": 4, "budget_exhausted": 2, "ecm_wave3": 2, "ecm_wave1": 1, "ml_cipher_lap_root": 1}` |
 | #105 | **89b** | 72 | -0.057 | 99.7% | 98.6% | **97.2%** | `-1.4%` | `1173.2->1176.7` | `35 k/s` | Saved | UP! | `{"qs_entangle_gf2": 42, "lucas_b1": 2, "lucas_mod630_stage2": 9, "ecm6_mod420_stage2": 10, "ecm_wave3": 3, "ecm_wave2": 2, "budget_exhausted": 2, "ecm_wave1": 1, "ml_cipher_lap_root": 1}` |
 | #104 | **88b** | 72 | -0.347 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `1200.1->1138.1` | `36 k/s` | Saved | UP! | `{"lucas_mod630_stage2": 15, "ecm6_mod420_stage2": 8, "qs_entangle_gf2": 42, "lucas_b1": 3, "ecm_wave3": 1, "ml_cipher_lap_root": 3}` |
