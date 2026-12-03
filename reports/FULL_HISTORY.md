@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `94` | Total Decrypt Runs: `8` | Discovery Atlas Keys: `2232` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `96` | Total Decrypt Runs: `8` | Discovery Atlas Keys: `2376` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -16,6 +16,8 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #96 | **81b** | 72 | -0.340 | 99.6% | 81.9% | **84.7%** | `+2.8%` | `1227.8->1081.9` | `38 k/s` | Yes | - | `{"ecm6_mod420_stage2": 30, "lucas_mod630_stage2": 16, "budget_exhausted": 11, "ecm_wave2": 3, "ecm_wave3": 6, "ml_cipher_lap_root": 2, "ecm_wave1": 2, "ecm_s1_fused": 1, "lucas_b1": 1}` |
+| #95 | **81b** | 72 | -0.335 | 99.6% | 80.6% | **86.1%** | `+5.6%` | `1272.0->1150.7` | `35 k/s` | Yes | - | `{"ecm6_mod420_stage2": 36, "ml_cipher_lap_root": 2, "lucas_mod630_stage2": 13, "ecm_wave3": 4, "lucas_b1": 4, "budget_exhausted": 10, "ecm_wave2": 2, "ecm_s1_fused": 1}` |
 | #94 | **81b** | 72 | -0.127 | 99.7% | 81.9% | **87.5%** | `+5.6%` | `1356.6->1230.5` | `40 k/s` | Saved | - | `{"ecm6_mod420_stage2": 39, "ecm_wave3": 4, "ecm_s1_fused": 2, "lucas_mod630_stage2": 12, "budget_exhausted": 9, "ecm_wave1": 2, "lucas_b1": 1, "ecm_wave2": 2, "ml_cipher_lap_root": 1}` |
 | #93 | **81b** | 72 | -0.087 | 99.6% | 84.7% | **86.1%** | `+1.4%` | `1205.7->1122.2` | `45 k/s` | Saved | - | `{"ecm6_mod420_stage2": 37, "lucas_mod630_stage2": 12, "budget_exhausted": 10, "ecm_wave2": 4, "lucas_b1": 3, "ecm_wave1": 2, "ecm_wave3": 2, "ml_cipher_lap_root": 2}` |
 | #92 | **81b** | 72 | -0.294 | 99.6% | 83.3% | **86.1%** | `+2.8%` | `1258.1->1158.9` | `45 k/s` | Saved | - | `{"ecm6_mod420_stage2": 35, "lucas_mod630_stage2": 13, "ecm_s1_fused": 3, "ecm_wave3": 4, "budget_exhausted": 10, "lucas_b1": 3, "ecm_wave2": 3, "ecm_wave1": 1}` |
