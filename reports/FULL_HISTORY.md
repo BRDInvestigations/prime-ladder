@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `82` | Total Decrypt Runs: `8` | Discovery Atlas Keys: `1368` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `84` | Total Decrypt Runs: `8` | Discovery Atlas Keys: `1512` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -16,6 +16,8 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #84 | **79b** | 72 | -0.078 | 99.6% | 88.9% | **88.9%** | `+0.0%` | `1094.0->1091.4` | `54 k/s` | Saved | - | `{"budget_exhausted": 8, "ecm5_mod210_stage2": 37, "parallel5_lucas_pm1_pp1": 12, "ecm_wave2": 6, "lucas5_b997": 4, "ecm_wave1": 2, "ecm_wave3": 2, "ml_cipher_lap_root": 1}` |
+| #83 | **78b** | 72 | -0.180 | 99.6% | 88.9% | **90.3%** | `+1.4%` | `1043.5->1026.7` | `64 k/s` | Saved | UP! | `{"ecm_wave3": 4, "parallel5_lucas_pm1_pp1": 15, "budget_exhausted": 7, "ecm_wave2": 7, "ecm5_mod210_stage2": 33, "lucas5_b997": 3, "ecm_wave1": 2, "ml_cipher_lap_root": 1}` |
 | #82 | **78b** | 72 | -0.702 | 99.6% | 87.5% | **86.1%** | `-1.4%` | `1371.0->1370.1` | `38 k/s` | Saved | - | `{"parallel4_lucas_pm1_pp1": 13, "ecm_wave3_b461": 6, "ecm4_mod210_stage2": 30, "ecm_wave1": 2, "lucas_p_plus_1": 1, "ml_cipher_lap_root": 2, "ecm_wave2": 2, "budget_exhausted": 10, "lucas4_b1223": 2, "ecm_wave3": 4}` |
 | #81 | **77b** | 72 | -0.336 | 99.6% | 93.1% | **93.1%** | `+0.0%` | `1219.4->1215.2` | `40 k/s` | Saved | UP! | `{"ecm_wave3": 6, "ecm4_mod210_stage2": 33, "budget_exhausted": 5, "ml_cipher_lap_root": 3, "ecm_wave3_b461": 8, "ecm_wave2": 7, "parallel4_lucas_pm1_pp1": 5, "ecm_wave1": 2, "lucas4_b1223": 3}` |
 | #80 | **76b** | 72 | -0.210 | 99.6% | 95.8% | **97.2%** | `+1.4%` | `1254.1->1245.3` | `43 k/s` | Saved | UP! | `{"ecm_wave3_b461": 5, "ecm4_mod210_stage2": 33, "ecm_wave3": 10, "parallel4_lucas_pm1_pp1": 13, "ecm_wave2": 7, "lucas4_b1223": 1, "budget_exhausted": 2, "ecm_wave1": 1}` |
