@@ -79,6 +79,9 @@ jobs:
           INPUT_MESSAGE: ${{ inputs.message }}
           INPUT_EXPECTED_ANSWER: ${{ inputs.expected_answer }}
         run: |
+          if [ -f patch_run_cycle_v82.py ]; then
+            python patch_run_cycle_v82.py
+          fi
           python src/run_cycle.py \
             --mode "$INPUT_MODE" \
             --max-cycles 10 \
@@ -94,7 +97,7 @@ jobs:
           git config user.name "rsa-ml-bot"
           git config user.email "rsa-ml-bot@users.noreply.github.com"
 
-          git add data/ src/active_solver.py src/ml_strategies.py reports/
+          git add data/ src/active_solver.py src/ml_strategies.py src/run_cycle.py reports/
           if [ -f README.md ]; then
             git add README.md
           fi
