@@ -2,14 +2,13 @@
 - **Unlocked AI Stage:** **`81-bit` RSA** (`n <= 2,417,851,639,229,258,349,412,351`, ~`25` digits) | **Interactive Decrypt Limit:** `14 char(s) (A-Z/0-9)` OR integer `<= 1,208,925,819,614,629,174,706,175`
 - **Active Stage Blind Score:** `84.7%` accuracy | `1081.9` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `38` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.569, "b2": 0.5, "b3": 0.472, "b4": 0.431, "b5": 0.528, "b6": 0.528, "b7": 0.5, "b8": 0.542, "b9": 0.5, "b10": 0.472, "b11": 0.5, "b12": 0.528, "b13": 0.417}`
-- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£1.50`, rem `£1.50`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `78` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `96` cycles | `8` user tests | `2376` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `19038` Mod-210 wheel rules (`30124` hits) | Full archive: `reports/FULL_HISTORY.md`
-- **Latest £0.00 Compression & Algebraic Simulation (`72` hard keys):** `lucas_p_plus_1_best(jacobi_nonres_first)`: `0.0%` | `pollard_p_minus_1_best(base_2)`: `0.0%` | `fair_twisted_orbit_best(shift_c_mod_29)`: `0.0%` | `empirical_lehman_top_k`: `[1, 2, 3, 4, 5, 6]` | `empirical_lehman_peak_rate`: `0.0%` | `ecm_suyama_4curve`: `0.0%`
-- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#5` | arch=`L630x4 / E420` | order=`vanguard_first` | `b1_ch=32` | `lk=140` | `w3=8` | extra_b=`2` | `stall=4`
+- **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `78` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
+- **Permanent DB Memory (`data/rsa_lab.db`):** `96` cycles | `9` user tests | `2376` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `19154` Mod-210 wheel rules (`30412` hits) | Full archive: `reports/FULL_HISTORY.md`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #9 | `DECRYPT_PUBLIC_KEY` | key=(65537,176015158972009787971991), c=60269060862314256017016 | `(65537, 176015158972009787971991, 60269060862314256017016)` | `ecm6_mod420_stage2` (1051p) | 1833250015800909259116 (`' Q7T9VFGWZAWQW'`) | `151395006045509387013473` | External (pow(m,e,n)==c) | **PASS** |
 | #8 | `DECRYPT_BLIND_VAULT` | text_base42: 'LEGEND' | `(7, 772245228739, 95158805628)` | `pollard_p_minus_1` (92p) | 1718260115 (`'LEGEND'`) | `110320492463` | Seal e967ea8b -> d=110320492463, m=1718260115 | **PASS** |
 | #7 | `DECRYPT_PUBLIC_KEY` | key=(3,655828759), c=445749591 | `(3, 655828759, 445749591)` | `pollard_rho` (85p) | 28473286 (`'HELLO'`) | `437168811` | External (pow(m,e,n)==c) | **PASS** |
 | #6 | `USER_MESSAGE_VAULT` | text_base42: 'CAT' | `(257, 756779, 362707)` | `ml_lehman_warp` (43p) | 7161 (`'CAT'`) | `261473` | da2050985bd53ca8 | **PASS** |
@@ -46,16 +45,16 @@
 ## 2. Reverse Remainder & Prime-Pair Elimination Table (Top 10 Learned Rules)
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
+| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 81 | `(2298682807192334761893887, 418545161967622660196478) -> 797490307391*2882395918657` |
 | `19` | `5` | `-1` | `(7, 7)` | 97.2% | 81 | `(1308984269782944719989009, 904564336365747624003388) -> 67919818537*19272493625257` |
-| `17` | `13` | `-1` | `(11, 7)` | 97.2% | 80 | `(1708260928326913856121587, 979293336507966304270463) -> 1010277929201*1690882161187` |
+| `19` | `257` | `1` | `(7, 7)` | 95.0% | 79 | `(1230235120832103129877279, 939771650871406051813218) -> 50207881657*24502828644247` |
 | `17` | `17` | `-1` | `(7, 11)` | 97.1% | 78 | `(2263000688286087872273387, 521630965673630607924106) -> 57581878447*39300570758021` |
 | `17` | `257` | `1` | `(7, 11)` | 96.7% | 77 | `(1698159947097364927720007, 824887456050916956836377) -> 624711561457*2718310420151` |
 | `19` | `5` | `1` | `(7, 7)` | 97.2% | 77 | `(1290457368304706106022789, 914377216989245211684817) -> 79265797537*16280128484197` |
-| `19` | `257` | `1` | `(7, 7)` | 95.0% | 76 | `(1304763546291573130539019, 703611711849958281104049) -> 143816002927*9072450351397` |
 | `17` | `257` | `-1` | `(7, 11)` | 96.7% | 74 | `(1500611799959112169950587, 329361129112584412526562) -> 63993067*23449599625520561` |
+| `17` | `257` | `1` | `(11, 7)` | 96.7% | 73 | `(2298682807192334761893887, 478011770103123702458405) -> 797490307391*2882395918657` |
 | `17` | `29` | `-1` | `(7, 11)` | 96.9% | 72 | `(1614188371790146157250137, 1068975445848486322976263) -> 236815652287*6816223320551` |
 | `23` | `29` | `-1` | `(7, 29)` | 96.9% | 72 | `(1738180677689346160061273, 1102089017980902560435684) -> 7019377*247626061071993449` |
-| `17` | `257` | `1` | `(11, 7)` | 96.7% | 72 | `(2293795023324946125168857, 1599448976187940123968432) -> 312369248531*7343216510947` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
