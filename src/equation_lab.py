@@ -41,6 +41,7 @@ ALLOWED_SOLVER_IMPORTS = {"math", "probe_budget"}
 ALLOWED_STRATEGY_IMPORTS = {"math"}
 METERED_BUDGET_METHODS = {
     "step", "gcd", "powmod", "lucas_v", "ecm_curve", "ecm_mul", "gf2_combine",
+    "qs_entangle_k", "qs_entangle_dual", "siqs_compress_factor",
 }
 FORBIDDEN_SECRET_KEYS = {"p", "q", "d", "phi", "m", "k_laps", "kd_wrap"}
 STRATEGY_PATH = Path("src/ml_strategies.py")
@@ -1036,12 +1037,38 @@ def validate_code_safety(code: str) -> tuple[bool, str]:
     return True, "OK"
 
 
+def _compute_vault_timeout_s(public_challenges: list[dict], timeout_s: int | None = None) -> int:
+    """Computes an adaptive wall-clock timeout so 168b–200b+ vaults never false-timeout."""
+    if timeout_s is not None and int(timeout_s) > 0:
+        return int(timeout_s)
+    import os
+    env_override = os.getenv("VAULT_TIMEOUT_SEC", "").strip()
+    if env_override.isdigit() and int(env_override) > 0:
+        return int(env_override)
+    max_bits = max((int(p.get("n", 0)).bit_length() for p in public_challenges), default=64)
+    n_keys = max(1, len(public_challenges))
+    if max_bits <= 120:
+        base = 60
+    elif max_bits <= 155:
+        base = 120
+    elif max_bits <= 170:
+        base = 240
+    elif max_bits <= 185:
+        base = 420
+    else:
+        base = 600
+    # Scale gently for larger vaults, while keeping a safe floor for single-key decrypts
+    scaled = int(round(base * max(1.0, n_keys / 72.0)))
+    floor_s = 90 if max_bits >= 156 else 45
+    return max(floor_s, scaled)
+
+
 def run_blind_subprocess(
     code: str,
     public_challenges: list[dict],
     hints: list[dict],
     probe_limit: int = FAIR_PROBE_LIMIT,
-    timeout_s: int = 40,
+    timeout_s: int | None = None,
 ) -> dict:
     """Runs solver in a separate OS process receiving ONLY public (e, n, c) and public AI hints."""
     safe, reason = validate_code_safety(code)
@@ -1052,18 +1079,19 @@ def run_blind_subprocess(
         if FORBIDDEN_SECRET_KEYS.intersection(pub.keys()):
             raise AssertionError("SECURITY VIOLATION: Secret fields detected in subprocess payload!")
 
+    eff_timeout = _compute_vault_timeout_s(public_challenges, timeout_s)
     src_dir = str(Path("src").resolve())
     harness = f"""
-import json, sys, time
+import json, os, sys, time
+from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, {src_dir!r})
+import probe_budget
 from probe_budget import ProbeBudget, BudgetExceeded
 import candidate
 
-payload = json.loads(sys.stdin.read())
-outputs = []
-t0 = time.perf_counter()
-for pub, hint in zip(payload["public"], payload["hints"]):
-    budget = ProbeBudget(limit=payload["limit"])
+def _solve_one(task):
+    pub, hint, limit = task
+    budget = ProbeBudget(limit=limit)
     m_rec, d_rec, tag = None, None, "error"
     try:
         res = candidate.crack_public_key(pub["e"], pub["n"], pub["c"], hint, budget)
@@ -1077,9 +1105,40 @@ for pub, hint in zip(payload["public"], payload["hints"]):
         tag = "budget_exceeded"
     except Exception as exc:
         tag = f"exc:{{type(exc).__name__}}"
-    outputs.append({{"m": m_rec, "d": d_rec, "tag": tag, "probes": min(budget.used, payload["limit"])}})
-elapsed_s = time.perf_counter() - t0
-print(json.dumps({{"ok": True, "outputs": outputs, "elapsed_s": elapsed_s}}))
+    return {{"m": m_rec, "d": d_rec, "tag": tag, "probes": min(budget.used, limit)}}
+
+def main():
+    payload = json.loads(sys.stdin.read())
+    pubs = payload["public"]
+    hints = payload["hints"]
+    limit = payload["limit"]
+    tasks = [(p, h, limit) for p, h in zip(pubs, hints)]
+    n_cpu = max(1, min(4, os.cpu_count() or 1))
+    max_bits = max((int(p["n"]).bit_length() for p in pubs), default=0)
+    use_pool = (
+        getattr(probe_budget, "SIQS_SUPPORTS_FORK_POOL", False)
+        and n_cpu >= 2
+        and len(tasks) >= 8
+        and max_bits >= 120
+    )
+    t0 = time.perf_counter()
+    if use_pool:
+        # Warm C shared library ONCE before forking workers with 1 thread/worker (zero oversubscription)
+        os.environ["SIQS_THREADS"] = "1"
+        if hasattr(probe_budget, "_get_siqs_c_lib"):
+            try:
+                probe_budget._get_siqs_c_lib()
+            except Exception:
+                pass
+        with ProcessPoolExecutor(max_workers=n_cpu) as ex:
+            outputs = list(ex.map(_solve_one, tasks, chunksize=1))
+    else:
+        outputs = [_solve_one(t) for t in tasks]
+    elapsed_s = time.perf_counter() - t0
+    print(json.dumps({{"ok": True, "outputs": outputs, "elapsed_s": elapsed_s}}))
+
+if __name__ == "__main__":
+    main()
 """
     with tempfile.TemporaryDirectory() as tmpdir:
         Path(f"{tmpdir}/candidate.py").write_text(code)
@@ -1088,13 +1147,13 @@ print(json.dumps({{"ok": True, "outputs": outputs, "elapsed_s": elapsed_s}}))
             proc = subprocess.run(
                 [sys.executable, f"{tmpdir}/harness.py"],
                 input=json.dumps({"public": public_challenges, "hints": hints, "limit": probe_limit}),
-                text=True, capture_output=True, timeout=timeout_s,
+                text=True, capture_output=True, timeout=eff_timeout,
             )
             if proc.returncode != 0:
                 return {"ok": False, "error": proc.stderr[-300:], "outputs": [], "elapsed_s": 0.0}
             return json.loads(proc.stdout.strip())
         except subprocess.TimeoutExpired:
-            return {"ok": False, "error": f"Timeout > {timeout_s}s", "outputs": [], "elapsed_s": float(timeout_s)}
+            return {"ok": False, "error": f"Timeout > {eff_timeout}s", "outputs": [], "elapsed_s": float(eff_timeout)}
 
 
 def evaluate_blind_vault(
@@ -1102,9 +1161,12 @@ def evaluate_blind_vault(
     vault: SealedChallengeVault,
     hints: list[dict] | None,
     probe_limit: int = FAIR_PROBE_LIMIT,
+    timeout_s: int | None = None,
 ) -> dict:
     eff_hints = hints if hints is not None else [{} for _ in vault.public_challenges]
-    sub = run_blind_subprocess(code, vault.public_challenges, eff_hints, probe_limit=probe_limit)
+    sub = run_blind_subprocess(
+        code, vault.public_challenges, eff_hints, probe_limit=probe_limit, timeout_s=timeout_s
+    )
     if not sub["ok"]:
         return {
             "ok": False, "error": sub["error"], "accuracy": 0.0,
