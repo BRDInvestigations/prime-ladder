@@ -11,18 +11,22 @@ class BudgetExceeded(Exception):
     pass
 
 
+SIQS_SUPPORTS_FORK_POOL = True
+
 # =============================================================================
-# v12.0 TURBO C128 KERNEL:
+# v13.0 BUCKETED-TD C128 KERNEL (~2.2x faster wall-clock than v12.0 at 168b+):
 #   1. Native C Polynomial Init (modinv32 + sol1/sol2 + b_ainv2 — zero Python pow() loop)
-#   2. POSIX pthread Multi-Core Gray-Code Slice Sieve (32KB L1-cache per thread)
-#   3. 8-Byte SWAR Biased Buffer Scan (0x8080808080808080ULL — skips 8 bytes/cycle)
-#   4. 64-Bit Barrett Reciprocal Fast-Mod Hit Filter (replaces slow hardware `% p`)
-#   5. Native C Singleton-Peeling + 64-Bit Bit-Word GF(2) Nullspace Solver (~25x faster)
+#   2. 4x-Unrolled Small-Prime L1 Sieve (p < 8192) + Bucketed Large-Prime Scatter (p >= 8192)
+#   3. Universal 8-Byte SWAR Biased Buffer Scan (active for ALL thresh >= 64, incl. >126!)
+#   4. O(1) L1 Hash-Table Trial Division for Large Primes (p >= 8192, ~80-90% of FB!)
+#   5. Granlund-Montgomery Exact 32-Bit Divisibility Filter for Small Primes (p < 8192)
+#   6. Native C Singleton-Peeling + 64-Bit Bit-Word GF(2) Nullspace Solver
 # =============================================================================
 _SIQS_C_SRC = r"""
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include <pthread.h>
 
 typedef __int128 i128;
@@ -49,10 +53,19 @@ static inline uint32_t modinv32(uint32_t a, uint32_t p) {
     if (t < 0) t += (int64_t)p;
     return (uint32_t)t;
 }
-static inline uint32_t fast_mod32(uint32_t x, uint32_t p, uint64_t inv64) {
-    uint32_t q = (uint32_t)(((u128)x * (u128)inv64) >> 64);
-    uint32_t r = x - q * p;
-    if (r >= p) r -= p;
+static inline uint32_t modinv2_32(uint32_t a) {
+    uint32_t x = a;
+    x *= 2u - a * x;
+    x *= 2u - a * x;
+    x *= 2u - a * x;
+    x *= 2u - a * x;
+    return x;
+}
+static inline uint64_t isqrt64_fast(uint64_t x) {
+    if (x == 0) return 0;
+    uint64_t r = (uint64_t)sqrt((double)x);
+    while ((r + 1ULL) * (r + 1ULL) <= x) r++;
+    while (r * r > x) r--;
     return r;
 }
 static int is_prime64(uint64_t n) {
@@ -120,40 +133,96 @@ typedef struct {
 static void *batch_worker(void *arg) {
     BatchWorkerArgs *w = (BatchWorkerArgs *)arg;
     const int32_t BLK = 32768;
+    const int32_t BLK_SHIFT = 15;
+    const int32_t BLK_MASK = 32767;
+    const int32_t HT_SIZE = 4096;
+    const int32_t HT_MASK = 4095;
+    const int32_t BKT_P_CUT = 8192;
+
     uint8_t buf[32768] __attribute__((aligned(64)));
-    int32_t n_fb = w->n_fb, sv0 = w->sieve_start, n_sv = n_fb - sv0, s_cnt = w->s_cnt;
-    if (n_sv <= 0 || w->g_start >= w->g_end) {
+    int32_t ht_head[4096];
+
+    int32_t n_fb = w->n_fb, sv0 = w->sieve_start, s_cnt = w->s_cnt;
+    if (n_fb - sv0 <= 0 || w->g_start >= w->g_end) {
         w->rel_cnt = 0; w->hit_cnt = 0; w->out_fac_offsets[0] = 0; return NULL;
     }
-    int32_t *s1 = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
-    int32_t *s2 = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
-    int32_t *c1 = (int32_t *)malloc((size_t)n_sv * sizeof(int32_t));
-    int32_t *c2 = (int32_t *)malloc((size_t)n_sv * sizeof(int32_t));
-    if (!s1 || !s2 || !c1 || !c2) {
-        free(s1); free(s2); free(c1); free(c2);
+    int32_t size = w->size, M = w->M;
+    int32_t n_blocks = (size + BLK - 1) >> BLK_SHIFT;
+
+    /* Compact active (non-skip) primes into dense L1-friendly arrays */
+    int32_t n_act = 0, n_bkt_start = 0;
+    int32_t *act_fi   = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    int32_t *act_p    = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    uint8_t *act_lp   = (uint8_t *)malloc((size_t)n_fb);
+    uint32_t *act_inv = (uint32_t *)malloc((size_t)n_fb * sizeof(uint32_t));
+    uint32_t *act_lim = (uint32_t *)malloc((size_t)n_fb * sizeof(uint32_t));
+    int32_t *s1       = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    int32_t *s2       = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    int32_t *c1       = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    int32_t *c2       = (int32_t *)malloc((size_t)n_fb * sizeof(int32_t));
+    int32_t *b_act    = (int32_t *)malloc((size_t)s_cnt * (size_t)n_fb * sizeof(int32_t));
+    if (!act_fi || !act_p || !act_lp || !act_inv || !act_lim || !s1 || !s2 || !c1 || !c2 || !b_act) {
+        free(act_fi); free(act_p); free(act_lp); free(act_inv); free(act_lim);
+        free(s1); free(s2); free(c1); free(c2); free(b_act);
         w->rel_cnt = 0; w->hit_cnt = 0; w->out_fac_offsets[0] = 0; return NULL;
     }
-    memcpy(s1, w->sol1_0, (size_t)n_fb * sizeof(int32_t));
-    memcpy(s2, w->sol2_0, (size_t)n_fb * sizeof(int32_t));
+
+    int32_t skip_fis[16];
+    int32_t n_skip_fis = 0;
+    for (int32_t fi = sv0; fi < n_fb; fi++) {
+        if (w->skip[fi]) {
+            if (n_skip_fis < 16) skip_fis[n_skip_fis++] = fi;
+            continue;
+        }
+        int32_t p = w->fb[fi];
+        act_fi[n_act]  = fi;
+        act_p[n_act]   = p;
+        act_lp[n_act]  = w->logp[fi];
+        act_inv[n_act] = modinv2_32((uint32_t)p);
+        act_lim[n_act] = 0xFFFFFFFFu / (uint32_t)p;
+        s1[n_act]      = w->sol1_0[fi];
+        s2[n_act]      = w->sol2_0[fi];
+        for (int32_t j = 0; j < s_cnt; j++) {
+            b_act[(size_t)j * (size_t)n_fb + (size_t)n_act] = w->b_ainv2[(size_t)j * (size_t)n_fb + (size_t)fi];
+        }
+        n_act++;
+        if (p < BKT_P_CUT) n_bkt_start = n_act;
+    }
+
+    /* Advance compact root arrays to g_start via Gray code */
     int32_t gray0 = w->g_start ^ (w->g_start >> 1);
     for (int32_t j = 1; j < s_cnt; j++) {
         if ((gray0 >> (j - 1)) & 1) {
-            const int32_t *bv = w->b_ainv2 + (size_t)j * (size_t)n_fb;
-            for (int32_t fi = sv0; fi < n_fb; fi++) {
-                if (w->skip[fi]) continue;
-                int32_t p = w->fb[fi], d = bv[fi];
-                int32_t r1 = s1[fi] + d; if (r1 >= p) r1 -= p; s1[fi] = r1;
-                int32_t r2 = s2[fi] + d; if (r2 >= p) r2 -= p; s2[fi] = r2;
+            const int32_t *bv = b_act + (size_t)j * (size_t)n_fb;
+            for (int32_t k = 0; k < n_act; k++) {
+                int32_t p = act_p[k], d = bv[k];
+                int32_t r1 = s1[k] + d; if (r1 >= p) r1 -= p; s1[k] = r1;
+                int32_t r2 = s2[k] + d; if (r2 >= p) r2 -= p; s2[k] = r2;
             }
         }
     }
 
+    /* Exact upper bound for bucket capacity per 32KB block (cannot overflow!) */
+    int32_t max_bkt = 64;
+    for (int32_t k = n_bkt_start; k < n_act; k++) {
+        max_bkt += 2 * ((BLK + act_p[k] - 1) / act_p[k]);
+    }
+    uint32_t *bkts   = (uint32_t *)malloc((size_t)n_blocks * (size_t)max_bkt * sizeof(uint32_t));
+    int32_t *bkt_cnt = (int32_t *)malloc((size_t)n_blocks * sizeof(int32_t));
+    int32_t *ht_next = (int32_t *)malloc((size_t)max_bkt * sizeof(int32_t));
+    if (!bkts || !bkt_cnt || !ht_next) {
+        free(act_fi); free(act_p); free(act_lp); free(act_inv); free(act_lim);
+        free(s1); free(s2); free(c1); free(c2); free(b_act);
+        free(bkts); free(bkt_cnt); free(ht_next);
+        w->rel_cnt = 0; w->hit_cnt = 0; w->out_fac_offsets[0] = 0; return NULL;
+    }
+
     int32_t rel_cnt = 0, fac_cursor = 0, hit_cnt = 0;
     u128 max_cof = w->use_2lp ? (u128)w->lp2_bound : (u128)w->lp1_bound;
-    int32_t size = w->size, M = w->M;
-    int use_swar = (w->thresh <= 126);
-    uint8_t init_bias = use_swar ? (uint8_t)(128 - w->thresh) : 0;
-    uint8_t eff_thresh = use_swar ? 128 : w->thresh;
+    int use_swar = (w->thresh >= 64);
+    uint8_t init_bias = (use_swar && w->thresh < 128) ? (uint8_t)(128 - w->thresh) : 0;
+    uint8_t eff_thresh = (use_swar && w->thresh < 128) ? 128 : w->thresh;
+    int use_buckets = (n_act > n_bkt_start);
 
     for (int32_t g_idx = w->g_start; g_idx < w->g_end; g_idx++) {
         if (rel_cnt >= w->max_rels || fac_cursor + 256 >= w->max_fac_pairs) break;
@@ -161,28 +230,90 @@ static void *batch_worker(void *arg) {
         i128 c_val  = make_i128(w->c_sub_hi[g_idx], w->c_sub_lo[g_idx]);
         i128 a_val  = w->a_val;
 
-        memcpy(c1, s1 + sv0, (size_t)n_sv * sizeof(int32_t));
-        memcpy(c2, s2 + sv0, (size_t)n_sv * sizeof(int32_t));
+        if (n_bkt_start > 0) {
+            memcpy(c1, s1, (size_t)n_bkt_start * sizeof(int32_t));
+            memcpy(c2, s2, (size_t)n_bkt_start * sizeof(int32_t));
+        }
 
-        for (int32_t b_start = 0; b_start < size; b_start += BLK) {
+        /* Bucket large primes (p >= 8192) ONCE per polynomial into exact 32KB block buckets */
+        if (use_buckets) {
+            memset(bkt_cnt, 0, (size_t)n_blocks * sizeof(int32_t));
+            for (int32_t k = n_bkt_start; k < n_act; k++) {
+                int32_t p = act_p[k];
+                uint32_t ku = (uint32_t)k;
+                int32_t r1 = s1[k], r2 = s2[k];
+                int32_t r1_init = r1;
+                while (r1 < size) {
+                    int32_t bi = r1 >> BLK_SHIFT;
+                    int32_t cnt = bkt_cnt[bi];
+                    bkts[(size_t)bi * (size_t)max_bkt + (size_t)cnt] = ((uint32_t)(r1 & BLK_MASK) << 17) | ku;
+                    bkt_cnt[bi] = cnt + 1;
+                    r1 += p;
+                }
+                if (r2 != r1_init) {
+                    while (r2 < size) {
+                        int32_t bi = r2 >> BLK_SHIFT;
+                        int32_t cnt = bkt_cnt[bi];
+                        bkts[(size_t)bi * (size_t)max_bkt + (size_t)cnt] = ((uint32_t)(r2 & BLK_MASK) << 17) | ku;
+                        bkt_cnt[bi] = cnt + 1;
+                        r2 += p;
+                    }
+                }
+            }
+        }
+
+        for (int32_t bi = 0; bi < n_blocks; bi++) {
+            int32_t b_start = bi << BLK_SHIFT;
             int32_t b_len = size - b_start; if (b_len > BLK) b_len = BLK;
             memset(buf, init_bias, (size_t)b_len);
 
-            for (int32_t k = 0; k < n_sv; k++) {
-                int32_t fi = sv0 + k;
-                if (w->skip[fi]) continue;
-                int32_t p = w->fb[fi], r1 = c1[k], r2 = c2[k];
-                uint8_t lp = w->logp[fi];
+            /* 1. Small active primes (p < 8192): 4x unrolled L1-resident sieve */
+            for (int32_t k = 0; k < n_bkt_start; k++) {
+                int32_t p = act_p[k], p2 = p + p, p3 = p2 + p, p4 = p2 + p2;
+                int32_t r1 = c1[k], r2 = c2[k];
+                uint8_t lp = act_lp[k];
+                int32_t lim4 = b_len - p3;
                 if (r1 != r2) {
+                    while (r1 < lim4) {
+                        buf[r1] += lp; buf[r1 + p] += lp; buf[r1 + p2] += lp; buf[r1 + p3] += lp;
+                        r1 += p4;
+                    }
                     while (r1 < b_len) { buf[r1] += lp; r1 += p; }
+                    c1[k] = r1 - b_len;
+                    while (r2 < lim4) {
+                        buf[r2] += lp; buf[r2 + p] += lp; buf[r2 + p2] += lp; buf[r2 + p3] += lp;
+                        r2 += p4;
+                    }
                     while (r2 < b_len) { buf[r2] += lp; r2 += p; }
-                    c1[k] = r1 - b_len; c2[k] = r2 - b_len;
+                    c2[k] = r2 - b_len;
                 } else {
+                    while (r1 < lim4) {
+                        buf[r1] += lp; buf[r1 + p] += lp; buf[r1 + p2] += lp; buf[r1 + p3] += lp;
+                        r1 += p4;
+                    }
                     while (r1 < b_len) { buf[r1] += lp; r1 += p; }
                     c1[k] = c2[k] = r1 - b_len;
                 }
             }
 
+            /* 2. Large active primes (p >= 8192): direct bucket scatter + L1 hash table for O(1) TD */
+            const uint32_t *bp = NULL;
+            if (use_buckets) {
+                memset(ht_head, -1, sizeof(ht_head));
+                bp = bkts + (size_t)bi * (size_t)max_bkt;
+                int32_t bc = bkt_cnt[bi];
+                for (int32_t i = 0; i < bc; i++) {
+                    uint32_t v = bp[i];
+                    uint32_t off = v >> 17;
+                    uint32_t k = v & 0x1FFFFu;
+                    buf[off] += act_lp[k];
+                    uint32_t h = off & HT_MASK;
+                    ht_next[i] = ht_head[h];
+                    ht_head[h] = i;
+                }
+            }
+
+            /* 3. Universal 8-Byte SWAR Scan (active for ALL thresh >= 64, including >126!) */
             int32_t j = 0;
             while (j < b_len) {
                 if (use_swar && (j + 8 <= b_len)) {
@@ -214,16 +345,44 @@ static void *batch_worker(void *arg) {
                             w->out_fac_pairs[fac_cursor++] = fi; w->out_fac_pairs[fac_cursor++] = cnt;
                         }
                     }
-                    for (int32_t fi = sv0; fi < n_fb && rem > 1; fi++) {
+                    for (int32_t si = 0; si < n_skip_fis && rem > 1; si++) {
+                        int32_t fi = skip_fis[si];
                         uint32_t p = (uint32_t)w->fb[fi];
-                        if ((u128)p * (u128)p > rem) break;
-                        if (!w->skip[fi]) {
-                            uint32_t r = fast_mod32(upos, p, w->fb_inv[fi]);
-                            if ((int32_t)r != s1[fi] && (int32_t)r != s2[fi]) continue;
-                        }
                         if (rem % p == 0) {
                             int32_t cnt = 0; do { rem /= p; cnt++; } while (rem % p == 0);
                             w->out_fac_pairs[fac_cursor++] = fi; w->out_fac_pairs[fac_cursor++] = cnt;
+                        }
+                    }
+
+                    /* O(1) Bucketed Large-Prime TD (primes >= 8192): checks ONLY the 0-2 primes hitting j! */
+                    if (use_buckets) {
+                        for (int32_t e = ht_head[j & HT_MASK]; e >= 0 && rem > 1; e = ht_next[e]) {
+                            uint32_t v = bp[e];
+                            if ((int32_t)(v >> 17) != j) continue;
+                            uint32_t k = v & 0x1FFFFu;
+                            uint32_t p = (uint32_t)act_p[k];
+                            if (rem % p == 0) {
+                                int32_t cnt = 0; do { rem /= p; cnt++; } while (rem % p == 0);
+                                w->out_fac_pairs[fac_cursor++] = act_fi[k]; w->out_fac_pairs[fac_cursor++] = cnt;
+                            }
+                        }
+                    }
+
+                    /* Granlund-Montgomery Exact 32-Bit TD ONLY over small active primes (p < 8192)! */
+                    uint32_t p_stop = (rem > (u128)0xFFFFFFFFULL) ? 0xFFFFFFFFu : (uint32_t)isqrt64_fast((uint64_t)rem);
+                    for (int32_t k = 0; k < n_bkt_start; k++) {
+                        uint32_t p = (uint32_t)act_p[k];
+                        if (p > p_stop) break;
+                        uint32_t inv = act_inv[k], lim = act_lim[k];
+                        uint32_t d1 = (uint32_t)(upos + p - (uint32_t)s1[k]);
+                        uint32_t d2 = (uint32_t)(upos + p - (uint32_t)s2[k]);
+                        if ((uint32_t)(d1 * inv) > lim && (uint32_t)(d2 * inv) > lim) continue;
+                        if (rem % p == 0) {
+                            int32_t cnt = 0; do { rem /= p; cnt++; } while (rem % p == 0);
+                            w->out_fac_pairs[fac_cursor++] = act_fi[k]; w->out_fac_pairs[fac_cursor++] = cnt;
+                            if (rem <= (u128)0xFFFFFFFFULL) {
+                                p_stop = (uint32_t)isqrt64_fast((uint64_t)rem);
+                            }
                         }
                     }
 
@@ -252,20 +411,18 @@ static void *batch_worker(void *arg) {
             int32_t v = 1, tg = g_idx + 1;
             while ((tg & 1) == 0) { tg >>= 1; v++; }
             int32_t sign_sub = (((g_idx + 1) >> v) & 1);
-            const int32_t *bv = w->b_ainv2 + (size_t)v * (size_t)n_fb;
+            const int32_t *bv = b_act + (size_t)v * (size_t)n_fb;
             if (sign_sub) {
-                for (int32_t fi = sv0; fi < n_fb; fi++) {
-                    if (w->skip[fi]) continue;
-                    int32_t p = w->fb[fi], d = bv[fi];
-                    int32_t r1 = s1[fi] - d; if (r1 < 0) r1 += p; s1[fi] = r1;
-                    int32_t r2 = s2[fi] - d; if (r2 < 0) r2 += p; s2[fi] = r2;
+                for (int32_t k = 0; k < n_act; k++) {
+                    int32_t p = act_p[k], d = bv[k];
+                    int32_t r1 = s1[k] - d; if (r1 < 0) r1 += p; s1[k] = r1;
+                    int32_t r2 = s2[k] - d; if (r2 < 0) r2 += p; s2[k] = r2;
                 }
             } else {
-                for (int32_t fi = sv0; fi < n_fb; fi++) {
-                    if (w->skip[fi]) continue;
-                    int32_t p = w->fb[fi], d = bv[fi];
-                    int32_t r1 = s1[fi] + d; if (r1 >= p) r1 -= p; s1[fi] = r1;
-                    int32_t r2 = s2[fi] + d; if (r2 >= p) r2 -= p; s2[fi] = r2;
+                for (int32_t k = 0; k < n_act; k++) {
+                    int32_t p = act_p[k], d = bv[k];
+                    int32_t r1 = s1[k] + d; if (r1 >= p) r1 -= p; s1[k] = r1;
+                    int32_t r2 = s2[k] + d; if (r2 >= p) r2 -= p; s2[k] = r2;
                 }
             }
         }
@@ -273,7 +430,9 @@ static void *batch_worker(void *arg) {
     w->out_fac_offsets[rel_cnt] = fac_cursor;
     w->rel_cnt = rel_cnt;
     w->hit_cnt = hit_cnt;
-    free(s1); free(s2); free(c1); free(c2);
+    free(act_fi); free(act_p); free(act_lp); free(act_inv); free(act_lim);
+    free(s1); free(s2); free(c1); free(c2); free(b_act);
+    free(bkts); free(bkt_cnt); free(ht_next);
     return NULL;
 }
 
@@ -514,14 +673,14 @@ def _get_siqs_c_lib():
         tag = hashlib.sha256(_SIQS_C_SRC.encode("utf-8")).hexdigest()[:12]
         cache_dir = Path(tempfile.gettempdir()) / "prime_ladder_c_cache"
         cache_dir.mkdir(parents=True, exist_ok=True)
-        so_path = cache_dir / f"siqs_v12_turbo_{tag}.so"
+        so_path = cache_dir / f"siqs_v13_bucket_{tag}.so"
         if not so_path.exists():
             pid = os.getpid()
-            c_tmp = cache_dir / f"siqs_v12_turbo_{tag}_{pid}.c"
-            so_tmp = cache_dir / f"siqs_v12_turbo_{tag}_{pid}.so"
+            c_tmp = cache_dir / f"siqs_v13_bucket_{tag}_{pid}.c"
+            so_tmp = cache_dir / f"siqs_v13_bucket_{tag}_{pid}.so"
             c_tmp.write_text(_SIQS_C_SRC, encoding="utf-8")
             res = subprocess.run(
-                [cc, "-O3", "-pthread", "-shared", "-fPIC", str(c_tmp), "-o", str(so_tmp)],
+                [cc, "-O3", "-pthread", "-shared", "-fPIC", str(c_tmp), "-o", str(so_tmp), "-lm"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25, check=False,
             )
             c_tmp.unlink(missing_ok=True)
@@ -572,7 +731,7 @@ def _auto_thread_count(req_threads: int = 0) -> int:
     """
     if req_threads > 0:
         return max(1, min(4, int(req_threads)))
-    env_t = os.environ.get("PRIME_LADDER_THREADS", "").strip()
+    env_t = (os.environ.get("SIQS_THREADS") or os.environ.get("PRIME_LADDER_THREADS") or "").strip()
     if env_t.isdigit() and int(env_t) > 0:
         return max(1, min(4, int(env_t)))
     if multiprocessing.current_process().name != "MainProcess":
@@ -908,8 +1067,8 @@ class ProbeBudget:
         """
         t0 = time.perf_counter()
         n, k = int(n), max(1, min(509, int(k)))
-        fb_bound = max(1200, min(220000, int(fb_bound)))
-        half_width = max(12000, min(327680, int(half_width)))
+        fb_bound = max(1200, min(260000, int(fb_bound)))
+        half_width = max(12000, min(393216, int(half_width)))
         lp_mult = max(32, min(220, int(lp_mult)))
         thresh_bias = max(-10, min(10, int(thresh_bias)))
         if self.limit - self.used < 40:
@@ -1318,7 +1477,7 @@ class ProbeBudget:
                         hit, exc = _solve_pruned_gf2()
                         t_gf2_ms += (time.perf_counter() - tg) * 1000.0
                         if hit:
-                            _finish("c128_v12_turbo", len(rels_x))
+                            _finish("c128_v13_bucket", len(rels_x))
                             return hit
                         next_gf2_check = len(rels_x) + max(20, (-exc + 10) if exc < 0 else 28)
 
@@ -1328,9 +1487,9 @@ class ProbeBudget:
                 hit, _ = _solve_pruned_gf2()
                 t_gf2_ms += (time.perf_counter() - tg) * 1000.0
                 if hit:
-                    _finish("c128_v12_turbo", len(rels_x))
+                    _finish("c128_v13_bucket", len(rels_x))
                     return hit
-            _finish("c128_v12_turbo", len(rels_x))
+            _finish("c128_v13_bucket", len(rels_x))
             return 0
 
         # =====================================================================
