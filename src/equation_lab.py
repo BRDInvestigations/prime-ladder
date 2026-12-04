@@ -261,7 +261,7 @@ class SealedChallengeVault:
                     "ml_hint_summary": (
                         f"elim={hint.get('crossed_off_pct', 0.0):.1f}%, "
                         + (
-                            f"comp_z={float(hint['compression_z']):+.2f}, tail_z={float(hint.get('tail_risk_z', 0.0)):+.2f}"
+                            f"comp_z={float(hint['compression_z']):+.2f}, tail_z={float(hint.get('tail_risk_z', 0.0)):+.2f}, blind_z={float(hint.get('blindspot_z', 0.0)):+.2f}"
                             if "compression_z" in hint
                             else f"sq_k={hint.get('squfof_multipliers', [])[:3]}, lucas_P={hint.get('lucas_seeds', [])[:2]}"
                         )
@@ -703,23 +703,43 @@ def _evolve_mdl_single(
     return best_out
 
 
-def _load_frontier_siqs_rows(db_path: Path = ATLAS_DB_PATH, limit: int = 420) -> list[dict]:
-    """Reads recent cataloged SIQS/frontier rows directly from SQLite for symbolic physics evolution."""
+def _load_frontier_siqs_rows(db_path: Path = ATLAS_DB_PATH, limit: int = 540) -> list[dict]:
+    """
+    Reads recent cataloged SIQS/frontier rows directly from SQLite for symbolic physics evolution.
+    Prioritizes native v16 (`c192_v16`) rows once >= 100 exist so legacy C128 clamping artifacts
+    can never contaminate the v16.0 MDL Formula Brain.
+    """
     if not db_path.exists():
         return []
     try:
         conn = sqlite3.connect(str(db_path))
         cur = conn.cursor()
-        rows = cur.execute(
-            "SELECT bits, outcome, method_used, probes_used, n FROM number_discovery_atlas "
-            "WHERE (method_used LIKE 'siqs_%' OR outcome = 'FAILED') AND bits >= 110 "
+        v16_rows = cur.execute(
+            "SELECT cycle_id, bits, outcome, method_used, probes_used, n FROM number_discovery_atlas "
+            "WHERE (method_used LIKE 'siqs_c192_v16%' OR (outcome = 'FAILED' AND cycle_id >= 236)) AND bits >= 110 "
             "ORDER BY obs_id DESC LIMIT ?",
             (int(limit),),
         ).fetchall()
+        if len(v16_rows) >= 100:
+            rows = v16_rows
+        else:
+            rows = cur.execute(
+                "SELECT cycle_id, bits, outcome, method_used, probes_used, n FROM number_discovery_atlas "
+                "WHERE (method_used LIKE 'siqs_%' OR outcome = 'FAILED') AND bits >= 110 "
+                "ORDER BY obs_id DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
         conn.close()
         return [
-            {"bits": int(b), "outcome": str(o), "method_used": str(m), "probes_used": float(p or 2048.0), "n": str(n)}
-            for b, o, m, p, n in rows
+            {
+                "cycle_id": int(cid or 0),
+                "bits": int(b),
+                "outcome": str(o),
+                "method_used": str(m),
+                "probes_used": float(p or 2048.0),
+                "n": str(n),
+            }
+            for cid, b, o, m, p, n in rows
             if str(n).isdigit() and float(p or 0.0) > 24.0
         ]
     except Exception:
@@ -731,15 +751,26 @@ def _load_active_evolved_formula(path: Path = EVOLVED_FORMULA_PATH) -> dict | No
         return None
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(obj, dict) and obj.get("verified") and isinstance(obj.get("compression_law"), dict):
+        # Auto-retire pre-v16.0 formula packs (which learned the legacy 123-bit ln_k M-clamp artifact)
+        if (
+            isinstance(obj, dict)
+            and obj.get("verified")
+            and str(obj.get("version", "")).startswith("16.")
+            and isinstance(obj.get("compression_law"), dict)
+        ):
             return obj
     except Exception:
         pass
     return None
 
 
-def _eval_formula_pack(pack: dict, feat: dict[str, float]) -> tuple[float, float]:
-    """Evaluates verified evolved compression & tail-risk laws on a single key's public smoothness features."""
+def _eval_formula_pack(pack: dict, feat: dict[str, float]) -> tuple[float, float, float]:
+    """
+    Evaluates verified v16.0 De-Confounded MDL Laws on a single key's public smoothness features:
+      - comp_z:  de-confounded intrinsic smoothness effort z-score (higher = harder)
+      - tail_z:  hard-tail risk z-score (higher = greater tail-exhaustion risk)
+      - blind_z: closed-loop residual blindspot z-score (captures uncompensated mod-8/band biases)
+    """
     comp_z = 0.0
     law1 = pack.get("compression_law")
     if isinstance(law1, dict) and law1.get("tree"):
@@ -760,7 +791,14 @@ def _eval_formula_pack(pack: dict, feat: dict[str, float]) -> tuple[float, float
         vt = _eval_sym_tree_scalar(tlaw["tree"], feat)
         zt = (vt - float(tlaw.get("mu", 0.0))) / max(1e-6, float(tlaw.get("sd", 1.0)))
         tail_z = max(-2.0, min(3.0, float(tlaw.get("sign", 1.0)) * zt))
-    return round(comp_z, 4), round(tail_z, 4)
+
+    blind_z = 0.0
+    blaw = pack.get("blindspot_law")
+    if isinstance(blaw, dict) and blaw.get("tree"):
+        vb = _eval_sym_tree_scalar(blaw["tree"], feat)
+        zb = (vb - float(blaw.get("mu", 0.0))) / max(1e-6, float(blaw.get("sd", 1.0)))
+        blind_z = max(-2.0, min(2.5, float(blaw.get("sign", 1.0)) * zb))
+    return round(comp_z, 4), round(tail_z, 4), round(blind_z, 4)
 
 
 def evolve_public_equations(
@@ -772,20 +810,22 @@ def evolve_public_equations(
     formula_path: Path = EVOLVED_FORMULA_PATH,
 ) -> list[dict]:
     """
-    v15.0 Self-Discovering MDL Compression Formula Brain (£0.00 API):
-      - For high-bit frontier tiers (bits >= 110) with >= 80 cataloged SIQS keys:
-          1. Extracts 15 strictly public smoothness features via Native C (`probe_budget`)
-          2. Evolves compact MDL symbolic laws for:
-               (a) `siqs_compression_effort` (within-bit ln(polys) residual, + Stage-2 orthogonal residual law!)
-               (b) `siqs_hard_tail_risk` (FAILED / >=1750p risk predictor!)
-          3. Validates strictly on an unseen 80/20 holdout split and auto-exports verified
-             laws to `data/evolved_formula.json` so `active_solver.py` deploys them live!
-      - For low-bit tiers (bits < 110) or fresh DBs: falls back cleanly to ratio/prime evolution.
+    v16.0 De-Confounded Dual-Channel MDL Formula Brain (£0.00 API):
+      - Automatically filters out legacy C128 M-clamped rows (bits >= 204, non-v16, k >= 3)
+      - Channel 1 (`siqs_compression_effort`): De-confounds the solver's own M-adaptation
+        (`y_intr = ln(polys) + 0.85 * ln(M_ratio_est)`) so the MDL Genetic Regressor NEVER
+        suffers closed-loop control amnesia even after 100% sweeps!
+      - Channel 2 (`siqs_hard_tail_risk`): Uses top-20% intrinsic effort OR FAILED so it
+        remains razor-sharp even during 100% sweep tiers!
+      - Channel 3 (`siqs_residual_blindspot`): Mines the raw post-compensation residual to
+        hunt subtle modular/band blindspots (e.g., n%8 in {3,7}, kn%8==5, Band-2/3 gaps)
+        that the active solver still under-compensates!
     """
     if bits >= 110 and _pb is not None and hasattr(_pb, "extract_smoothness_features"):
-        atlas_rows = _load_frontier_siqs_rows(db_path=db_path, limit=420)
+        atlas_rows = _load_frontier_siqs_rows(db_path=db_path, limit=560)
         if len(atlas_rows) >= 80:
-            feats_list, bits_l, y_logp, y_tail = [], [], [], []
+            feats_list, bits_l, y_raw_l, y_intr_l, is_fail_l = [], [], [], [], []
+            n_v16_native = sum(1 for r in atlas_rows if "v16" in str(r.get("method_used", "")))
             for r in atlas_rows:
                 try:
                     f = _pb.extract_smoothness_features(int(r["n"]))
@@ -793,21 +833,44 @@ def evolve_public_equations(
                     continue
                 b_v = int(r["bits"])
                 p_v = float(r["probes_used"])
+                m_str = str(r.get("method_used", ""))
+                cid = int(r.get("cycle_id", 0))
+                # Exclude legacy v15 C128 M-clamped rows (bits >= 204, non-v16, k >= 3)
+                if ("v16" not in m_str) and b_v >= 204 and float(f.get("best_k", 1.0)) >= 3.0:
+                    continue
                 polys = max(1.0, (p_v - 24.0) / (2.0 if b_v < 145 else 1.0))
+                lp = math.log(polys)
+                # De-confound solver's own public M-compensation so intrinsic smoothness never flattens!
+                ks_d = max(-1.45, min(1.45, 7.65 - float(f["ks_quad"])))
+                if ("v16" in m_str) or ("v15" in m_str) or cid >= 226:
+                    m_ratio_est = max(0.75, min(1.80, 1.0 + 0.30 * ks_d + 0.12 * (0.52 - float(f["d2"])) + 0.14 * (0.505 - float(f["d3"]))))
+                else:
+                    m_ratio_est = max(0.85, min(1.25, 1.0 + 0.08 * ks_d))
+                lp_intr = lp + 0.85 * math.log(m_ratio_est)
+
                 feats_list.append(f)
                 bits_l.append(b_v)
-                y_logp.append(math.log(polys))
-                y_tail.append(1.0 if (r["outcome"] == "FAILED" or p_v >= 1750.0) else 0.0)
+                y_raw_l.append(lp)
+                y_intr_l.append(lp_intr)
+                is_fail_l.append(1.0 if r["outcome"] == "FAILED" else 0.0)
 
             if len(feats_list) >= 80:
                 bits_arr = np.array(bits_l, dtype=int)
-                y_res = np.array(y_logp, dtype=float)
+                y_raw = np.array(y_raw_l, dtype=float)
+                y_intr = np.array(y_intr_l, dtype=float)
+                y_tail = np.array(is_fail_l, dtype=float)
                 for bv in np.unique(bits_arr):
                     bm = bits_arr == bv
-                    y_res[bm] -= float(np.mean(y_res[bm]))
-                y_tail_arr = np.array(y_tail, dtype=float)
+                    y_raw[bm] -= float(np.mean(y_raw[bm]))
+                    y_intr[bm] -= float(np.mean(y_intr[bm]))
+                    # Non-degenerate top-20% intrinsic hard-tail indicator (works even on 100% sweeps!)
+                    if int(np.sum(bm)) >= 10:
+                        q80 = float(np.quantile(y_intr[bm], 0.80))
+                        y_tail[bm] = np.maximum(y_tail[bm], (y_intr[bm] >= q80).astype(float))
 
-                term_names = [k for k in feats_list[0].keys() if k != "best_k"]
+                # Exclude ln_k until native v16 has >= 120 unclamped rows (prevents residual clamp bias)
+                skip_terms = {"best_k"} if n_v16_native >= 120 else {"best_k", "ln_k"}
+                term_names = [k for k in feats_list[0].keys() if k not in skip_terms]
                 mat = {k: np.array([f[k] for f in feats_list], dtype=float) for k in term_names}
 
                 rng = random.Random(seed + bits * 31)
@@ -816,34 +879,37 @@ def evolve_public_equations(
                 sp = int(len(idx) * 0.80)
                 tr_idx, va_idx = np.array(idx[:sp]), np.array(idx[sp:])
 
-                law1 = _evolve_mdl_single(mat, y_res, tr_idx, va_idx, seed=seed + bits * 13)
+                # Channel 1: De-Confounded Intrinsic Compression Effort (+ Stage-2 Orthogonal Residual)
+                law1 = _evolve_mdl_single(mat, y_intr, tr_idx, va_idx, seed=seed + bits * 13)
                 law_res2 = None
                 if law1 is not None and law1["oos_r2"] >= 0.12:
-                    # Stage-2 Orthogonal Residual Discovery: hunt for a 2nd independent law on what Law 1 missed!
-                    rem_y = y_res.copy()
-                    rem_y[tr_idx] = y_res[tr_idx] - law1["pred_tr"]
-                    rem_y[va_idx] = y_res[va_idx] - law1["pred_va"]
+                    rem_y = y_intr.copy()
+                    rem_y[tr_idx] = y_intr[tr_idx] - law1["pred_tr"]
+                    rem_y[va_idx] = y_intr[va_idx] - law1["pred_va"]
                     cand2 = _evolve_mdl_single(mat, rem_y, tr_idx, va_idx, seed=seed + bits * 29, gens=4, pop_size=64)
-                    if cand2 is not None and cand2["expr"] != law1["expr"] and cand2["oos_r2"] >= 0.03:
-                        # Check combined OOS R^2 strictly on validation!
-                        comb_va = law1["pred_va"] + 0.35 * cand2["pred_va"]
-                        ss_tot = float(np.sum((y_res[va_idx] - float(np.mean(y_res[tr_idx]))) ** 2)) or 1.0
-                        r2_comb = 1.0 - float(np.sum((y_res[va_idx] - comb_va) ** 2)) / ss_tot
+                    if cand2 is not None and cand2["expr"] != law1["expr"] and cand2["oos_r2"] >= 0.025:
+                        comb_va = law1["pred_va"] + 0.32 * cand2["pred_va"]
+                        ss_tot = float(np.sum((y_intr[va_idx] - float(np.mean(y_intr[tr_idx]))) ** 2)) or 1.0
+                        r2_comb = 1.0 - float(np.sum((y_intr[va_idx] - comb_va) ** 2)) / ss_tot
                         if r2_comb > law1["oos_r2"] + 0.008:
-                            cand2["blend_w"] = 0.28
+                            cand2["blend_w"] = 0.25
                             cand2["combined_oos_r2"] = round(r2_comb, 4)
                             law_res2 = cand2
 
-                law_tail = _evolve_mdl_single(mat, y_tail_arr, tr_idx, va_idx, seed=seed + bits * 47, gens=4, pop_size=72)
+                # Channel 2: Non-Degenerate Hard-Tail Risk Law
+                law_tail = _evolve_mdl_single(mat, y_tail, tr_idx, va_idx, seed=seed + bits * 47, gens=4, pop_size=72)
+
+                # Channel 3: Closed-Loop Residual Blindspot Hunter (hunts uncompensated mod-8 / band gaps!)
+                law_blind = _evolve_mdl_single(mat, y_raw, tr_idx, va_idx, seed=seed + bits * 61, gens=4, pop_size=68)
 
                 discovered: list[dict] = []
                 if law1 is not None:
                     expr_disp = law1["expr"]
                     eff_r2 = law1["oos_r2"]
                     if law_res2 is not None:
-                        expr_disp = f"{law1['expr']} + 0.28*{law_res2['expr']}"
+                        expr_disp = f"{law1['expr']} + 0.25*{law_res2['expr']}"
                         eff_r2 = law_res2["combined_oos_r2"]
-                    ver1 = 1 if (law1["val_r"] >= 0.25 and eff_r2 >= 0.15) else 0
+                    ver1 = 1 if (law1["val_r"] >= 0.28 and eff_r2 >= 0.16) else 0
                     save_evolved_equation(bits, "python_mdl_genetic", "siqs_compression_effort", expr_disp, law1["train_r"], law1["val_r"], ver1)
                     discovered.append({
                         "target_name": "siqs_compression_effort",
@@ -854,20 +920,21 @@ def evolve_public_equations(
                         "verified": ver1,
                     })
 
-                    # Auto-export verified formula pack for live closed-loop solver deployment!
                     if ver1:
                         def _strip(d):
                             return {k: v for k, v in d.items() if k not in ("pred_tr", "pred_va")}
                         pack = {
-                            "version": "15.0-mdl-formula-brain",
+                            "version": "16.0-mdl-i192-brain",
                             "bits": int(bits),
                             "n_obs": len(feats_list),
+                            "n_v16_native": int(n_v16_native),
                             "verified": 1,
                             "expression": expr_disp,
                             "oos_r2": eff_r2,
                             "compression_law": _strip(law1),
                             "residual_law": _strip(law_res2) if law_res2 is not None else None,
-                            "tail_risk_law": _strip(law_tail) if (law_tail is not None and law_tail["val_r"] >= 0.20) else None,
+                            "tail_risk_law": _strip(law_tail) if (law_tail is not None and law_tail["val_r"] >= 0.22) else None,
+                            "blindspot_law": _strip(law_blind) if (law_blind is not None and law_blind["val_r"] >= 0.15 and law_blind["oos_r2"] >= 0.02) else None,
                         }
                         try:
                             formula_path.parent.mkdir(parents=True, exist_ok=True)
@@ -885,6 +952,18 @@ def evolve_public_equations(
                         "test_score": law_tail["val_r"],
                         "oos_r2": law_tail["oos_r2"],
                         "verified": ver_t,
+                    })
+
+                if law_blind is not None and law_blind["val_r"] >= 0.14:
+                    ver_b = 1 if (law_blind["val_r"] >= 0.16 and law_blind["oos_r2"] >= 0.025) else 0
+                    save_evolved_equation(bits, "python_mdl_genetic", "siqs_residual_blindspot", law_blind["expr"], law_blind["train_r"], law_blind["val_r"], ver_b)
+                    discovered.append({
+                        "target_name": "siqs_residual_blindspot",
+                        "expression": law_blind["expr"],
+                        "train_score": law_blind["train_r"],
+                        "test_score": law_blind["val_r"],
+                        "oos_r2": law_blind["oos_r2"],
+                        "verified": ver_b,
                     })
 
                 if discovered:
@@ -1254,9 +1333,10 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         if formula_pack is not None and n.bit_length() >= 96 and _pb is not None and hasattr(_pb, "extract_smoothness_features"):
             try:
                 s_feat = _pb.extract_smoothness_features(n)
-                comp_z, tail_z = _eval_formula_pack(formula_pack, s_feat)
+                comp_z, tail_z, blind_z = _eval_formula_pack(formula_pack, s_feat)
                 base_hint["compression_z"] = comp_z
                 base_hint["tail_risk_z"] = tail_z
+                base_hint["blindspot_z"] = blind_z
                 base_hint["compression_formula_expr"] = str(formula_pack.get("expression", ""))[:64]
             except Exception:
                 pass
@@ -1457,8 +1537,12 @@ def _compute_vault_timeout_s(public_challenges: list[dict], timeout_s: int | Non
         base = 420
     elif max_bits <= 195:
         base = 600
-    else:
+    elif max_bits <= 204:
         base = 780
+    elif max_bits <= 212:
+        base = 1080
+    else:
+        base = 1380
     # Scale gently for larger vaults, while keeping a safe floor for single-key decrypts
     scaled = int(round(base * max(1.0, n_keys / 72.0)))
     floor_s = 90 if max_bits >= 156 else 45

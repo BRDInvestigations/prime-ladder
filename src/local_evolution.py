@@ -1,24 +1,26 @@
 """
-Autonomous Local Evolution Engine (v15.0 Formula-Brain & Autonomous Pattern Scientist)
+Autonomous Local Evolution Engine (v16.0 Hybrid-i192, 3-Channel MDL Formula-Brain & Anti-Timeout Scientist)
 Runs 100% locally (£0.00 API cost) inside GitHub Actions:
-  1. Auto-upgrades older v8.x–v14.x genomes to v15.0 (`15.0-formula-brain-auto`)
-     while preserving ALL 45+ tiers of scaling_memory, empirical_scaling, self-fitted
+  1. Auto-upgrades older v8.x–v15.x genomes to v16.0 (`16.0-i192-sge-auto`)
+     while preserving ALL 52+ tiers of scaling_memory, empirical_scaling, self-fitted
      curve anchors/slopes, calibrated 4-Band weights, bandit telemetry, scientist_log,
-     and evolution history.
-  2. Closed-Loop Formula-Brain Sync (`data/evolved_formula.json`):
-     Reads verified nonlinear MDL compression & tail-risk formulas invented by
-     `equation_lab.py`, logs them into `solver_genome.json`, and self-calibrates
-     `formula_m_gain`, `tail_rescue_gain`, and `b4_gamma` safely based on out-of-sample R^2.
-  3. Autonomous Pattern Scientist (`discover_public_formulas` + auto-calibration):
-     Every cycle, extracts the 4-Band smoothness spectrum (3..4,001) + `kn mod 8` residual
-     bias + `n mod 8` failure asymmetry across the latest 1,000 cataloged keys via Native C,
-     validates strictly out-of-sample (80/20 OOS R^2), and self-updates `(m8_scale,
-     b3_weight, b4_weight, b3_gamma, b4_gamma)` automatically.
-  4. Anti-Freeze 2-Stage Formula-Guided Tournament (`run_local_genome_tournament`):
-     Above 180-bit, screens up to 7 mutations on a 16-key public hard-tail slice
-     (prioritizing keys with highest evolved `tail_risk_z` / lowest `ks_quad`) inside
-     a strict 115s wall-clock cap, promoting ONLY the #1 winner to full 72-key validation.
-  5. Unclamped 1M Runway Proactive Guard (`w <= 2.05`, `lp <= 205`) for 199-bit -> 212-bit+.
+     and evolution history — while cleanly re-centering inflated v15 M-clamp scales
+     (`fb<=1.28, w<=1.72`) for fast wall-clock on the unclamped i192 2M runway.
+  2. Closed-Loop 3-Channel Formula-Brain Sync (`data/evolved_formula.json`):
+     Reads verified v16.0 de-confounded `(compression_law, tail_risk_law, blindspot_law)`
+     invented by `equation_lab.py` (ignoring stale pre-v16 clamp-artifact packs), logs
+     them into `solver_genome.json`, and safely EMA-calibrates `(formula_m_gain,
+     tail_rescue_gain, blindspot_gain)` based on unseen out-of-sample R^2.
+  3. De-Confounded Autonomous Pattern Scientist (`discover_public_formulas`):
+     Filters out legacy v15 C128 M-clamped rows (bits >= 204, non-v16, k >= 3),
+     audits 4-Band smoothness + `kn mod 8` residual bias across the latest 1,000 keys
+     via Native C, validates 80/20 OOS R^2, and self-updates `(m8_scale, b3_weight,
+     b4_weight, b3_gamma, b4_gamma)` automatically.
+  4. Ultra-Fast Anti-Timeout 2-Stage Tournament (`run_local_genome_tournament`):
+     For `bits >= 204`, screens the top 4 high-leverage mutations on a 12-key public
+     3-channel hard-tail slice inside a strict 90s cap (16-key slice for 180b..203b),
+     promoting ONLY the #1 winner to full 72-key validation -> zero runner timeouts!
+  5. Unclamped 2M Runway Proactive Guard (`w <= 2.30`, `lp <= 260`) for 206b -> 225b+.
 """
 import json
 import math
@@ -34,7 +36,7 @@ except Exception:
 
 GENOME_PATH = Path("data/solver_genome.json")
 EVOLVED_FORMULA_PATH = Path("data/evolved_formula.json")
-GENOME_VERSION = "15.0-formula-brain-auto"
+GENOME_VERSION = "16.0-i192-sge-auto"
 
 _VALID_SIGMAS = (
     6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
@@ -42,7 +44,6 @@ _VALID_SIGMAS = (
     151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
 )
 
-# Curated fallback multiplier & prime tables if probe_budget C entangler is unavailable
 _FAST_KS_MULTS = (
     1, 2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21, 23, 29, 30, 31, 35, 37,
     41, 42, 43, 47, 51, 53, 55, 59, 61, 65, 67, 70, 71, 73, 77, 79, 83, 89,
@@ -68,6 +69,7 @@ SOLVER_GENOME_KEYS = (
     "siqs_min_bits",
     "siqs_2lp_min_bits",
     "use_2lp",
+    "lp2_relax",
     "skip_ecm_above_bits",
     "ks_max_k",
     "m8_scale",
@@ -79,6 +81,7 @@ SOLVER_GENOME_KEYS = (
     "formula_fb_gain",
     "formula_m_gain",
     "tail_rescue_gain",
+    "blindspot_gain",
     "para_boost",
     "fb_anchor",
     "fb_slope",
@@ -107,39 +110,41 @@ SOLVER_GENOME_KEYS = (
 
 
 def default_genome() -> dict:
-    """v15.0 Formula-Brain & Autonomous Pattern Scientist Champion (calibrated 72b..212b+)."""
+    """v16.0 Hybrid-i192 3-Channel Formula-Brain Champion (calibrated 72b..240b+)."""
     return {
         "version": GENOME_VERSION,
         "generation": 0,
-        "bits_tuned_for": 199,
-        "phase_order": "siqs_formula",
-        "qs_mode": "siqs_formula",
+        "bits_tuned_for": 206,
+        "phase_order": "siqs_i192",
+        "qs_mode": "siqs_i192",
         "qs_min_bits": 72,
         "siqs_min_bits": 92,
         "siqs_2lp_min_bits": 108,
         "use_2lp": True,
+        "lp2_relax": 16,
         "skip_ecm_above_bits": 96,
         "ks_max_k": 1021,
         "m8_scale": 0.55,
         "b2_weight": 1.00,
-        "b3_weight": 1.062,
-        "b4_weight": 0.959,
-        "b3_gamma": 0.290,
-        "b4_gamma": 0.220,
+        "b3_weight": 1.014,
+        "b4_weight": 0.665,
+        "b3_gamma": 0.256,
+        "b4_gamma": 0.151,
         "formula_fb_gain": 0.065,
-        "formula_m_gain": 0.280,
-        "tail_rescue_gain": 0.320,
+        "formula_m_gain": 0.240,
+        "tail_rescue_gain": 0.300,
+        "blindspot_gain": 0.090,
         "para_boost": 3,
-        "fb_anchor": 11482.7,
-        "fb_slope": 0.03487,
-        "m_anchor": 35597.0,
-        "m_slope": 0.03303,
+        "fb_anchor": 10665.7,
+        "fb_slope": 0.03672,
+        "m_anchor": 29454.6,
+        "m_slope": 0.03781,
         "ks_alpha": 0.140,
         "qr_beta": 0.120,
         "thresh_bias": 2,
-        "qs_fb_scale": 1.18,
-        "qs_width_scale": 1.56,
-        "lp_mult": 128,
+        "qs_fb_scale": 1.28,
+        "qs_width_scale": 1.72,
+        "lp_mult": 136,
         "lucas_wheel": 630,
         "lucas_streams": 4,
         "ecm_wheel": 420,
@@ -174,31 +179,33 @@ def default_genome() -> dict:
 def genome_signature(g: dict) -> str:
     """Compact fingerprint so the AI never repeats dead mutations."""
     return (
-        f"M={str(g.get('qs_mode', 'siqs_formula'))[:6]}|"
+        f"M={str(g.get('qs_mode', 'siqs_i192'))[:6]}|"
         f"2lp={int(bool(g.get('use_2lp', True)))}|"
-        f"fb={round(float(g.get('qs_fb_scale', 1.18)), 2)}|"
-        f"w={round(float(g.get('qs_width_scale', 1.56)), 2)}|"
-        f"lp={int(g.get('lp_mult', 128))}|"
+        f"r2={int(g.get('lp2_relax', 16))}|"
+        f"fb={round(float(g.get('qs_fb_scale', 1.28)), 2)}|"
+        f"w={round(float(g.get('qs_width_scale', 1.72)), 2)}|"
+        f"lp={int(g.get('lp_mult', 136))}|"
         f"tb={int(g.get('thresh_bias', 2))}|"
         f"pb={int(g.get('para_boost', 3))}|"
-        f"fm={round(float(g.get('formula_m_gain', 0.28)), 2)}|"
-        f"tr={round(float(g.get('tail_rescue_gain', 0.32)), 2)}|"
+        f"fm={round(float(g.get('formula_m_gain', 0.24)), 2)}|"
+        f"tr={round(float(g.get('tail_rescue_gain', 0.30)), 2)}|"
+        f"bg={round(float(g.get('blindspot_gain', 0.09)), 2)}|"
         f"m8={round(float(g.get('m8_scale', 0.55)), 2)}|"
-        f"b3={round(float(g.get('b3_weight', 1.062)), 2)}|"
-        f"b4={round(float(g.get('b4_weight', 0.959)), 2)}|"
-        f"fs={round(float(g.get('fb_slope', 0.03487)), 4)}|"
-        f"ms={round(float(g.get('m_slope', 0.03303)), 4)}"
+        f"b3={round(float(g.get('b3_weight', 1.014)), 2)}|"
+        f"b4={round(float(g.get('b4_weight', 0.665)), 2)}|"
+        f"fs={round(float(g.get('fb_slope', 0.03672)), 4)}|"
+        f"ms={round(float(g.get('m_slope', 0.03781)), 4)}"
     )
 
 
 def arch_family_key(g: dict) -> str:
     return (
-        f"F15_2LP{int(bool(g.get('use_2lp', True)))}_"
-        f"fb{round(float(g.get('qs_fb_scale', 1.18)), 2)}_"
-        f"w{round(float(g.get('qs_width_scale', 1.56)), 2)}_"
-        f"fm{round(float(g.get('formula_m_gain', 0.28)), 2)}_"
-        f"tr{round(float(g.get('tail_rescue_gain', 0.32)), 2)}_"
-        f"tb{int(g.get('thresh_bias', 2))}"
+        f"I192_2LP{int(bool(g.get('use_2lp', True)))}_"
+        f"r{int(g.get('lp2_relax', 16))}_"
+        f"fb{round(float(g.get('qs_fb_scale', 1.28)), 2)}_"
+        f"w{round(float(g.get('qs_width_scale', 1.72)), 2)}_"
+        f"fm{round(float(g.get('formula_m_gain', 0.24)), 2)}_"
+        f"tr{round(float(g.get('tail_rescue_gain', 0.30)), 2)}"
     )
 
 
@@ -247,8 +254,9 @@ def _infer_bits_from_loaded(loaded: dict) -> int:
 
 def _sync_evolved_formula_brain(genome: dict, formula_path: Path | None = None) -> None:
     """
-    Synchronizes verified nonlinear MDL formulas from `data/evolved_formula.json`
-    into `solver_genome.json` and safely scales Formula-Brain gains with OOS R^2.
+    Synchronizes verified v16.0 3-channel MDL formulas from `data/evolved_formula.json`
+    into `solver_genome.json` (ignoring pre-v16 clamp-artifact packs) and safely scales
+    `(formula_m_gain, tail_rescue_gain, blindspot_gain)` with unseen OOS R^2.
     """
     fpath = formula_path if formula_path is not None else EVOLVED_FORMULA_PATH
     if not fpath.exists():
@@ -257,33 +265,43 @@ def _sync_evolved_formula_brain(genome: dict, formula_path: Path | None = None) 
         pack = json.loads(fpath.read_text(encoding="utf-8"))
         if not isinstance(pack, dict) or not pack.get("verified"):
             return
+        if not str(pack.get("version", "")).startswith("16."):
+            return
         expr = str(pack.get("expression", ""))
         oos_r2 = float(pack.get("oos_r2", 0.0))
         tail_law = pack.get("tail_risk_law") or {}
         tail_expr = str(tail_law.get("expr", ""))
         tail_r = float(tail_law.get("val_r", 0.0))
+        blind_law = pack.get("blindspot_law") or {}
+        blind_expr = str(blind_law.get("expr", ""))
+        blind_r = float(blind_law.get("val_r", 0.0))
         n_obs = int(pack.get("n_obs", 0))
-        f_bits = int(pack.get("bits", genome.get("bits_tuned_for", 199)))
+        f_bits = int(pack.get("bits", genome.get("bits_tuned_for", 206)))
 
         prev_snap = genome.get("active_evolved_formula") or {}
         is_new = (prev_snap.get("expression") != expr) or (int(prev_snap.get("bits", 0)) != f_bits)
         genome["active_evolved_formula"] = {
+            "version": str(pack.get("version", "16.0-mdl-i192-brain")),
             "bits": f_bits,
             "n_obs": n_obs,
             "oos_r2": round(oos_r2, 4),
             "expression": expr,
             "tail_expression": tail_expr,
             "tail_val_r": round(tail_r, 4),
+            "blindspot_expression": blind_expr,
+            "blindspot_val_r": round(blind_r, 4),
         }
 
-        # Gentle OOS-calibrated EMA trust on formula gains (never over-trusts weak laws!)
         if is_new and n_obs >= 80:
-            target_fm = 0.30 if oos_r2 >= 0.35 else (0.22 if oos_r2 >= 0.22 else 0.14)
-            target_tr = 0.34 if tail_r >= 0.40 else (0.24 if tail_r >= 0.25 else 0.14)
-            old_fm = float(genome.get("formula_m_gain", 0.280))
-            old_tr = float(genome.get("tail_rescue_gain", 0.320))
-            genome["formula_m_gain"] = round(max(0.08, min(0.45, 0.75 * old_fm + 0.25 * target_fm)), 3)
-            genome["tail_rescue_gain"] = round(max(0.08, min(0.50, 0.75 * old_tr + 0.25 * target_tr)), 3)
+            target_fm = 0.28 if oos_r2 >= 0.45 else (0.22 if oos_r2 >= 0.25 else 0.14)
+            target_tr = 0.34 if tail_r >= 0.42 else (0.26 if tail_r >= 0.25 else 0.14)
+            target_bg = 0.11 if blind_r >= 0.30 else (0.07 if blind_r >= 0.18 else 0.03)
+            old_fm = float(genome.get("formula_m_gain", 0.240))
+            old_tr = float(genome.get("tail_rescue_gain", 0.300))
+            old_bg = float(genome.get("blindspot_gain", 0.090))
+            genome["formula_m_gain"] = round(max(0.08, min(0.45, 0.70 * old_fm + 0.30 * target_fm)), 3)
+            genome["tail_rescue_gain"] = round(max(0.08, min(0.52, 0.70 * old_tr + 0.30 * target_tr)), 3)
+            genome["blindspot_gain"] = round(max(0.02, min(0.24, 0.70 * old_bg + 0.30 * target_bg)), 3)
     except Exception:
         pass
 
@@ -292,8 +310,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
     """
     Autonomous Pattern Scientist Self-Updater:
     Reads verified `auto_calibration` nudges produced by `discover_public_formulas()`
-    and applies bounded EMA updates to `(m8_scale, b3_weight, b4_weight, b3_gamma, b4_gamma)`
-    so the lab continuously self-corrects modular & prime-band biases without human edits.
+    and applies bounded EMA updates to `(m8_scale, b3_weight, b4_weight, b3_gamma, b4_gamma)`.
     """
     findings = genome.get("formula_findings") or []
     applied = False
@@ -318,7 +335,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
 
         t_b3 = cal.get("target_b3_weight")
         if t_b3 is not None:
-            old_b3 = float(genome.get("b3_weight", 1.062))
+            old_b3 = float(genome.get("b3_weight", 1.014))
             new_b3 = round(max(0.50, min(1.80, 0.75 * old_b3 + 0.25 * float(t_b3))), 3)
             if abs(new_b3 - old_b3) >= 0.01:
                 genome["b3_weight"] = new_b3
@@ -326,7 +343,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
 
         t_b4 = cal.get("target_b4_weight")
         if t_b4 is not None:
-            old_b4 = float(genome.get("b4_weight", 0.959))
+            old_b4 = float(genome.get("b4_weight", 0.665))
             new_b4 = round(max(0.00, min(1.60, 0.75 * old_b4 + 0.25 * float(t_b4))), 3)
             if abs(new_b4 - old_b4) >= 0.01:
                 genome["b4_weight"] = new_b4
@@ -334,7 +351,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
 
         t_g3 = cal.get("target_b3_gamma")
         if t_g3 is not None:
-            old_g3 = float(genome.get("b3_gamma", 0.290))
+            old_g3 = float(genome.get("b3_gamma", 0.256))
             new_g3 = round(max(0.05, min(0.85, 0.75 * old_g3 + 0.25 * float(t_g3))), 3)
             if abs(new_g3 - old_g3) >= 0.01:
                 genome["b3_gamma"] = new_g3
@@ -342,7 +359,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
 
         t_g4 = cal.get("target_b4_gamma")
         if t_g4 is not None:
-            old_g4 = float(genome.get("b4_gamma", 0.220))
+            old_g4 = float(genome.get("b4_gamma", 0.151))
             new_g4 = round(max(0.05, min(0.85, 0.75 * old_g4 + 0.25 * float(t_g4))), 3)
             if abs(new_g4 - old_g4) >= 0.01:
                 genome["b4_gamma"] = new_g4
@@ -353,7 +370,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
             applied = True
             slog = list(genome.get("scientist_log") or [])
             slog.append({
-                "bits": int(cal.get("top_bit", genome.get("bits_tuned_for", 199))),
+                "bits": int(cal.get("top_bit", genome.get("bits_tuned_for", 206))),
                 "oos_r2": round(float(cal.get("oos_r2", 0.0)), 4),
                 "n_obs": n_obs,
                 "updates": ", ".join(changes),
@@ -363,7 +380,7 @@ def _apply_scientist_auto_calibration(genome: dict) -> bool:
 
 
 def load_genome(path: Path = GENOME_PATH) -> dict:
-    """Loads genome; automatically upgrades v8..v14 genomes to v15.0 Formula-Brain."""
+    """Loads genome; automatically upgrades v8..v15 genomes to v16.0 Hybrid-i192."""
     base = default_genome()
     if path.exists():
         try:
@@ -377,40 +394,40 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                     base["formula_findings"] = loaded.get("formula_findings") or []
                     base["scientist_log"] = list(loaded.get("scientist_log") or [])[-25:]
                     old_ver = str(loaded.get("version", ""))
-                    if old_ver.startswith(("12.", "13.", "14.")):
+                    if old_ver.startswith(("12.", "13.", "14.", "15.")):
                         for ck, lo_v, hi_v in (
                             ("fb_anchor", 6500.0, 28000.0),
                             ("fb_slope", 0.026, 0.052),
-                            ("m_anchor", 26000.0, 85000.0),
+                            ("m_anchor", 22000.0, 85000.0),
                             ("m_slope", 0.016, 0.046),
-                            ("qs_fb_scale", 0.70, 1.75),
-                            ("qs_width_scale", 0.75, 2.05),
                             ("m8_scale", 0.15, 1.05),
                             ("b2_weight", 0.50, 2.00),
                             ("b3_weight", 0.50, 2.00),
                             ("b4_weight", 0.00, 1.80),
                             ("b3_gamma", 0.05, 0.85),
+                            ("b4_gamma", 0.05, 0.85),
                         ):
                             if ck in loaded and lo_v <= float(loaded[ck]) <= hi_v:
                                 base[ck] = float(loaded[ck])
-                        if "lp_mult" in loaded and 64 <= int(loaded["lp_mult"]) <= 205:
-                            base["lp_mult"] = int(loaded["lp_mult"])
+                        if "lp_mult" in loaded and 64 <= int(loaded["lp_mult"]) <= 240:
+                            base["lp_mult"] = max(136, int(loaded["lp_mult"]))
                         if "thresh_bias" in loaded and -4 <= int(loaded["thresh_bias"]) <= 6:
                             base["thresh_bias"] = int(loaded["thresh_bias"])
                         if "para_boost" in loaded and 0 <= int(loaded["para_boost"]) <= 10:
                             base["para_boost"] = int(loaded["para_boost"])
-                        # Unlock immediate 1M-runway headroom for 198b+ upgrades!
-                        cur_bits_pre = _infer_bits_from_loaded(loaded)
-                        if cur_bits_pre >= 195:
-                            base["qs_width_scale"] = round(max(1.54, float(base["qs_width_scale"])), 2)
-                            base["qs_fb_scale"] = round(max(1.18, float(base["qs_fb_scale"])), 2)
+                        # Smart v15 -> v16 Re-Centering: v15 inflated w_scale=2.07 fighting the 123-bit M-clamp;
+                        # on unclamped i192 + SQUFOF-2LP + 3Ch Formula Brain, lean (fb=1.28, w=1.72) sweeps 100% ~2x faster!
+                        if "qs_fb_scale" in loaded:
+                            base["qs_fb_scale"] = round(max(1.16, min(1.28, float(loaded["qs_fb_scale"]))), 2)
+                        if "qs_width_scale" in loaded:
+                            base["qs_width_scale"] = round(max(1.52, min(1.72, float(loaded["qs_width_scale"]))), 2)
                     hist = list(loaded.get("history") or [])
                     next_gen = int(loaded.get("generation", 0)) + 1
                     cur_bits = _infer_bits_from_loaded(loaded)
                     hist.append({
                         "gen": next_gen,
                         "bits": cur_bits,
-                        "mutation": "AUTO_UPGRADE_v15.0_MDL_FormulaBrain_64KB_1MRunway",
+                        "mutation": "AUTO_UPGRADE_v16.0_Hybrid_i192_SQUFOF2LP_SGE_3ChFormula",
                         "prac_acc": 0.0,
                         "test_acc": 0.0,
                         "test_probes": 0.0,
@@ -444,7 +461,7 @@ def extract_solver_genes(genome: dict) -> dict:
 
 
 def attach_genome_to_hints(hints: list[dict], genome: dict | None = None) -> list[dict]:
-    """Attaches evolved solver & Formula-Brain genes into public-only hints."""
+    """Attaches evolved solver & 3-Channel Formula-Brain genes into public-only hints."""
     g = genome if genome is not None else load_genome()
     compact = extract_solver_genes(g)
     for h in hints:
@@ -487,7 +504,7 @@ def check_and_rollback_genome(
                         restored[k] = prev[k]
                 src_label = f"prev_champion(Gen#{prev.get('generation', 0)})"
             else:
-                src_label = "clean_v15.0_default"
+                src_label = "clean_v16.0_default"
             restored["generation"] = int(genome.get("generation", 0)) + 1
             restored["bits_tuned_for"] = int(bits)
             restored["scaling_memory"] = genome.get("scaling_memory") or {}
@@ -519,7 +536,7 @@ def check_and_rollback_genome(
     return genome, False, ""
 
 
-def _estimate_polys_from_probes(bits: int, probes: float, method: str = "siqs_c128_v15_2lp") -> float:
+def _estimate_polys_from_probes(bits: int, probes: float, method: str = "siqs_c192_v16_2lp") -> float:
     """Normalizes legacy <145b (poly_cost=2) and >=145b (poly_cost=1) probes into true polynomials."""
     rem = max(1.0, float(probes) - 24.0)
     if bits < 145 and ("siqs_c128" in method or "siqs_" in method):
@@ -530,21 +547,21 @@ def _estimate_polys_from_probes(bits: int, probes: float, method: str = "siqs_c1
 def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float, est_polys: float) -> None:
     """
     Records verified empirical scaling telemetry at EVERY bit tier >= 100b,
-    refits the live polynomial growth curve, and applies proactive 1M-runway protection.
+    refits the live polynomial growth curve, and applies proactive 2M-runway protection.
     """
     if acc < 0.90 or bits < 100:
         return
     mem = genome.setdefault("scaling_memory", {})
     db = float(bits - 126)
     fb_eff = (
-        float(genome.get("fb_anchor", 11482.7))
-        * math.exp(float(genome.get("fb_slope", 0.03487)) * db)
-        * float(genome.get("qs_fb_scale", 1.18))
+        float(genome.get("fb_anchor", 10665.7))
+        * math.exp(float(genome.get("fb_slope", 0.03672)) * db)
+        * float(genome.get("qs_fb_scale", 1.28))
     )
     m_eff = (
-        float(genome.get("m_anchor", 35597.0))
-        * math.exp(float(genome.get("m_slope", 0.03303)) * db)
-        * float(genome.get("qs_width_scale", 1.56))
+        float(genome.get("m_anchor", 29454.6))
+        * math.exp(float(genome.get("m_slope", 0.03781)) * db)
+        * float(genome.get("qs_width_scale", 1.72))
     )
     key = str(int(bits))
     prev = mem.get(key)
@@ -560,15 +577,16 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
             "est_polys": round(est_polys, 1),
             "fb_eff": round(fb_eff, 1),
             "m_eff": round(m_eff, 1),
-            "lp_mult": int(genome.get("lp_mult", 128)),
+            "lp_mult": int(genome.get("lp_mult", 136)),
+            "lp2_relax": int(genome.get("lp2_relax", 16)),
             "thresh_bias": int(genome.get("thresh_bias", 2)),
             "m8_scale": round(float(genome.get("m8_scale", 0.55)), 3),
         }
 
-    # Proactive Probe-Ceiling Guard (aligned with v15.0 unclamped 1,048,576 sieve runway!)
+    # Proactive Probe-Ceiling Guard (aligned with v16.0 unclamped 2,097,152 sieve runway!)
     if bits >= 155 and avg_probes > 1520.0:
-        genome["qs_width_scale"] = round(min(2.05, float(genome.get("qs_width_scale", 1.56)) + 0.05), 2)
-        genome["lp_mult"] = min(205, int(genome.get("lp_mult", 128)) + 4)
+        genome["qs_width_scale"] = round(min(2.30, float(genome.get("qs_width_scale", 1.72)) + 0.05), 2)
+        genome["lp_mult"] = min(260, int(genome.get("lp_mult", 136)) + 5)
 
     pts = [
         v for v in mem.values()
@@ -597,19 +615,19 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
             s_fb, i_fb = np.polyfit(b_arr, fb_arr, 1)
             s_m, i_m = np.polyfit(b_arr, m_arr, 1)
             genome["fb_anchor"] = round(
-                max(6500.0, min(28000.0, 0.80 * float(genome.get("fb_anchor", 11482.7)) + 0.20 * math.exp(float(i_fb)))),
+                max(6500.0, min(28000.0, 0.80 * float(genome.get("fb_anchor", 10665.7)) + 0.20 * math.exp(float(i_fb)))),
                 1,
             )
             genome["fb_slope"] = round(
-                max(0.026, min(0.052, 0.80 * float(genome.get("fb_slope", 0.03487)) + 0.20 * float(s_fb))),
+                max(0.026, min(0.052, 0.80 * float(genome.get("fb_slope", 0.03672)) + 0.20 * float(s_fb))),
                 5,
             )
             genome["m_anchor"] = round(
-                max(26000.0, min(85000.0, 0.80 * float(genome.get("m_anchor", 35597.0)) + 0.20 * math.exp(float(i_m)))),
+                max(22000.0, min(85000.0, 0.80 * float(genome.get("m_anchor", 29454.6)) + 0.20 * math.exp(float(i_m)))),
                 1,
             )
             genome["m_slope"] = round(
-                max(0.016, min(0.046, 0.80 * float(genome.get("m_slope", 0.03303)) + 0.20 * float(s_m))),
+                max(0.016, min(0.046, 0.80 * float(genome.get("m_slope", 0.03781)) + 0.20 * float(s_m))),
                 5,
             )
 
@@ -620,7 +638,7 @@ def update_bandit_telemetry(
     methods: dict | None = None,
     bits: int | None = None,
 ) -> dict:
-    """Tracks UCB1 rewards for v15.0 Formula-Brain/SIQS/ECM engines and updates always-on scaling memory."""
+    """Tracks UCB1 rewards for v16.0 Hybrid-i192/SIQS/ECM engines and updates always-on scaling memory."""
     eng_b = genome.setdefault("engine_bandit", {})
     sig_b = genome.setdefault("sigma_bandit", {})
     arch_b = genome.setdefault("arch_bandit", {})
@@ -628,7 +646,7 @@ def update_bandit_telemetry(
     total_keys = max(1, len(rows))
     wins_total, probe_sum_all, poly_sum_siqs, siqs_wins, ecm_wins = 0, 0.0, 0.0, 0, 0
 
-    cur_bits = int(bits) if bits is not None else int(genome.get("bits_tuned_for", 199) or 199)
+    cur_bits = int(bits) if bits is not None else int(genome.get("bits_tuned_for", 206) or 206)
     for out in rows:
         if bits is None and isinstance(out.get("bits"), int) and out["bits"] > 0:
             cur_bits = int(out["bits"])
@@ -677,11 +695,12 @@ def generate_candidate_genomes(
     champion: dict,
     discovery_insights: dict | None = None,
     seed: int | None = None,
-    bits: int = 199,
+    bits: int = 206,
 ) -> list[tuple[str, dict]]:
     """
-    Generates up to 7 targeted v15.0 Formula-Brain + 1M-Runway + Parabolic mutations
-    to climb smoothly from 199-bit through 212-bit+ without wasting runner time.
+    Generates targeted v16.0 Hybrid-i192 + 2LP-Window + 3-Channel Formula mutations.
+    Above 204-bit, returns the top 4 highest-leverage mutations so Stage-1 screening
+    finishes cleanly well under 90s with zero GitHub runner timeout risk.
     """
     rng = random.Random(seed if seed is not None else int(time.time()))
     stall = int(champion.get("stall_count", 0))
@@ -701,86 +720,80 @@ def generate_candidate_genomes(
         seen.add(sig)
         cands.append((label, g))
 
-    cur_fb = float(champion.get("qs_fb_scale", 1.18))
-    cur_w = float(champion.get("qs_width_scale", 1.56))
-    cur_lp = int(champion.get("lp_mult", 128))
+    cur_fb = float(champion.get("qs_fb_scale", 1.28))
+    cur_w = float(champion.get("qs_width_scale", 1.72))
+    cur_lp = int(champion.get("lp_mult", 136))
+    cur_r2 = int(champion.get("lp2_relax", 16))
     cur_tb = int(champion.get("thresh_bias", 2))
     cur_pb = int(champion.get("para_boost", 3))
-    cur_fm = float(champion.get("formula_m_gain", 0.28))
-    cur_tr = float(champion.get("tail_rescue_gain", 0.32))
+    cur_fm = float(champion.get("formula_m_gain", 0.24))
+    cur_tr = float(champion.get("tail_rescue_gain", 0.30))
+    cur_bg = float(champion.get("blindspot_gain", 0.09))
     cur_m8 = float(champion.get("m8_scale", 0.55))
-    cur_b3 = float(champion.get("b3_weight", 1.062))
-    cur_b4 = float(champion.get("b4_weight", 0.959))
-    cur_fs = float(champion.get("fb_slope", 0.03487))
-    cur_ms = float(champion.get("m_slope", 0.03303))
+    cur_b3 = float(champion.get("b3_weight", 1.014))
+    cur_b4 = float(champion.get("b4_weight", 0.665))
+    cur_fs = float(champion.get("fb_slope", 0.03672))
+    cur_ms = float(champion.get("m_slope", 0.03781))
 
-    # 1. Formula15 Wide-1M Push (taps unclamped 1,048,576 L2-aligned sieve runway!)
+    # 1. Hybrid-i192 Wide-2M Push (taps unclamped 2,097,152 L2-aligned sieve runway!)
     g1 = _clone()
-    g1["qs_width_scale"] = round(min(2.10, cur_w + 0.16), 2)
-    g1["qs_fb_scale"] = round(min(1.80, cur_fb + 0.08), 2)
-    _add(f"F15_Wide1M(fb={g1['qs_fb_scale']},w={g1['qs_width_scale']})", g1)
+    g1["qs_width_scale"] = round(min(2.30, cur_w + 0.16), 2)
+    g1["qs_fb_scale"] = round(min(1.90, cur_fb + 0.08), 2)
+    _add(f"I192_Wide2M(fb={g1['qs_fb_scale']},w={g1['qs_width_scale']})", g1)
 
-    # 2. Formula15 Asymmetric Tail-Shield Boost (stronger MDL formula leverage on hard tails!)
+    # 2. Hybrid-i192 2LP Pair/Match Window Tuner (explores SQUFOF-2LP harvest depth!)
     g2 = _clone()
-    g2["formula_m_gain"] = round(min(0.48, cur_fm + 0.09) if cur_fm < 0.38 else max(0.14, cur_fm - 0.08), 2)
-    g2["tail_rescue_gain"] = round(min(0.55, cur_tr + 0.10) if cur_tr < 0.42 else max(0.16, cur_tr - 0.09), 2)
-    _add(f"F15_FormulaShield(fm={g2['formula_m_gain']},tr={g2['tail_rescue_gain']})", g2)
+    g2["lp2_relax"] = min(20, cur_r2 + 2) if cur_r2 <= 17 else max(12, cur_r2 - 2)
+    g2["lp_mult"] = min(250, cur_lp + 20)
+    _add(f"I192_2LPWindow(r2={g2['lp2_relax']},lp={g2['lp_mult']})", g2)
 
-    # 3. Formula15 Mod-8 + Band-3/4 Calibration
+    # 3. Hybrid-i192 3-Channel Formula Shield Boost (comp_z + tail_z + blind_z!)
     g3 = _clone()
-    g3["m8_scale"] = round(0.40 if cur_m8 >= 0.50 else 0.70, 2)
-    g3["b3_weight"] = round(min(1.65, cur_b3 + 0.22) if cur_b3 < 1.30 else max(0.80, cur_b3 - 0.22), 2)
-    g3["b4_weight"] = round(min(1.45, cur_b4 + 0.22) if cur_b4 < 1.15 else max(0.55, cur_b4 - 0.25), 2)
-    _add(f"F15_Mod8Band(m8={g3['m8_scale']},b3={g3['b3_weight']},b4={g3['b4_weight']})", g3)
+    g3["formula_m_gain"] = round(min(0.46, cur_fm + 0.08) if cur_fm < 0.36 else max(0.14, cur_fm - 0.08), 2)
+    g3["tail_rescue_gain"] = round(min(0.54, cur_tr + 0.09) if cur_tr < 0.42 else max(0.16, cur_tr - 0.09), 2)
+    g3["blindspot_gain"] = round(min(0.24, cur_bg + 0.05) if cur_bg < 0.16 else max(0.03, cur_bg - 0.04), 2)
+    _add(f"I192_3ChShield(fm={g3['formula_m_gain']},tr={g3['tail_rescue_gain']},bg={g3['blindspot_gain']})", g3)
 
-    # 4. Formula15 Parabolic + Tight-Threshold Speedup
+    # 4. Hybrid-i192 Parabolic + Threshold Speedup
     g4 = _clone()
     g4["thresh_bias"] = max(-2, min(6, cur_tb + 2 if cur_tb <= 2 else cur_tb - 2))
     g4["para_boost"] = 5 if cur_pb <= 3 else 2
-    _add(f"F15_Parabolic(tb={g4['thresh_bias']:+d},pb={g4['para_boost']})", g4)
+    _add(f"I192_Parabolic(tb={g4['thresh_bias']:+d},pb={g4['para_boost']})", g4)
 
-    # 5. Formula15 Deep-2LP vs Lean-1LP Compression Switch
+    # 5. Subexponential Curve Slope Evolution (206b..225b+)
     g5 = _clone()
-    if bool(champion.get("use_2lp", True)) and cur_lp >= 156:
-        g5["use_2lp"] = False
-        g5["qs_fb_scale"] = round(min(1.80, cur_fb + 0.10), 2)
-        _add(f"F15_Lean1LP(fb={g5['qs_fb_scale']},w={g5['qs_width_scale']})", g5)
-    else:
-        g5["use_2lp"] = True
-        g5["lp_mult"] = min(205, cur_lp + 24)
-        g5["qs_width_scale"] = round(min(2.10, cur_w + 0.10), 2)
-        _add(f"F15_Deep2LP(lp={g5['lp_mult']},w={g5['qs_width_scale']})", g5)
+    g5["fb_slope"] = round(min(0.050, cur_fs + 0.0018), 5)
+    g5["m_slope"] = round(min(0.046, cur_ms + 0.0020), 5)
+    _add(f"I192_SlopeUp(fs={g5['fb_slope']:.4f},ms={g5['m_slope']:.4f})", g5)
 
-    # 6. Subexponential Curve Slope Evolution (199b..212b+)
+    # 6. Mod-8 + Band-3/4 Calibration
     g6 = _clone()
-    if bits >= 195:
-        g6["fb_slope"] = round(min(0.050, cur_fs + 0.0018), 5)
-        g6["m_slope"] = round(min(0.045, cur_ms + 0.0020), 5)
-        _add(f"F15_SlopeUp(fs={g6['fb_slope']:.4f},ms={g6['m_slope']:.4f})", g6)
-    else:
-        g6["fb_slope"] = round(max(0.026, cur_fs - 0.0018), 5)
-        g6["m_slope"] = round(max(0.018, cur_ms - 0.0015), 5)
-        _add(f"F15_SlopeDown(fs={g6['fb_slope']:.4f},ms={g6['m_slope']:.4f})", g6)
+    g6["m8_scale"] = round(0.40 if cur_m8 >= 0.50 else 0.70, 2)
+    g6["b3_weight"] = round(min(1.65, cur_b3 + 0.22) if cur_b3 < 1.30 else max(0.75, cur_b3 - 0.22), 2)
+    g6["b4_weight"] = round(min(1.30, cur_b4 + 0.22) if cur_b4 < 0.90 else max(0.35, cur_b4 - 0.22), 2)
+    _add(f"I192_Mod8Band(m8={g6['m8_scale']},b3={g6['b3_weight']},b4={g6['b4_weight']})", g6)
 
     # 7. Structured Frontier Wildcard
     g7 = _clone()
-    g7["qs_fb_scale"] = rng.choice([1.06, 1.18, 1.28, 1.38])
-    g7["qs_width_scale"] = rng.choice([1.48, 1.62, 1.76, 1.92])
-    g7["lp_mult"] = rng.choice([120, 136, 152, 168])
+    g7["qs_fb_scale"] = rng.choice([1.18, 1.28, 1.38, 1.48])
+    g7["qs_width_scale"] = rng.choice([1.62, 1.76, 1.92, 2.08])
+    g7["lp_mult"] = rng.choice([132, 148, 168, 188])
+    g7["lp2_relax"] = rng.choice([14, 16, 18, 20])
     g7["thresh_bias"] = rng.choice([0, 2, 4])
     g7["para_boost"] = rng.choice([2, 3, 5])
-    g7["formula_m_gain"] = rng.choice([0.20, 0.28, 0.36])
-    g7["tail_rescue_gain"] = rng.choice([0.24, 0.34, 0.44])
+    g7["formula_m_gain"] = rng.choice([0.20, 0.26, 0.34])
+    g7["tail_rescue_gain"] = rng.choice([0.26, 0.34, 0.42])
+    g7["blindspot_gain"] = rng.choice([0.06, 0.10, 0.14])
     g7["use_2lp"] = True
-    _add(f"Wildcard15(fb={g7['qs_fb_scale']},w={g7['qs_width_scale']},fm={g7['formula_m_gain']},tr={g7['tail_rescue_gain']})", g7)
+    _add(f"Wildcard16(fb={g7['qs_fb_scale']},w={g7['qs_width_scale']},r2={g7['lp2_relax']})", g7)
 
-    return cands[:7]
+    return cands[:4] if bits >= 204 else cands[:6]
 
 
 def _slice_sealed_vault(vault, hints: list[dict], indices: list[int]):
     """
     Creates a cryptographically sealed mini-vault slice (public_challenges subset,
-    original private lookup intact) for ~4.5x faster Stage-1 hard-tail screening.
+    original private lookup intact) for ~5x-6x faster Stage-1 hard-tail screening.
     """
     mini = object.__new__(vault.__class__)
     mini.public_challenges = [vault.public_challenges[i] for i in indices]
@@ -789,12 +802,11 @@ def _slice_sealed_vault(vault, hints: list[dict], indices: list[int]):
     return mini, mini_hints
 
 
-def _select_hard_screen_indices(vault, n_screen: int = 16, hints: list[dict] | None = None) -> list[int]:
+def _select_hard_screen_indices(vault, n_screen: int = 12, hints: list[dict] | None = None) -> list[int]:
     """
-    Strictly public-only hard-tail selector:
-    Picks the hardest ~10 keys using the lab's own evolved `tail_risk_z` & `compression_z`
-    (when present in public hints) plus 4-Band smoothness score, alongside ~6 evenly spaced
-    keys so Stage-1 screening directly optimizes for budget_exhausted tail rescues.
+    Strictly public-only 3-channel hard-tail selector:
+    Picks the hardest ~8 keys using the lab's evolved `(compression_z, tail_risk_z, blindspot_z)`
+    plus ~4 evenly spaced baseline keys so Stage-1 screening targets true tail rescues directly.
     """
     pubs = getattr(vault, "public_challenges", None) or []
     total = len(pubs)
@@ -805,16 +817,16 @@ def _select_hard_screen_indices(vault, n_screen: int = 16, hints: list[dict] | N
     for idx, pub in enumerate(pubs):
         n_int = int(pub["n"])
         if h_list is not None and ("compression_z" in h_list[idx] or "tail_risk_z" in h_list[idx]):
-            # Higher compression_z / tail_risk_z = harder key -> negate so sort ascending puts hardest first!
             cz = float(h_list[idx].get("compression_z", 0.0) or 0.0)
             tz = float(h_list[idx].get("tail_risk_z", 0.0) or 0.0)
-            scored.append((-(0.60 * cz + 0.40 * tz), idx))
+            bz = float(h_list[idx].get("blindspot_z", 0.0) or 0.0)
+            scored.append((-(0.50 * cz + 0.30 * tz + 0.20 * bz), idx))
         else:
             _, ks_q, _, _, _ = _ks_quad_features_fast(n_int)
             m8_pen = -0.35 if (n_int & 7) in (3, 7) else 0.0
             scored.append((ks_q + m8_pen, idx))
     scored.sort(key=lambda x: x[0])
-    n_hard = min(n_screen - 6, max(4, (n_screen * 5) // 8))
+    n_hard = min(n_screen - 4, max(4, (n_screen * 2) // 3))
     chosen = [idx for _, idx in scored[:n_hard]]
     chosen_set = set(chosen)
     step = max(1, total // max(1, n_screen - len(chosen)))
@@ -845,7 +857,7 @@ def run_local_genome_tournament(
     bits: int,
     discovery_insights: dict | None = None,
     probe_limit: int = 2048,
-    max_eval_sec: float = 115.0,
+    max_eval_sec: float = 95.0,
     genome_path: Path = GENOME_PATH,
     blind_test: dict | None = None,
     hard_vault=None,
@@ -853,11 +865,11 @@ def run_local_genome_tournament(
     cycle_seed: int | None = None,
 ) -> dict:
     """
-    £0.00 Anti-Freeze 2-Stage v15.0 Formula-Brain Tournament:
-      - Stage 1 (bits >= 180): Screens candidates on a 16-key public hard-tail slice
-        selected by the lab's evolved MDL formula (~4.5x faster!) inside a 115s cap.
+    £0.00 Anti-Timeout 2-Stage v16.0 Hybrid-i192 Formula-Brain Tournament:
+      - Stage 1 (bits >= 204): Screens top 4 candidates on a 12-key public 3-channel
+        hard-tail slice (~6x faster!) inside a strict 90s cap (16-key for 180b..203b).
       - Stage 2: Evaluates ONLY the #1 screening winner on full 72-key prac & test vaults,
-        eliminating high-bit runner freezes completely.
+        keeping total cycle wall-clock lean even at 210b..220b+!
     """
     champion = load_genome(genome_path)
     champion["bits_tuned_for"] = int(bits)
@@ -875,9 +887,10 @@ def run_local_genome_tournament(
 
     n_prac = len(getattr(prac_vault, "public_challenges", []) or [])
     use_two_stage = (bits >= 180) and (n_prac >= 32) and hasattr(prac_vault, "_private_vault")
+    n_scr = 12 if bits >= 204 else 16
 
     if use_two_stage:
-        screen_idxs = _select_hard_screen_indices(prac_vault, n_screen=16, hints=prac_hints)
+        screen_idxs = _select_hard_screen_indices(prac_vault, n_screen=n_scr, hints=prac_hints)
         s_vault, s_hints_base = _slice_sealed_vault(prac_vault, prac_hints, screen_idxs)
         champ_sh = [dict(h) for h in s_hints_base]
         attach_genome_to_hints(champ_sh, champion)
@@ -885,7 +898,8 @@ def run_local_genome_tournament(
         base_s_acc = float(champ_sres.get("accuracy", 0.0)) if champ_sres.get("ok") else 0.0
         base_s_prb = float(champ_sres.get("avg_probes", float(probe_limit))) if champ_sres.get("ok") else float(probe_limit)
 
-        screen_budget = max(45.0, max_eval_sec * 0.62)
+        eff_cap = min(float(max_eval_sec), 90.0 if bits >= 204 else 115.0)
+        screen_budget = max(45.0, eff_cap * 0.72)
         for label, cand_g in cands:
             if (time.monotonic() - t0) > screen_budget:
                 break
@@ -941,7 +955,7 @@ def run_local_genome_tournament(
                 fp_prb = float(full_p.get("avg_probes", float(probe_limit)))
                 if (fp_acc > base_p_acc + 1e-6) or (abs(fp_acc - base_p_acc) <= 1e-6 and fp_prb < base_p_prb - 12.0):
                     best_label, best_genome, best_p_res = lbl, cg, full_p
-                    hof_note = " | 2Stage16"
+                    hof_note = f" | 2Stage{n_scr}"
         else:
             if hard_vault is not None and hard_hints and (time.monotonic() - t0) < max_eval_sec + 10.0:
                 base_hof_h = [dict(h) for h in hard_hints]
@@ -1025,8 +1039,8 @@ def _ks_quad_features_fast(
     n: int,
     m8_scale: float = 0.55,
     b2_weight: float = 1.00,
-    b3_weight: float = 1.062,
-    b4_weight: float = 0.959,
+    b3_weight: float = 1.014,
+    b4_weight: float = 0.665,
 ) -> tuple[int, float, float, float, float]:
     """
     Fast public 4-Band Prime Entanglement extractor (uses Native C ~1.0 ms/key when available).
@@ -1087,15 +1101,14 @@ def _ks_dual_features_fast(n: int) -> tuple[float, float]:
 
 def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dict]:
     """
-    v15.0 Autonomous Pattern Scientist & Formula-Brain Telemetry (Runs every cycle via Native C):
-      1. Fits the Joint 4-Band Subexponential Scaling Law (80/20 OOS R^2).
-      2. Runs the Within-Bit Multi-Band + `kn mod 8` Residual Audit on frontier keys:
-         - Detects Band-3 (503..1597) & Band-4 (1601..4001) smoothness signals
-         - Detects `kn == 1 (mod 8)` over-bonus or under-bonus bias
-         - Emits verified `auto_calibration` nudges consumed automatically by `save_genome()`.
-      3. Monitors `n mod 8` failure asymmetry across frontier keys.
-      4. Surfaces the active self-discovered MDL Formula Brain law (`data/evolved_formula.json`).
-      5. Reports v15_l2 / v14_quad / v13_bucket / v12_turbo engine dominance share.
+    v16.0 De-Confounded Autonomous Pattern Scientist & Formula-Brain Telemetry:
+      1. Excludes legacy v15 C128 M-clamped rows (bits >= 204, non-v16, k >= 3).
+      2. Fits the De-Confounded Joint 4-Band Subexponential Scaling Law (80/20 OOS R^2).
+      3. Runs the Within-Bit Multi-Band + `kn mod 8` Residual Audit on frontier keys
+         and emits verified `auto_calibration` nudges consumed automatically by `save_genome()`.
+      4. Monitors `n mod 8` failure asymmetry across frontier keys.
+      5. Surfaces the active v16.0 3-Channel MDL Formula Brain (`data/evolved_formula.json`).
+      6. Reports v16_sge / v15_l2 / v14_quad / v13_bucket engine adoption share.
     """
     if len(atlas_rows) < 60:
         return []
@@ -1108,38 +1121,36 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
     findings: list[dict] = []
 
     if len(siqs_rows) >= 60:
-        rng = random.Random(seed)
-        idx_all = list(range(len(siqs_rows)))
-        rng.shuffle(idx_all)
-        split = int(len(idx_all) * 0.80)
-        tr_idx, va_idx = idx_all[:split], idx_all[split:]
-
         bits_list, ks_list, d2_list, d3_list, d4_list, m8_1_list, lnk_list, lpoly_list = (
             [], [], [], [], [], [], [], [],
         )
         for r in siqs_rows:
-            b_val = int(float(r.get("bits", 198)))
+            b_val = int(float(r.get("bits", 206)))
             p_val = float(r.get("probes_used", 1400.0))
-            m_str = str(r.get("method_used", "siqs_c128_v15_2lp"))
+            m_str = str(r.get("method_used", "siqs_c192_v16_2lp"))
             n_str = str(r.get("n", "")).strip()
             if n_str.isdigit():
                 n_int = int(n_str)
-                if "v15" in m_str or "v14" in m_str:
-                    k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 0.55, 1.00, 1.062, 0.959)
+                if "v16" in m_str or "v15" in m_str or "v14" in m_str:
+                    k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 0.55, 1.00, 1.014, 0.665)
                 else:
                     k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 1.00, 1.00, 0.00, 0.00)
-                    if _pb is not None and hasattr(_pb, "_KS_PRIMES_B3"):
-                        kn = k_u * n_int
-                        p3 = _pb._KS_PRIMES_B3
-                        p4 = _pb._KS_PRIMES_B4
-                        d3_v = sum(1 for p in p3 if (kn % p) and pow(kn % p, (p - 1) >> 1, p) == 1) / float(len(p3))
-                        d4_v = sum(1 for p in p4 if (kn % p) and pow(kn % p, (p - 1) >> 1, p) == 1) / float(len(p4))
+                # Filter out legacy v15 C128 M-clamp artifacts (bits >= 204, non-v16, k >= 3)
+                if ("v16" not in m_str) and b_val >= 204 and k_u >= 3:
+                    continue
                 kn_m8_is_1 = 1.0 if ((k_u * n_int) & 7) == 1 else 0.0
                 lnk_v = math.log(max(1, k_u))
             else:
-                k_u, ks_v, d2_v, d3_v, d4_v, kn_m8_is_1, lnk_v = 1, 7.69, 0.52, 0.50, 0.50, 0.0, 0.0
+                k_u, ks_v, d2_v, d3_v, d4_v, kn_m8_is_1, lnk_v = 1, 7.30, 0.52, 0.50, 0.50, 0.0, 0.0
 
             est_p = _estimate_polys_from_probes(b_val, p_val, m_str)
+            lp = math.log(max(1.0, est_p))
+            # De-confound solver M-adaptation on v15/v16 rows so intrinsic band signals stay sharp!
+            if "v16" in m_str or "v15" in m_str:
+                ks_d = max(-1.45, min(1.45, 7.30 - ks_v))
+                m_rat = max(0.75, min(1.80, 1.0 + 0.28 * ks_d + 0.12 * (0.52 - d2_v) + 0.12 * (0.504 - d3_v)))
+                lp += 0.85 * math.log(m_rat)
+
             bits_list.append(float(b_val))
             ks_list.append(ks_v)
             d2_list.append(d2_v)
@@ -1147,133 +1158,142 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
             d4_list.append(d4_v)
             m8_1_list.append(kn_m8_is_1)
             lnk_list.append(lnk_v)
-            lpoly_list.append(math.log(max(1.0, est_p)))
+            lpoly_list.append(lp)
 
-        bits_arr = np.array(bits_list, dtype=float)
-        ks_arr = np.array(ks_list, dtype=float)
-        d2_arr = np.array(d2_list, dtype=float)
-        d3_arr = np.array(d3_list, dtype=float)
-        d4_arr = np.array(d4_list, dtype=float)
-        m8_arr = np.array(m8_1_list, dtype=float)
-        lnk_arr = np.array(lnk_list, dtype=float)
-        log_p = np.array(lpoly_list, dtype=float)
+        if len(bits_list) >= 60:
+            rng = random.Random(seed)
+            idx_all = list(range(len(bits_list)))
+            rng.shuffle(idx_all)
+            split = int(len(idx_all) * 0.80)
+            tr_idx, va_idx = idx_all[:split], idx_all[split:]
 
-        # Law 1: Normalized Joint Subexponential + 4-Band Law (80/20 OOS)
-        A_tr = np.column_stack([np.ones(len(tr_idx)), bits_arr[tr_idx], ks_arr[tr_idx], d2_arr[tr_idx], d3_arr[tr_idx], d4_arr[tr_idx]])
-        A_va = np.column_stack([np.ones(len(va_idx)), bits_arr[va_idx], ks_arr[va_idx], d2_arr[va_idx], d3_arr[va_idx], d4_arr[va_idx]])
-        coef, _, _, _ = np.linalg.lstsq(A_tr, log_p[tr_idx], rcond=None)
-        pred_va = A_va @ coef
-        y_va = log_p[va_idx]
-        ss_tot = float(np.sum((y_va - float(np.mean(log_p[tr_idx]))) ** 2)) or 1.0
-        r2_joint = 1.0 - float(np.sum((y_va - pred_va) ** 2)) / ss_tot
-        dbl_bits = math.log(2.0) / max(1e-4, float(coef[1])) if float(coef[1]) > 1e-4 else 999.0
-        findings.append({
-            "target": "siqs_log_polys_quadband_law",
-            "formula": (
-                f"ln(polys)={coef[0]:.2f}+{coef[1]:.4f}*b "
-                f"{coef[2]:+.3f}*ks {coef[3]:+.2f}*d2 {coef[4]:+.2f}*d3 {coef[5]:+.2f}*d4 (2x/{dbl_bits:.1f}b)"
-            ),
-            "val_score": round(r2_joint, 4),
-            "verified": 1 if r2_joint > 0.20 else 0,
-        })
+            bits_arr = np.array(bits_list, dtype=float)
+            ks_arr = np.array(ks_list, dtype=float)
+            d2_arr = np.array(d2_list, dtype=float)
+            d3_arr = np.array(d3_list, dtype=float)
+            d4_arr = np.array(d4_list, dtype=float)
+            m8_arr = np.array(m8_1_list, dtype=float)
+            lnk_arr = np.array(lnk_list, dtype=float)
+            log_p = np.array(lpoly_list, dtype=float)
 
-        # Law 2: Autonomous Within-Bit 4-Band + Mod-8 Pattern Scientist Audit (with Auto-Calibration!)
-        top_bit = int(np.max(bits_arr))
-        win_mask = bits_arr >= (top_bit - 3)
-        n_win = int(np.sum(win_mask))
-        if n_win >= 50:
-            b_w = bits_arr[win_mask]
-            y_w = log_p[win_mask].copy()
-            for bv in np.unique(b_w):
-                bm = b_w == bv
-                y_w[bm] -= float(np.mean(y_w[bm]))
-
-            ks_w, d2_w, d3_w, d4_w, m8_w, lk_w = (
-                ks_arr[win_mask], d2_arr[win_mask], d3_arr[win_mask],
-                d4_arr[win_mask], m8_arr[win_mask], lnk_arr[win_mask],
-            )
-            X_w = np.column_stack([np.ones(n_win), ks_w, d2_w, d3_w, d4_w, m8_w, lk_w])
-            t_idx = list(range(n_win))
-            rng.shuffle(t_idx)
-            ts = max(20, int(n_win * 0.80))
-            c_w, _, _, _ = np.linalg.lstsq(X_w[t_idx[:ts]], y_w[t_idx[:ts]], rcond=None)
-            p_w = X_w[t_idx[ts:]] @ c_w
-            yw_va = y_w[t_idx[ts:]]
-            ss_w = float(np.sum((yw_va - float(np.mean(y_w[t_idx[:ts]]))) ** 2)) or 1.0
-            r2_sci_oos = 1.0 - float(np.sum((yw_va - p_w) ** 2)) / ss_w
-
-            def _corr(a, b):
-                return float(np.corrcoef(a, b)[0, 1]) if (np.std(a) > 1e-6 and np.std(b) > 1e-6) else 0.0
-
-            r_ks = _corr(ks_w, y_w)
-            r_d3 = _corr(d3_w, y_w)
-            r_d4 = _corr(d4_w, y_w)
-            beta_m8 = float(c_w[5])
-
-            auto_cal: dict | None = None
-            if r2_sci_oos >= 0.15 and n_win >= 80:
-                dm8 = -0.06 if beta_m8 > 0.045 else (0.05 if beta_m8 < -0.045 else 0.0)
-                t_b3 = 1.35 if r_d3 < -0.22 else (1.15 if r_d3 < -0.10 else 0.85)
-                t_b4 = 1.15 if r_d4 < -0.10 else (0.85 if r_d4 < -0.04 else 0.45)
-                t_g3 = 0.45 if r_d3 < -0.22 else (0.30 if r_d3 < -0.10 else 0.18)
-                t_g4 = 0.35 if r_d4 < -0.12 else (0.22 if r_d4 < -0.05 else 0.10)
-                auto_cal = {
-                    "top_bit": top_bit,
-                    "n_obs": n_win,
-                    "oos_r2": round(r2_sci_oos, 4),
-                    "beta_m8": round(beta_m8, 4),
-                    "delta_m8_scale": dm8,
-                    "target_b3_weight": t_b3,
-                    "target_b4_weight": t_b4,
-                    "target_b3_gamma": t_g3,
-                    "target_b4_gamma": t_g4,
-                    "applied": False,
-                }
-
-            f_sci = {
-                "target": f"quadband_scientist_{top_bit}b",
-                "formula": (
-                    f"r(ks)={r_ks:+.3f}, r(B3)={r_d3:+.3f}, r(B4)={r_d4:+.3f}, "
-                    f"m8_bias={beta_m8:+.3f}, OOS_R2={r2_sci_oos:.3f} (N={n_win})"
-                ),
-                "val_score": round(max(r2_sci_oos, r_ks * r_ks), 4),
-                "verified": 1 if (r2_sci_oos >= 0.15 or abs(r_d3) >= 0.18) else 0,
-            }
-            if auto_cal is not None:
-                f_sci["auto_calibration"] = auto_cal
-            findings.append(f_sci)
-
-        # Law 3: Public `n mod 8` Failure Asymmetry Monitor across frontier keys
-        front_all = [r for r in atlas_rows if int(float(r.get("bits", 0))) >= (top_bit - 5) and str(r.get("n", "")).isdigit()]
-        if len(front_all) >= 60:
-            n15 = [r for r in front_all if (int(r["n"]) & 7) in (1, 5)]
-            n37 = [r for r in front_all if (int(r["n"]) & 7) in (3, 7)]
-            f15 = sum(1 for r in n15 if str(r.get("outcome", "")) == "FAILED")
-            f37 = sum(1 for r in n37 if str(r.get("outcome", "")) == "FAILED")
-            r15 = f15 / max(1, len(n15))
-            r37 = f37 / max(1, len(n37))
-            asym = r37 / max(0.005, r15)
+            # Law 1: De-Confounded Joint Subexponential + 4-Band Law (80/20 OOS)
+            A_tr = np.column_stack([np.ones(len(tr_idx)), bits_arr[tr_idx], ks_arr[tr_idx], d2_arr[tr_idx], d3_arr[tr_idx], d4_arr[tr_idx]])
+            A_va = np.column_stack([np.ones(len(va_idx)), bits_arr[va_idx], ks_arr[va_idx], d2_arr[va_idx], d3_arr[va_idx], d4_arr[va_idx]])
+            coef, _, _, _ = np.linalg.lstsq(A_tr, log_p[tr_idx], rcond=None)
+            pred_va = A_va @ coef
+            y_va = log_p[va_idx]
+            ss_tot = float(np.sum((y_va - float(np.mean(log_p[tr_idx]))) ** 2)) or 1.0
+            r2_joint = 1.0 - float(np.sum((y_va - pred_va) ** 2)) / ss_tot
+            dbl_bits = math.log(2.0) / max(1e-4, float(coef[1])) if float(coef[1]) > 1e-4 else 999.0
             findings.append({
-                "target": f"mod8_failure_asymmetry_{top_bit}b",
+                "target": "siqs_log_polys_quadband_law",
                 "formula": (
-                    f"fail(n%8 in 3,7)={r37*100:.1f}% ({f37}/{len(n37)}) vs "
-                    f"fail(n%8 in 1,5)={r15*100:.1f}% ({f15}/{len(n15)}) [{asym:.1f}x]"
+                    f"ln(polys_intr)={coef[0]:.2f}+{coef[1]:.4f}*b "
+                    f"{coef[2]:+.3f}*ks {coef[3]:+.2f}*d2 {coef[4]:+.2f}*d3 {coef[5]:+.2f}*d4 (2x/{dbl_bits:.1f}b)"
                 ),
-                "val_score": round(min(1.0, abs(r37 - r15) * 10.0), 4),
-                "verified": 1 if (f37 + f15 >= 8 and r37 > r15 + 0.025) else 0,
+                "val_score": round(r2_joint, 4),
+                "verified": 1 if r2_joint > 0.25 else 0,
             })
 
-    # Law 4: Active Self-Discovered MDL Formula Brain Summary (from equation_lab.py)
+            # Law 2: De-Confounded Within-Bit 4-Band + Mod-8 Pattern Scientist Audit (with Auto-Calibration!)
+            top_bit = int(np.max(bits_arr))
+            win_mask = bits_arr >= (top_bit - 5)
+            n_win = int(np.sum(win_mask))
+            if n_win >= 50:
+                b_w = bits_arr[win_mask]
+                y_w = log_p[win_mask].copy()
+                for bv in np.unique(b_w):
+                    bm = b_w == bv
+                    y_w[bm] -= float(np.mean(y_w[bm]))
+
+                ks_w, d2_w, d3_w, d4_w, m8_w, lk_w = (
+                    ks_arr[win_mask], d2_arr[win_mask], d3_arr[win_mask],
+                    d4_arr[win_mask], m8_arr[win_mask], lnk_arr[win_mask],
+                )
+                X_w = np.column_stack([np.ones(n_win), ks_w, d2_w, d3_w, d4_w, m8_w, lk_w])
+                t_idx = list(range(n_win))
+                rng.shuffle(t_idx)
+                ts = max(20, int(n_win * 0.80))
+                c_w, _, _, _ = np.linalg.lstsq(X_w[t_idx[:ts]], y_w[t_idx[:ts]], rcond=None)
+                p_w = X_w[t_idx[ts:]] @ c_w
+                yw_va = y_w[t_idx[ts:]]
+                ss_w = float(np.sum((yw_va - float(np.mean(y_w[t_idx[:ts]]))) ** 2)) or 1.0
+                r2_sci_oos = 1.0 - float(np.sum((yw_va - p_w) ** 2)) / ss_w
+
+                def _corr(a, b):
+                    return float(np.corrcoef(a, b)[0, 1]) if (np.std(a) > 1e-6 and np.std(b) > 1e-6) else 0.0
+
+                r_ks = _corr(ks_w, y_w)
+                r_d3 = _corr(d3_w, y_w)
+                r_d4 = _corr(d4_w, y_w)
+                beta_m8 = float(c_w[5])
+
+                auto_cal: dict | None = None
+                if r2_sci_oos >= 0.20 and n_win >= 80:
+                    dm8 = -0.06 if beta_m8 > 0.045 else (0.05 if beta_m8 < -0.045 else 0.0)
+                    t_b3 = 1.30 if r_d3 < -0.22 else (1.10 if r_d3 < -0.10 else 0.85)
+                    t_b4 = 1.05 if r_d4 < -0.10 else (0.75 if r_d4 < -0.04 else 0.45)
+                    t_g3 = 0.40 if r_d3 < -0.22 else (0.28 if r_d3 < -0.10 else 0.16)
+                    t_g4 = 0.30 if r_d4 < -0.12 else (0.18 if r_d4 < -0.05 else 0.10)
+                    auto_cal = {
+                        "top_bit": top_bit,
+                        "n_obs": n_win,
+                        "oos_r2": round(r2_sci_oos, 4),
+                        "beta_m8": round(beta_m8, 4),
+                        "delta_m8_scale": dm8,
+                        "target_b3_weight": t_b3,
+                        "target_b4_weight": t_b4,
+                        "target_b3_gamma": t_g3,
+                        "target_b4_gamma": t_g4,
+                        "applied": False,
+                    }
+
+                f_sci = {
+                    "target": f"quadband_scientist_{top_bit}b",
+                    "formula": (
+                        f"r(ks)={r_ks:+.3f}, r(B3)={r_d3:+.3f}, r(B4)={r_d4:+.3f}, "
+                        f"m8_bias={beta_m8:+.3f}, OOS_R2={r2_sci_oos:.3f} (N={n_win})"
+                    ),
+                    "val_score": round(max(r2_sci_oos, r_ks * r_ks), 4),
+                    "verified": 1 if (r2_sci_oos >= 0.20 or abs(r_d3) >= 0.18) else 0,
+                }
+                if auto_cal is not None:
+                    f_sci["auto_calibration"] = auto_cal
+                findings.append(f_sci)
+
+            # Law 3: Public `n mod 8` Failure Asymmetry Monitor across frontier keys
+            front_all = [r for r in atlas_rows if int(float(r.get("bits", 0))) >= (top_bit - 5) and str(r.get("n", "")).isdigit()]
+            if len(front_all) >= 60:
+                n15 = [r for r in front_all if (int(r["n"]) & 7) in (1, 5)]
+                n37 = [r for r in front_all if (int(r["n"]) & 7) in (3, 7)]
+                f15 = sum(1 for r in n15 if str(r.get("outcome", "")) == "FAILED")
+                f37 = sum(1 for r in n37 if str(r.get("outcome", "")) == "FAILED")
+                r15 = f15 / max(1, len(n15))
+                r37 = f37 / max(1, len(n37))
+                asym = r37 / max(0.005, r15)
+                findings.append({
+                    "target": f"mod8_failure_asymmetry_{top_bit}b",
+                    "formula": (
+                        f"fail(n%8 in 3,7)={r37*100:.1f}% ({f37}/{len(n37)}) vs "
+                        f"fail(n%8 in 1,5)={r15*100:.1f}% ({f15}/{len(n15)}) [{asym:.1f}x]"
+                    ),
+                    "val_score": round(min(1.0, abs(r37 - r15) * 10.0), 4),
+                    "verified": 1 if (f37 + f15 >= 8 and r37 > r15 + 0.025) else 0,
+                })
+
+    # Law 4: Active v16.0 3-Channel MDL Formula Brain Summary (from equation_lab.py)
     if EVOLVED_FORMULA_PATH.exists():
         try:
             pack = json.loads(EVOLVED_FORMULA_PATH.read_text(encoding="utf-8"))
-            if isinstance(pack, dict) and pack.get("verified"):
+            if isinstance(pack, dict) and pack.get("verified") and str(pack.get("version", "")).startswith("16."):
                 tlaw = pack.get("tail_risk_law") or {}
+                blaw = pack.get("blindspot_law") or {}
                 findings.append({
                     "target": "mdl_formula_brain_active",
                     "formula": (
                         f"effort={pack.get('expression','')} (OOS_R2={float(pack.get('oos_r2',0.0)):.3f}) | "
-                        f"tail={tlaw.get('expr','none')} (r={float(tlaw.get('val_r',0.0)):.3f})"
+                        f"tail={tlaw.get('expr','none')} (r={float(tlaw.get('val_r',0.0)):.3f}) | "
+                        f"blind={blaw.get('expr','none')} (r={float(blaw.get('val_r',0.0)):.3f})"
                     ),
                     "val_score": round(float(pack.get("oos_r2", 0.0)), 4),
                     "verified": 1,
@@ -1281,14 +1301,14 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
         except Exception:
             pass
 
-    # Law 5: Engine share & v15_l2 / v14_quad / v13_bucket / v12_turbo adoption summary
+    # Law 5: Engine share & v16_sge / v15_l2 / v14_quad / v13_bucket adoption summary
     n_tot = len(atlas_rows)
     siqs_share = len(siqs_rows) / max(1, n_tot)
+    v16_cnt = sum(1 for r in siqs_rows if "v16" in str(r.get("method_used", "")))
     v15_cnt = sum(1 for r in siqs_rows if "v15" in str(r.get("method_used", "")))
     v14_cnt = sum(1 for r in siqs_rows if "v14" in str(r.get("method_used", "")))
     v13_cnt = sum(1 for r in siqs_rows if "v13" in str(r.get("method_used", "")))
-    v12_cnt = sum(1 for r in siqs_rows if "v12" in str(r.get("method_used", "")))
-    tag_summary = f"{v15_cnt} v15_l2, {v14_cnt} v14_quad, {v13_cnt} v13_bucket, {v12_cnt} v12_turbo"
+    tag_summary = f"{v16_cnt} v16_sge, {v15_cnt} v15_l2, {v14_cnt} v14_quad, {v13_cnt} v13_bucket"
     findings.append({
         "target": "hyper_siqs_dominance",
         "formula": f"siqs_win_share={siqs_share*100:.1f}% ({tag_summary}) across {n_tot} cataloged keys",
