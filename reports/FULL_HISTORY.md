@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `227` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `11232` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `229` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `11376` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,8 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #229 | **202b** | 72 | -0.200 | 99.6% | 94.4% | **100.0%** | `+5.6%` | `1586.3->1306.7` | `0 k/s` | Saved | UP! | `{"siqs_c128_v15_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #228 | **201b** | 72 | -0.188 | 99.6% | 97.2% | **100.0%** | `+2.8%` | `1586.2->1305.6` | `0 k/s` | Saved | UP! | `{"siqs_c128_v15_2lp": 69, "ml_cipher_lap_root": 3}` |
 | #227 | **200b** | 72 | -0.320 | 99.6% | 97.2% | **100.0%** | `+2.8%` | `1500.7->1315.3` | `0 k/s` | Saved | UP! | `{"siqs_c128_v15_2lp": 72}` |
 | #226 | **199b** | 72 | -0.249 | 99.6% | 98.6% | **100.0%** | `+1.4%` | `1387.0->1221.4` | `0 k/s` | Saved | UP! | `{"siqs_c128_v15_2lp": 70, "ml_cipher_lap_root": 2}` |
 | #225 | **198b** | 72 | -1.819 | 99.6% | 90.3% | **91.7%** | `+1.4%` | `1641.9->1568.4` | `0 k/s` | Saved | UP! | `{"budget_exhausted": 6, "siqs_c128_v14_2lp": 65, "ml_cipher_lap_root": 1}` |

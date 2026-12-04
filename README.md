@@ -2,9 +2,9 @@
 
 <!-- CAPACITY_START -->
 ### Live Blind Decryptor Capacity (Auto-Updated Bit-by-Bit)
-- **Verified AI Stage:** Up to **`201-bit` RSA** (`n <= 3,213,876,088,517,980,551,083,924,184,682,325,205,044,405,987,565,585,670,602,751`, ~`61` digits)
+- **Verified AI Stage:** Up to **`203-bit` RSA** (`n <= 12,855,504,354,071,922,204,335,696,738,729,300,820,177,623,950,262,342,682,411,007`, ~`62` digits)
 - **Max Secret Text:** **`25 UTF-8 char(s) (or 37 B42)`** (Standard Big-Endian UTF-8 default)
-- **Max Raw Integer Message:** **`<= 1,606,938,044,258,990,275,541,962,092,341,162,602,522,202,993,782,792,835,301,375`**
+- **Max Raw Integer Message:** **`<= 6,427,752,177,035,961,102,167,848,369,364,650,410,088,811,975,131,171,341,205,503`**
 <!-- CAPACITY_END -->
 
 ## How to Run in GitHub Actions
