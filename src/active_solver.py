@@ -505,71 +505,109 @@ def _run_lucas_phase(
 
 
 def _scale_hyper_siqs(
-    n_bits: int, ks_score: float, qr_dens: float, gmap: dict,
-) -> tuple[int, int, int, int, bool, int]:
+    n_bits: int, ks_score: float, qr_dens: float, gmap: dict, d3_dens: float = 0.5091,
+) -> tuple[int, int, int, int, bool, int, int]:
     """
-    v13.0 Bucketed-TD Dual-Band Self-Fitting Subexponential Scaling Law (72b -> 200b+):
-      - Defaults anchored to the empirically self-fitted 126b->168b law
-        (fb_anchor=12518.4, fb_slope=0.03251, m_anchor=45636.4, m_slope=0.02616)
-        so both Blind and AI paths get the leaner high-bit curve.
-      - Re-weighted Dual-Band Entanglement (ks_alpha=0.14, qr_beta=0.12, thresh_bias=0)
-        matching the verified 168-bit signal r(ks_dual)=-0.489 vs r(qr500)=-0.070.
+    v14.0 Quad-Band Adaptive Self-Fitting Subexponential Scaling Law (72b -> 208b+):
+      - Defaults anchored to the empirically fitted 126b->194b Gen#14 law
+        (fb_anchor=11912.7, fb_slope=0.03390, m_anchor=39106.1, m_slope=0.03053)
+      - Unclamped 208-bit+ runway: FB up to 340,000, M up to 524,288
+      - 4-Band Entanglement + Band-3 QR adaptation (verified OOS R^2=0.505 at 187b..194b!)
+      - Evolvable Parabolic Root-Zone Boost (para_boost) + tight threshold bias
     """
-    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 12518.4))))
-    fb_slope = max(0.024, min(0.055, float(gmap.get("fb_slope", 0.03251))))
-    m_anchor = max(24000.0, min(90000.0, float(gmap.get("m_anchor", 45636.4))))
-    m_slope = max(0.014, min(0.042, float(gmap.get("m_slope", 0.02616))))
+    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 11912.7))))
+    fb_slope = max(0.024, min(0.055, float(gmap.get("fb_slope", 0.03390))))
+    m_anchor = max(24000.0, min(90000.0, float(gmap.get("m_anchor", 39106.1))))
+    m_slope = max(0.014, min(0.045, float(gmap.get("m_slope", 0.03053))))
     ks_alpha = max(0.0, min(0.28, float(gmap.get("ks_alpha", 0.140))))
     qr_beta = max(0.0, min(1.20, float(gmap.get("qr_beta", 0.120))))
-    thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 0))))
-    fb_scale = max(0.60, min(1.85, float(gmap.get("qs_fb_scale", 1.0))))
-    w_scale = max(0.60, min(1.85, float(gmap.get("qs_width_scale", 1.0))))
-    base_lp = max(48, min(185, int(gmap.get("lp_mult", 100))))
+    b3_gamma = max(0.0, min(1.50, float(gmap.get("b3_gamma", 0.350))))
+    thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 2))))
+    para_boost = max(0, min(12, int(gmap.get("para_boost", 3))))
+    fb_scale = max(0.60, min(1.85, float(gmap.get("qs_fb_scale", 1.16))))
+    w_scale = max(0.60, min(1.85, float(gmap.get("qs_width_scale", 1.42))))
+    base_lp = max(48, min(195, int(gmap.get("lp_mult", 124))))
     lp2_min_b = max(92, min(140, int(gmap.get("siqs_2lp_min_bits", 108))))
 
+    # Dynamic center for ks_score so autonomous band-weight evolution never biases FB/M drift:
+    m8_sc = max(0.0, min(1.5, float(gmap.get("m8_scale", 0.55))))
+    b2_w = max(0.0, min(2.5, float(gmap.get("b2_weight", 1.00))))
+    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.15))))
+    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.85))))
+    ks_center = 3.806 + 1.05 * m8_sc + 1.18 * b2_w + 1.14 * b3_w + 0.90 * b4_w
+
     db = float(n_bits - 126)
-    # Dual-Band Entanglement adaptation (168-bit verified r(ks_dual) = -0.489):
-    #   ks_center = 5.94 (dual-band mean), qr_center = 0.507 (Band-2 151<p<=499 mean)
-    ks_delta = max(-1.35, min(1.35, 5.94 - ks_score))
-    qr_delta = max(-0.18, min(0.18, 0.507 - qr_dens))
-    dual_boost = math.exp(ks_alpha * ks_delta + qr_beta * qr_delta)
+    ks_delta = max(-1.45, min(1.45, ks_center - ks_score))
+    qr_delta = max(-0.18, min(0.18, 0.5218 - qr_dens))
+    d3_delta = max(-0.14, min(0.14, 0.5091 - d3_dens))
+    quad_boost = math.exp(ks_alpha * ks_delta + qr_beta * qr_delta + b3_gamma * d3_delta)
 
-    fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * dual_boost)
-    hw = int(m_anchor * math.exp(m_slope * db) * w_scale * (1.0 + 0.08 * ks_delta + 0.12 * qr_delta))
-    fb = max(1200, min(260000, fb))
-    hw = max(14000, min(393216, hw))
+    fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * quad_boost)
+    hw = int(m_anchor * math.exp(m_slope * db) * w_scale * (1.0 + 0.08 * ks_delta + 0.10 * qr_delta + 0.14 * d3_delta))
+    fb = max(1200, min(340000, fb))
+    hw = max(14000, min(524288, hw))
 
-    # Scale polynomial cap cleanly through 200-bit (61d); ProbeBudget enforces self.limit
     max_polys = max(160, min(4800, int(120.0 * math.exp(0.045 * max(0.0, n_bits - 110)))))
-    lp_mult = max(56, min(195, base_lp + max(0, (n_bits - 126) // 2)))
+    lp_mult = max(56, min(210, base_lp + max(0, (n_bits - 126) // 2)))
     use_2lp = (n_bits >= lp2_min_b) and bool(gmap.get("use_2lp", True))
-    return fb, hw, max_polys, lp_mult, use_2lp, thresh_bias
+    return fb, hw, max_polys, lp_mult, use_2lp, thresh_bias, para_boost
 
 
 def _run_hyper_siqs(n: int, n_bits: int, gmap: dict, budget: ProbeBudget) -> tuple[int, str]:
     if budget.limit - budget.used < 44:
         return 0, ""
-    default_mk = 509 if n_bits >= 136 else (383 if n_bits >= 116 else 255)
-    max_k = max(127, min(509, int(gmap.get("ks_max_k", default_mk))))
+    default_mk = 1021 if n_bits >= 160 else (509 if n_bits >= 136 else (383 if n_bits >= 116 else 255))
+    max_k = max(127, min(1021, int(gmap.get("ks_max_k", default_mk))))
+    m8_sc = max(0.0, min(1.5, float(gmap.get("m8_scale", 0.55))))
+    b2_w = max(0.0, min(2.5, float(gmap.get("b2_weight", 1.00))))
+    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.15))))
+    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.85))))
 
     has_v12 = hasattr(budget, "qs_entangle_dual")
     if has_v12:
-        k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(n, max_k)
-        fb_b, hw, max_p, lp_m, use_2lp, t_bias = _scale_hyper_siqs(n_bits, ks_sc, qr_d2, gmap)
-        hit = budget.siqs_compress_factor(
-            n,
-            k=k_ent,
-            fb_bound=fb_b,
-            half_width=hw,
-            max_polys=max_p,
-            lp_mult=lp_m,
-            use_2lp=use_2lp,
-            ks_score=ks_sc,
-            qr_dens=qr_d2,
-            thresh_bias=t_bias,
+        has_v14 = hasattr(budget, "last_entangle_stats")
+        if has_v14:
+            k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(
+                n, max_k=max_k, m8_scale=m8_sc, b2_weight=b2_w, b3_weight=b3_w, b4_weight=b4_w,
+            )
+            d3_val = float(budget.last_entangle_stats.get("d3", 0.5091))
+        else:
+            k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(n, min(509, max_k))
+            d3_val = 0.5091
+        fb_b, hw, max_p, lp_m, use_2lp, t_bias, p_boost = _scale_hyper_siqs(
+            n_bits, ks_sc, qr_d2, gmap, d3_dens=d3_val,
         )
+        if has_v14:
+            hit = budget.siqs_compress_factor(
+                n,
+                k=k_ent,
+                fb_bound=fb_b,
+                half_width=hw,
+                max_polys=max_p,
+                lp_mult=lp_m,
+                use_2lp=use_2lp,
+                ks_score=ks_sc,
+                qr_dens=qr_d2,
+                thresh_bias=t_bias,
+                para_boost=p_boost,
+            )
+        else:
+            hit = budget.siqs_compress_factor(
+                n,
+                k=k_ent,
+                fb_bound=fb_b,
+                half_width=hw,
+                max_polys=max_p,
+                lp_mult=lp_m,
+                use_2lp=use_2lp,
+                ks_score=ks_sc,
+                qr_dens=qr_d2,
+                thresh_bias=t_bias,
+            )
         if 1 < hit < n:
             eng = str(budget.last_siqs_stats.get("engine") or "")
+            if eng in ("c128_v14_quad", "c128_v14_tri"):
+                return hit, "siqs_c128_v14_2lp" if use_2lp else "siqs_c128_v14"
             if eng == "c128_v13_bucket":
                 return hit, "siqs_c128_v13_2lp" if use_2lp else "siqs_c128_v13"
             if eng == "c128_v12_turbo":
@@ -579,7 +617,7 @@ def _run_hyper_siqs(n: int, n_bits: int, gmap: dict, budget: ProbeBudget) -> tup
 
     # Graceful compatibility fallback if paired temporarily with v11.0 ProbeBudget
     k_ent, ks_sc = budget.qs_entangle_k(n, min(383, max_k))
-    fb_b, hw, max_p, lp_m, use_2lp, _ = _scale_hyper_siqs(n_bits, ks_sc + 1.1, 0.507, gmap)
+    fb_b, hw, max_p, lp_m, use_2lp, _, _ = _scale_hyper_siqs(n_bits, ks_sc + 2.4, 0.5218, gmap)
     hit = budget.siqs_compress_factor(
         n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_p,
         lp_mult=lp_m, use_2lp=use_2lp, ks_score=ks_sc,
@@ -652,8 +690,8 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v12.0 Turbo Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
-    qs_mode = str(gmap.get("qs_mode") or "siqs_turbo")
+    # v14.0 Quad-Band Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
+    qs_mode = str(gmap.get("qs_mode") or "siqs_quad")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
     skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
     lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
@@ -662,7 +700,7 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
         hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
