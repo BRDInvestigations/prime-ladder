@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `174` | Total Decrypt Runs: `12` | Discovery Atlas Keys: `7560` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `179` | Total Decrypt Runs: `12` | Discovery Atlas Keys: `7920` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -20,6 +20,11 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #179 | **154b** | 72 | -0.769 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `330.8->304.6` | `2 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
+| #178 | **153b** | 72 | -0.129 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `291.3->291.0` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #177 | **152b** | 72 | -0.322 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `298.9->289.9` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #176 | **151b** | 72 | -0.692 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `288.9->288.4` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #175 | **150b** | 72 | -0.293 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `241.6->237.4` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
 | #174 | **149b** | 72 | -0.193 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `246.0->245.7` | `5 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
 | #173 | **148b** | 72 | -0.208 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `227.6->222.0` | `5 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
 | #172 | **147b** | 72 | -0.412 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `212.7->206.7` | `6 k/s` | Saved | UP! | `{"siqs_c128_2lp": 68, "ml_cipher_lap_root": 4}` |

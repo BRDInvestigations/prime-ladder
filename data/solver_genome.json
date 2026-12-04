@@ -74,9 +74,9 @@
   },
   "arch_bandit": {
     "HYPER_2LP1_fb1.0_lp95": {
-      "trials": 24,
-      "acc_sum": 24.0,
-      "probe_sum": 5797.8
+      "trials": 29,
+      "acc_sum": 29.0,
+      "probe_sum": 7209.1
     }
   },
   "engine_bandit": {
@@ -116,9 +116,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 142,
-      "wins": 142,
-      "probe_sum": 568.0
+      "trials": 157,
+      "wins": 157,
+      "probe_sum": 628.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -156,9 +156,9 @@
       "probe_sum": 805300.0
     },
     "siqs_c128_2lp": {
-      "trials": 1678,
-      "wins": 1678,
-      "probe_sum": 417248.0
+      "trials": 2023,
+      "wins": 2023,
+      "probe_sum": 518802.0
     }
   },
   "sigma_bandit": {
@@ -199,7 +199,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 78,
+      "trials": 83,
       "reward": 5.2083
     },
     "109": {
@@ -267,15 +267,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 77,
+      "trials": 82,
       "reward": 5.125
     },
     "23": {
-      "trials": 77,
+      "trials": 82,
       "reward": 5.125
     },
     "11": {
-      "trials": 77,
+      "trials": 82,
       "reward": 5.125
     },
     "29": {
@@ -310,20 +310,20 @@
   "formula_findings": [
     {
       "target": "siqs_log_probes_scaling_law",
-      "formula": "ln(probes) = 9.125 + -0.0167*bits -0.275*ks_entangle (doubles/6931.5b)",
-      "val_score": 0.1677,
-      "verified": 1
+      "formula": "ln(probes) = 7.728 + -0.0062*bits -0.287*ks_entangle (doubles/6931.5b)",
+      "val_score": 0.115,
+      "verified": 0
     },
     {
-      "target": "ks_entangle_signal_149b",
-      "formula": "corr(ks_entangle_k383, ln(probes)) = -0.512 (N=137 keys)",
-      "val_score": 0.2622,
+      "target": "ks_entangle_signal_154b",
+      "formula": "corr(ks_entangle_k383, ln(probes)) = -0.436 (N=137 keys)",
+      "val_score": 0.1897,
       "verified": 1
     },
     {
       "target": "hyper_siqs_dominance",
-      "formula": "siqs_win_share=97.4% across 1000 cataloged keys",
-      "val_score": 0.974,
+      "formula": "siqs_win_share=96.6% across 1000 cataloged keys",
+      "val_score": 0.966,
       "verified": 1
     }
   ],
@@ -410,5 +410,5 @@
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9722
+  "last_siqs_win_share": 0.9306
 }
