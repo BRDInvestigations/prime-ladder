@@ -1,22 +1,22 @@
 {
-  "version": "12.0-turbo-dualband-auto",
-  "generation": 11,
-  "bits_tuned_for": 168,
-  "phase_order": "siqs_turbo",
-  "qs_mode": "siqs_turbo",
+  "version": "13.0-bucket-td-dualband-auto",
+  "generation": 12,
+  "bits_tuned_for": 178,
+  "phase_order": "siqs_bucket",
+  "qs_mode": "siqs_bucket",
   "qs_min_bits": 72,
   "siqs_min_bits": 92,
   "siqs_2lp_min_bits": 108,
   "use_2lp": true,
   "skip_ecm_above_bits": 96,
   "ks_max_k": 509,
-  "fb_anchor": 12518.4,
-  "fb_slope": 0.03251,
-  "m_anchor": 45636.4,
-  "m_slope": 0.02616,
-  "ks_alpha": 0.07,
-  "qr_beta": 0.45,
-  "thresh_bias": -2,
+  "fb_anchor": 12636.8,
+  "fb_slope": 0.03225,
+  "m_anchor": 45800.2,
+  "m_slope": 0.02607,
+  "ks_alpha": 0.14,
+  "qr_beta": 0.12,
+  "thresh_bias": 0,
   "qs_fb_scale": 1.0,
   "qs_width_scale": 1.0,
   "lp_mult": 100,
@@ -60,14 +60,11 @@
     89
   ],
   "best_accuracy": 1.0,
-  "best_avg_probes": 657.0,
-  "stall_count": 1,
+  "best_avg_probes": 1197.2,
+  "stall_count": 0,
   "underperform_streak": 0,
   "prev_champion": null,
-  "tested_signatures": [
-    "M=siqs_t|2lp=1|fb=0.88|w=0.92|lp=100|tb=-2|fs=0.0326|ms=0.0262|ka=0.07|qb=0.45",
-    "M=siqs_t|2lp=1|fb=1.08|w=1.16|lp=100|tb=-2|fs=0.0326|ms=0.0262|ka=0.07|qb=0.45"
-  ],
+  "tested_signatures": [],
   "scaling_memory": {
     "126": {
       "bits": 126,
@@ -216,21 +213,121 @@
       "m_eff": 136935.9,
       "lp_mult": 100,
       "thresh_bias": -2
+    },
+    "169": {
+      "bits": 169,
+      "acc": 1.0,
+      "avg_probes": 707.6,
+      "est_polys": 713.4,
+      "fb_eff": 50659.6,
+      "m_eff": 140553.1,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "170": {
+      "bits": 170,
+      "acc": 1.0,
+      "avg_probes": 809.7,
+      "est_polys": 797.0,
+      "fb_eff": 52294.4,
+      "m_eff": 144218.0,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "171": {
+      "bits": 171,
+      "acc": 1.0,
+      "avg_probes": 817.7,
+      "est_polys": 805.2,
+      "fb_eff": 53993.9,
+      "m_eff": 148006.2,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "172": {
+      "bits": 172,
+      "acc": 1.0,
+      "avg_probes": 827.6,
+      "est_polys": 862.7,
+      "fb_eff": 55745.5,
+      "m_eff": 151933.7,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "173": {
+      "bits": 173,
+      "acc": 1.0,
+      "avg_probes": 977.8,
+      "est_polys": 953.8,
+      "fb_eff": 57558.4,
+      "m_eff": 155942.2,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "174": {
+      "bits": 174,
+      "acc": 1.0,
+      "avg_probes": 996.9,
+      "est_polys": 972.9,
+      "fb_eff": 59440.6,
+      "m_eff": 160037.1,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "175": {
+      "bits": 175,
+      "acc": 1.0,
+      "avg_probes": 1011.4,
+      "est_polys": 1016.2,
+      "fb_eff": 61370.6,
+      "m_eff": 164224.0,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "176": {
+      "bits": 176,
+      "acc": 1.0,
+      "avg_probes": 1071.8,
+      "est_polys": 1047.8,
+      "fb_eff": 63383.4,
+      "m_eff": 168592.9,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "177": {
+      "bits": 177,
+      "acc": 0.9861,
+      "avg_probes": 1113.5,
+      "est_polys": 1108.1,
+      "fb_eff": 65453.7,
+      "m_eff": 173070.1,
+      "lp_mult": 100,
+      "thresh_bias": 0
+    },
+    "178": {
+      "bits": 178,
+      "acc": 1.0,
+      "avg_probes": 1197.2,
+      "est_polys": 1190.1,
+      "fb_eff": 67584.3,
+      "m_eff": 177658.8,
+      "lp_mult": 100,
+      "thresh_bias": 0
     }
   },
   "empirical_scaling": {
-    "tiers_logged": 15,
+    "tiers_logged": 25,
     "min_bits": 126,
-    "max_bits": 168,
-    "poly_slope_per_bit": 0.05491,
-    "poly_doubling_bits": 12.62,
-    "polys_at_126b": 69.0
+    "max_bits": 178,
+    "poly_slope_per_bit": 0.05481,
+    "poly_doubling_bits": 12.65,
+    "polys_at_126b": 69.2
   },
   "arch_bandit": {
-    "TURBO_2LP1_fb1.0_w1.0_tb-2": {
-      "trials": 14,
-      "acc_sum": 14.0,
-      "probe_sum": 7047.7
+    "BKT13_2LP1_fb1.0_w1.0_tb0": {
+      "trials": 10,
+      "acc_sum": 9.9861,
+      "probe_sum": 9531.2
     }
   },
   "engine_bandit": {
@@ -250,9 +347,9 @@
       "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 208,
+      "trials": 209,
       "wins": 0,
-      "probe_sum": 420667.0
+      "probe_sum": 422715.0
     },
     "ecm_wave1": {
       "trials": 30,
@@ -270,9 +367,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 191,
-      "wins": 191,
-      "probe_sum": 1080.0
+      "trials": 206,
+      "wins": 206,
+      "probe_sum": 1358.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -318,6 +415,11 @@
       "trials": 974,
       "wins": 974,
       "probe_sum": 506988.0
+    },
+    "siqs_c128_v13_2lp": {
+      "trials": 704,
+      "wins": 704,
+      "probe_sum": 683920.0
     }
   },
   "sigma_bandit": {
@@ -358,7 +460,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 97,
+      "trials": 107,
       "reward": 5.2083
     },
     "109": {
@@ -426,15 +528,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 96,
+      "trials": 106,
       "reward": 5.125
     },
     "23": {
-      "trials": 96,
+      "trials": 106,
       "reward": 5.125
     },
     "11": {
-      "trials": 96,
+      "trials": 106,
       "reward": 5.125
     },
     "29": {
@@ -469,20 +571,20 @@
   "formula_findings": [
     {
       "target": "siqs_log_polys_dualband_law",
-      "formula": "ln(polys) = -0.397 + 0.0522*bits -0.292*ks_dual -0.28*qr500 (doubles/13.3b)",
-      "val_score": 0.5164,
+      "formula": "ln(polys) = -1.352 + 0.0561*bits -0.226*ks_dual -0.45*qr500 (doubles/12.4b)",
+      "val_score": 0.5567,
       "verified": 1
     },
     {
-      "target": "dual_band_entangle_168b",
-      "formula": "r(ks_dual)=-0.489, r(qr500)=-0.070, OOS_R2=0.100 (N=138 keys)",
-      "val_score": 0.2387,
+      "target": "dual_band_entangle_178b",
+      "formula": "r(ks_dual)=-0.428, r(qr500)=-0.270, OOS_R2=0.206 (N=140 keys)",
+      "val_score": 0.2063,
       "verified": 1
     },
     {
       "target": "hyper_siqs_dominance",
-      "formula": "siqs_win_share=96.6% (966 v12_turbo) across 1000 cataloged keys",
-      "val_score": 0.966,
+      "formula": "siqs_win_share=97.5% (704 v13_bucket, 271 v12_turbo) across 1000 cataloged keys",
+      "val_score": 0.975,
       "verified": 1
     }
   ],
@@ -574,8 +676,16 @@
       "prac_acc": 0.0,
       "test_acc": 0.0,
       "test_probes": 0.0
+    },
+    {
+      "gen": 12,
+      "bits": 168,
+      "mutation": "AUTO_UPGRADE_v13.0_BucketTD_UniversalSWAR_DualBand",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9444
+  "last_siqs_win_share": 0.9861
 }
