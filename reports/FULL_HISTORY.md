@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `213` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `10224` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `219` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `10656` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,12 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #219 | **192b** | 72 | -0.160 | 99.6% | 34.7% | **93.1%** | `+58.3%` | `1954.1->1560.3` | `1 k/s` | Saved | UP! | `{"ml_cipher_lap_root": 1, "siqs_c128_v13_2lp": 66, "budget_exhausted": 5}` |
+| #218 | **191b** | 72 | -0.482 | 99.6% | 50.0% | **94.4%** | `+44.4%` | `1825.2->1503.3` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 64, "ml_cipher_lap_root": 4, "budget_exhausted": 4}` |
+| #217 | **190b** | 72 | -0.791 | 99.7% | 58.3% | **93.1%** | `+34.7%` | `1860.1->1503.5` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 65, "budget_exhausted": 5, "ml_cipher_lap_root": 2}` |
+| #216 | **189b** | 72 | -0.072 | 99.6% | 62.5% | **91.7%** | `+29.2%` | `1753.2->1430.2` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 61, "budget_exhausted": 6, "ml_cipher_lap_root": 5}` |
+| #215 | **188b** | 72 | -0.202 | 99.6% | 77.8% | **93.1%** | `+15.3%` | `1780.9->1514.6` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 66, "budget_exhausted": 5, "ml_cipher_lap_root": 1}` |
+| #214 | **187b** | 72 | -0.910 | 99.7% | 79.2% | **95.8%** | `+16.7%` | `1686.8->1411.1` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 66, "ml_cipher_lap_root": 3, "budget_exhausted": 3}` |
 | #213 | **186b** | 72 | -0.201 | 99.6% | 84.7% | **97.2%** | `+12.5%` | `1645.8->1389.3` | `2 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 70, "budget_exhausted": 2}` |
 | #212 | **185b** | 72 | -0.140 | 99.6% | 86.1% | **98.6%** | `+12.5%` | `1564.2->1306.9` | `2 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 68, "budget_exhausted": 1, "ml_cipher_lap_root": 3}` |
 | #211 | **184b** | 72 | -0.481 | 99.6% | 91.7% | **91.7%** | `+0.0%` | `1529.7->1531.8` | `2 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 66, "budget_exhausted": 6}` |
