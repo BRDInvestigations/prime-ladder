@@ -5,6 +5,7 @@ import math
 import random
 import subprocess
 import sys
+import sqlite3
 import tempfile
 from fractions import Fraction
 from pathlib import Path
@@ -45,6 +46,13 @@ METERED_BUDGET_METHODS = {
 }
 FORBIDDEN_SECRET_KEYS = {"p", "q", "d", "phi", "m", "k_laps", "kd_wrap"}
 STRATEGY_PATH = Path("src/ml_strategies.py")
+EVOLVED_FORMULA_PATH = Path("data/evolved_formula.json")
+ATLAS_DB_PATH = Path("data/rsa_lab.db")
+
+try:
+    import probe_budget as _pb
+except Exception:
+    _pb = None
 FAIR_PROBE_LIMIT = 2048
 MAX_HEAVY_OPS_PER_LOOP = 18
 
@@ -252,8 +260,11 @@ class SealedChallengeVault:
                     "e": pub["e"], "n": pub["n"], "c": pub["c"],
                     "ml_hint_summary": (
                         f"elim={hint.get('crossed_off_pct', 0.0):.1f}%, "
-                        f"sq_k={hint.get('squfof_multipliers', [])[:3]}, "
-                        f"lucas_P={hint.get('lucas_seeds', [])[:2]}"
+                        + (
+                            f"comp_z={float(hint['compression_z']):+.2f}, tail_z={float(hint.get('tail_risk_z', 0.0)):+.2f}"
+                            if "compression_z" in hint
+                            else f"sq_k={hint.get('squfof_multipliers', [])[:3]}, lucas_P={hint.get('lucas_seeds', [])[:2]}"
+                        )
                     ),
                     "method_used": tag,
                     "probes_used": used,
@@ -497,8 +508,389 @@ def _safe_corr(x: np.ndarray, y: np.ndarray) -> float:
     return 0.0 if math.isnan(val) else abs(val)
 
 
-def evolve_public_equations(bits: int, train_records: list[dict], val_records: list[dict], seed: int = 42) -> list[dict]:
-    """Out-of-the-Box Genetic Equation Evolver (£0.00 API) — 2048-bit safe."""
+_SYM_UN_OPS = {
+    "log1p": lambda a: np.log1p(np.abs(a)),
+    "sq":    lambda a: np.clip(a, -50.0, 50.0) ** 2,
+    "sqrt":  lambda a: np.sqrt(np.abs(a) + 1e-9),
+    "inv":   lambda a: 1.0 / (np.abs(a) + 0.25),
+}
+_SYM_BIN_OPS = {
+    "+":       lambda a, b: a + b,
+    "-":       lambda a, b: a - b,
+    "*":       lambda a, b: np.clip(a, -50.0, 50.0) * np.clip(b, -50.0, 50.0),
+    "/+":      lambda a, b: a / (np.abs(b) + 0.20),
+    "diff_sq": lambda a, b: np.clip(a - b, -50.0, 50.0) ** 2,
+}
+
+
+def _eval_sym_tree_vec(tree, mat: dict[str, np.ndarray]) -> np.ndarray:
+    kind = tree[0]
+    if kind == "var":
+        return mat[tree[1]]
+    if kind == "un":
+        return _SYM_UN_OPS[tree[1]](_eval_sym_tree_vec(tree[2], mat))
+    return _SYM_BIN_OPS[tree[1]](_eval_sym_tree_vec(tree[2], mat), _eval_sym_tree_vec(tree[3], mat))
+
+
+def _eval_sym_tree_scalar(tree, feat: dict[str, float]) -> float:
+    kind = tree[0]
+    if kind == "var":
+        return float(feat.get(tree[1], 0.0))
+    if kind == "un":
+        a = _eval_sym_tree_scalar(tree[2], feat)
+        op = tree[1]
+        if op == "log1p":
+            return math.log1p(abs(a))
+        if op == "sq":
+            a = max(-50.0, min(50.0, a))
+            return a * a
+        if op == "sqrt":
+            return math.sqrt(abs(a) + 1e-9)
+        return 1.0 / (abs(a) + 0.25)
+    a = _eval_sym_tree_scalar(tree[2], feat)
+    b = _eval_sym_tree_scalar(tree[3], feat)
+    op = tree[1]
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "*":
+        return max(-50.0, min(50.0, a)) * max(-50.0, min(50.0, b))
+    if op == "/+":
+        return a / (abs(b) + 0.20)
+    d = max(-50.0, min(50.0, a - b))
+    return d * d
+
+
+def _sym_tree_str(tree) -> str:
+    kind = tree[0]
+    if kind == "var":
+        return str(tree[1])
+    if kind == "un":
+        return f"{tree[1]}({_sym_tree_str(tree[2])})"
+    return f"({_sym_tree_str(tree[2])} {tree[1]} {_sym_tree_str(tree[3])})"
+
+
+def _sym_tree_size(tree) -> int:
+    if tree[0] == "var":
+        return 1
+    if tree[0] == "un":
+        return 1 + _sym_tree_size(tree[2])
+    return 1 + _sym_tree_size(tree[2]) + _sym_tree_size(tree[3])
+
+
+def _sym_tree_to_json(tree):
+    if tree[0] == "var":
+        return ["var", str(tree[1])]
+    if tree[0] == "un":
+        return ["un", str(tree[1]), _sym_tree_to_json(tree[2])]
+    return ["bin", str(tree[1]), _sym_tree_to_json(tree[2]), _sym_tree_to_json(tree[3])]
+
+
+def _signed_corr(x: np.ndarray, y: np.ndarray) -> float:
+    if len(x) < 8 or not np.all(np.isfinite(x)):
+        return 0.0
+    sx, sy = float(np.std(x)), float(np.std(y))
+    if sx < 1e-9 or sy < 1e-9:
+        return 0.0
+    c = float(np.corrcoef(x, y)[0, 1])
+    return 0.0 if math.isnan(c) else c
+
+
+def _evolve_mdl_single(
+    mat: dict[str, np.ndarray],
+    y: np.ndarray,
+    tr_idx: np.ndarray,
+    va_idx: np.ndarray,
+    seed: int = 42,
+    gens: int = 5,
+    pop_size: int = 84,
+) -> dict | None:
+    """
+    Minimum-Description-Length (MDL) Symbolic Regression:
+    Penalizes tree size alongside correlation so genetic search invents compact,
+    generalizable laws (e.g. `inv((ks_quad + d1))`, `inv(sq(ks_quad))`) and validates
+    them strictly on the unseen 20% holdout split.
+    """
+    rg = random.Random(seed)
+    tr_m = {k: v[tr_idx] for k, v in mat.items()}
+    va_m = {k: v[va_idx] for k, v in mat.items()}
+    y_tr, y_va = y[tr_idx], y[va_idx]
+    tkeys = list(mat.keys())
+    u_ops = list(_SYM_UN_OPS.keys())
+    b_ops = list(_SYM_BIN_OPS.keys())
+
+    pop: list = [("var", k) for k in tkeys]
+    while len(pop) < pop_size:
+        if rg.random() < 0.22:
+            pop.append(("un", rg.choice(u_ops), ("var", rg.choice(tkeys))))
+        else:
+            k1, k2 = rg.sample(tkeys, 2)
+            pop.append(("bin", rg.choice(b_ops), ("var", k1), ("var", k2)))
+
+    def _rank(trees):
+        scored = []
+        seen = set()
+        for t in trees:
+            s = _sym_tree_str(t)
+            if s in seen:
+                continue
+            seen.add(s)
+            sz = _sym_tree_size(t)
+            if sz > 9:
+                continue
+            v_tr = _eval_sym_tree_vec(t, tr_m)
+            r = _signed_corr(v_tr, y_tr)
+            mdl = abs(r) - 0.006 * max(0, sz - 1)
+            scored.append((mdl, abs(r), r, sz, t, v_tr))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return scored
+
+    scored = _rank(pop)
+    for _ in range(gens):
+        elites = [x[4] for x in scored[:14]]
+        nxt = list(elites)
+        for et in elites[:9]:
+            for _ in range(4):
+                if rg.random() < 0.22 and _sym_tree_size(et) <= 6:
+                    nxt.append(("un", rg.choice(u_ops), et))
+                elif rg.random() < 0.65 and _sym_tree_size(et) <= 7:
+                    kn = rg.choice(tkeys)
+                    nxt.append(("bin", rg.choice(b_ops), et, ("var", kn)) if rg.random() < 0.5 else ("bin", rg.choice(b_ops), ("var", kn), et))
+                else:
+                    ot = rg.choice(elites)
+                    if _sym_tree_size(et) + _sym_tree_size(ot) + 1 <= 9:
+                        nxt.append(("bin", rg.choice(b_ops), et, ot))
+        for _ in range(16):
+            k1, k2 = rg.sample(tkeys, 2)
+            nxt.append(("bin", rg.choice(b_ops), ("var", k1), ("var", k2)))
+        scored = _rank(nxt)
+
+    best_out = None
+    best_key = (-1e9, -1e9)
+    for _, _, r_tr, sz, t, v_tr in scored[:8]:
+        v_va = _eval_sym_tree_vec(t, va_m)
+        r_va = _signed_corr(v_va, y_va)
+        if r_tr * r_va <= 0.0:
+            continue
+        mu_x = float(np.mean(v_tr))
+        sd_x = float(np.std(v_tr)) or 1.0
+        z_tr = (v_tr - mu_x) / sd_x
+        z_va = (v_va - mu_x) / sd_x
+        slope = float(np.cov(z_tr, y_tr, bias=True)[0, 1])
+        intercept = float(np.mean(y_tr))
+        pred_va = intercept + slope * z_va
+        ss_tot = float(np.sum((y_va - intercept) ** 2)) or 1.0
+        oos_r2 = 1.0 - float(np.sum((y_va - pred_va) ** 2)) / ss_tot
+        cand_key = (oos_r2, abs(r_va))
+        if cand_key > best_key:
+            best_key = cand_key
+            best_out = {
+                "expr": _sym_tree_str(t),
+                "tree": _sym_tree_to_json(t),
+                "nodes": sz,
+                "train_r": round(abs(r_tr), 4),
+                "val_r": round(abs(r_va), 4),
+                "oos_r2": round(oos_r2, 4),
+                "mu": round(mu_x, 6),
+                "sd": round(sd_x, 6),
+                "sign": 1.0 if slope >= 0.0 else -1.0,
+                "slope": round(slope, 6),
+                "intercept": round(intercept, 6),
+                "pred_tr": intercept + slope * z_tr,
+                "pred_va": pred_va,
+            }
+    return best_out
+
+
+def _load_frontier_siqs_rows(db_path: Path = ATLAS_DB_PATH, limit: int = 420) -> list[dict]:
+    """Reads recent cataloged SIQS/frontier rows directly from SQLite for symbolic physics evolution."""
+    if not db_path.exists():
+        return []
+    try:
+        conn = sqlite3.connect(str(db_path))
+        cur = conn.cursor()
+        rows = cur.execute(
+            "SELECT bits, outcome, method_used, probes_used, n FROM number_discovery_atlas "
+            "WHERE (method_used LIKE 'siqs_%' OR outcome = 'FAILED') AND bits >= 110 "
+            "ORDER BY obs_id DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+        conn.close()
+        return [
+            {"bits": int(b), "outcome": str(o), "method_used": str(m), "probes_used": float(p or 2048.0), "n": str(n)}
+            for b, o, m, p, n in rows
+            if str(n).isdigit() and float(p or 0.0) > 24.0
+        ]
+    except Exception:
+        return []
+
+
+def _load_active_evolved_formula(path: Path = EVOLVED_FORMULA_PATH) -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(obj, dict) and obj.get("verified") and isinstance(obj.get("compression_law"), dict):
+            return obj
+    except Exception:
+        pass
+    return None
+
+
+def _eval_formula_pack(pack: dict, feat: dict[str, float]) -> tuple[float, float]:
+    """Evaluates verified evolved compression & tail-risk laws on a single key's public smoothness features."""
+    comp_z = 0.0
+    law1 = pack.get("compression_law")
+    if isinstance(law1, dict) and law1.get("tree"):
+        v1 = _eval_sym_tree_scalar(law1["tree"], feat)
+        z1 = (v1 - float(law1.get("mu", 0.0))) / max(1e-6, float(law1.get("sd", 1.0)))
+        comp_z = float(law1.get("sign", 1.0)) * z1
+        law2 = pack.get("residual_law")
+        if isinstance(law2, dict) and law2.get("tree") and float(law2.get("blend_w", 0.0)) > 0.0:
+            v2 = _eval_sym_tree_scalar(law2["tree"], feat)
+            z2 = (v2 - float(law2.get("mu", 0.0))) / max(1e-6, float(law2.get("sd", 1.0)))
+            bw = max(0.0, min(0.45, float(law2["blend_w"])))
+            comp_z = (1.0 - bw) * comp_z + bw * (float(law2.get("sign", 1.0)) * z2)
+    comp_z = max(-2.5, min(2.5, comp_z))
+
+    tail_z = 0.0
+    tlaw = pack.get("tail_risk_law")
+    if isinstance(tlaw, dict) and tlaw.get("tree"):
+        vt = _eval_sym_tree_scalar(tlaw["tree"], feat)
+        zt = (vt - float(tlaw.get("mu", 0.0))) / max(1e-6, float(tlaw.get("sd", 1.0)))
+        tail_z = max(-2.0, min(3.0, float(tlaw.get("sign", 1.0)) * zt))
+    return round(comp_z, 4), round(tail_z, 4)
+
+
+def evolve_public_equations(
+    bits: int,
+    train_records: list[dict],
+    val_records: list[dict],
+    seed: int = 42,
+    db_path: Path = ATLAS_DB_PATH,
+    formula_path: Path = EVOLVED_FORMULA_PATH,
+) -> list[dict]:
+    """
+    v15.0 Self-Discovering MDL Compression Formula Brain (£0.00 API):
+      - For high-bit frontier tiers (bits >= 110) with >= 80 cataloged SIQS keys:
+          1. Extracts 15 strictly public smoothness features via Native C (`probe_budget`)
+          2. Evolves compact MDL symbolic laws for:
+               (a) `siqs_compression_effort` (within-bit ln(polys) residual, + Stage-2 orthogonal residual law!)
+               (b) `siqs_hard_tail_risk` (FAILED / >=1750p risk predictor!)
+          3. Validates strictly on an unseen 80/20 holdout split and auto-exports verified
+             laws to `data/evolved_formula.json` so `active_solver.py` deploys them live!
+      - For low-bit tiers (bits < 110) or fresh DBs: falls back cleanly to ratio/prime evolution.
+    """
+    if bits >= 110 and _pb is not None and hasattr(_pb, "extract_smoothness_features"):
+        atlas_rows = _load_frontier_siqs_rows(db_path=db_path, limit=420)
+        if len(atlas_rows) >= 80:
+            feats_list, bits_l, y_logp, y_tail = [], [], [], []
+            for r in atlas_rows:
+                try:
+                    f = _pb.extract_smoothness_features(int(r["n"]))
+                except Exception:
+                    continue
+                b_v = int(r["bits"])
+                p_v = float(r["probes_used"])
+                polys = max(1.0, (p_v - 24.0) / (2.0 if b_v < 145 else 1.0))
+                feats_list.append(f)
+                bits_l.append(b_v)
+                y_logp.append(math.log(polys))
+                y_tail.append(1.0 if (r["outcome"] == "FAILED" or p_v >= 1750.0) else 0.0)
+
+            if len(feats_list) >= 80:
+                bits_arr = np.array(bits_l, dtype=int)
+                y_res = np.array(y_logp, dtype=float)
+                for bv in np.unique(bits_arr):
+                    bm = bits_arr == bv
+                    y_res[bm] -= float(np.mean(y_res[bm]))
+                y_tail_arr = np.array(y_tail, dtype=float)
+
+                term_names = [k for k in feats_list[0].keys() if k != "best_k"]
+                mat = {k: np.array([f[k] for f in feats_list], dtype=float) for k in term_names}
+
+                rng = random.Random(seed + bits * 31)
+                idx = list(range(len(feats_list)))
+                rng.shuffle(idx)
+                sp = int(len(idx) * 0.80)
+                tr_idx, va_idx = np.array(idx[:sp]), np.array(idx[sp:])
+
+                law1 = _evolve_mdl_single(mat, y_res, tr_idx, va_idx, seed=seed + bits * 13)
+                law_res2 = None
+                if law1 is not None and law1["oos_r2"] >= 0.12:
+                    # Stage-2 Orthogonal Residual Discovery: hunt for a 2nd independent law on what Law 1 missed!
+                    rem_y = y_res.copy()
+                    rem_y[tr_idx] = y_res[tr_idx] - law1["pred_tr"]
+                    rem_y[va_idx] = y_res[va_idx] - law1["pred_va"]
+                    cand2 = _evolve_mdl_single(mat, rem_y, tr_idx, va_idx, seed=seed + bits * 29, gens=4, pop_size=64)
+                    if cand2 is not None and cand2["expr"] != law1["expr"] and cand2["oos_r2"] >= 0.03:
+                        # Check combined OOS R^2 strictly on validation!
+                        comb_va = law1["pred_va"] + 0.35 * cand2["pred_va"]
+                        ss_tot = float(np.sum((y_res[va_idx] - float(np.mean(y_res[tr_idx]))) ** 2)) or 1.0
+                        r2_comb = 1.0 - float(np.sum((y_res[va_idx] - comb_va) ** 2)) / ss_tot
+                        if r2_comb > law1["oos_r2"] + 0.008:
+                            cand2["blend_w"] = 0.28
+                            cand2["combined_oos_r2"] = round(r2_comb, 4)
+                            law_res2 = cand2
+
+                law_tail = _evolve_mdl_single(mat, y_tail_arr, tr_idx, va_idx, seed=seed + bits * 47, gens=4, pop_size=72)
+
+                discovered: list[dict] = []
+                if law1 is not None:
+                    expr_disp = law1["expr"]
+                    eff_r2 = law1["oos_r2"]
+                    if law_res2 is not None:
+                        expr_disp = f"{law1['expr']} + 0.28*{law_res2['expr']}"
+                        eff_r2 = law_res2["combined_oos_r2"]
+                    ver1 = 1 if (law1["val_r"] >= 0.25 and eff_r2 >= 0.15) else 0
+                    save_evolved_equation(bits, "python_mdl_genetic", "siqs_compression_effort", expr_disp, law1["train_r"], law1["val_r"], ver1)
+                    discovered.append({
+                        "target_name": "siqs_compression_effort",
+                        "expression": expr_disp,
+                        "train_score": law1["train_r"],
+                        "test_score": law1["val_r"],
+                        "oos_r2": eff_r2,
+                        "verified": ver1,
+                    })
+
+                    # Auto-export verified formula pack for live closed-loop solver deployment!
+                    if ver1:
+                        def _strip(d):
+                            return {k: v for k, v in d.items() if k not in ("pred_tr", "pred_va")}
+                        pack = {
+                            "version": "15.0-mdl-formula-brain",
+                            "bits": int(bits),
+                            "n_obs": len(feats_list),
+                            "verified": 1,
+                            "expression": expr_disp,
+                            "oos_r2": eff_r2,
+                            "compression_law": _strip(law1),
+                            "residual_law": _strip(law_res2) if law_res2 is not None else None,
+                            "tail_risk_law": _strip(law_tail) if (law_tail is not None and law_tail["val_r"] >= 0.20) else None,
+                        }
+                        try:
+                            formula_path.parent.mkdir(parents=True, exist_ok=True)
+                            formula_path.write_text(json.dumps(pack, indent=2), encoding="utf-8")
+                        except Exception:
+                            pass
+
+                if law_tail is not None:
+                    ver_t = 1 if (law_tail["val_r"] >= 0.22 and law_tail["oos_r2"] >= 0.05) else 0
+                    save_evolved_equation(bits, "python_mdl_genetic", "siqs_hard_tail_risk", law_tail["expr"], law_tail["train_r"], law_tail["val_r"], ver_t)
+                    discovered.append({
+                        "target_name": "siqs_hard_tail_risk",
+                        "expression": law_tail["expr"],
+                        "train_score": law_tail["train_r"],
+                        "test_score": law_tail["val_r"],
+                        "oos_r2": law_tail["oos_r2"],
+                        "verified": ver_t,
+                    })
+
+                if discovered:
+                    return discovered
+
+    # Legacy low-bit (<110b) or empty-atlas fallback
     rng = random.Random(seed + bits * 31)
     tr_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in train_records]
     va_terms = [_public_terminals({"e": r["e"], "n": r["n"], "c": r["c"]}) for r in val_records]
@@ -561,8 +953,6 @@ def evolve_public_equations(bits: int, train_records: list[dict], val_records: l
             "verified": verified,
         })
     return discovered
-
-
 def _ratio_quantiles_to_multipliers(q15: float, q50: float, q85: float, count: int = 18) -> list[int]:
     multipliers, seen = [], set()
     grid = np.linspace(max(0.0, q15), max(0.05, q85), 16).tolist()
@@ -776,6 +1166,7 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
         probs = clf.predict_proba(X_pub)
         bit_prob_matrices[b_idx] = probs[:, cls_list.index(1)] if 1 in cls_list else np.zeros(len(public_challenges))
 
+    formula_pack = _load_active_evolved_formula()
     hints = []
     for i, pub in enumerate(public_challenges):
         n, e, c = int(pub["n"]), int(pub["e"]), int(pub["c"])
@@ -860,6 +1251,15 @@ def predict_hints_from_public_only(models: dict, public_challenges: list[dict]) 
             "valid_a_mod12": ranked_a_mod12 if ranked_a_mod12 else list(alg_valid_a),
             "cand_laps": [0, 1, 2, 3] if float(lap_probs[i]) > 0.25 else [0],
         }
+        if formula_pack is not None and n.bit_length() >= 96 and _pb is not None and hasattr(_pb, "extract_smoothness_features"):
+            try:
+                s_feat = _pb.extract_smoothness_features(n)
+                comp_z, tail_z = _eval_formula_pack(formula_pack, s_feat)
+                base_hint["compression_z"] = comp_z
+                base_hint["tail_risk_z"] = tail_z
+                base_hint["compression_formula_expr"] = str(formula_pack.get("expression", ""))[:64]
+            except Exception:
+                pass
         try:
             refined = refine_fn(e, n, c, base_hint)
             if isinstance(refined, dict):
@@ -1055,8 +1455,10 @@ def _compute_vault_timeout_s(public_challenges: list[dict], timeout_s: int | Non
         base = 240
     elif max_bits <= 185:
         base = 420
-    else:
+    elif max_bits <= 195:
         base = 600
+    else:
+        base = 780
     # Scale gently for larger vaults, while keeping a safe floor for single-key decrypts
     scaled = int(round(base * max(1.0, n_keys / 72.0)))
     floor_s = 90 if max_bits >= 156 else 45
