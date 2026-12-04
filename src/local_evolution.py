@@ -1,17 +1,18 @@
 """
-Autonomous Local Evolution Engine (v12.0 Turbo — Dual-Band Self-Fitting Formula Brain)
+Autonomous Local Evolution Engine (v13.0 Bucketed-TD — Self-Fitting Dual-Band Formula Brain)
 Runs 100% locally (£0.00 API cost) inside GitHub Actions:
-  1. Auto-upgrades older v8.x / v9.x / v10.x / v11.x genomes to v12.0 (`12.0-turbo-dualband-auto`)
-     while preserving bandit telemetry, scaling_memory, and evolution history.
-  2. Fixes the v11.0 `bits_tuned_for` freeze: updates `bits_tuned_for` and `scaling_memory`
-     on EVERY cycle (even during 100.0% streaks) via `check_and_rollback_genome` +
-     `update_bandit_telemetry`, with proactive probe-ceiling protection above 1,450 probes.
-  3. Evolves both v12.0 Turbo SIQS parameters (`qs_fb_scale`, `qs_width_scale`, `lp_mult`,
-     `thresh_bias`, `use_2lp`, `ks_max_k`) AND the Dual-Band subexponential scaling law
-     (`fb_anchor`, `fb_slope`, `m_anchor`, `m_slope`, `ks_alpha`, `qr_beta`).
-  4. Runs normalized out-of-sample Physics Discovery over exact cataloged keys using true
-     polynomial work (eliminating the legacy 145b probe-weight cliff) and Dual-Band
-     prime entanglement (`ks_score` + Band-2 `qr_dens_500`, verified R^2 ~ 0.40 within bit tier).
+  1. Auto-upgrades older v8.x–v12.x genomes to v13.0 (`13.0-bucket-td-dualband-auto`)
+     while preserving bandit telemetry, scaling_memory, empirical_scaling, self-fitted
+     curve anchors/slopes, and evolution history.
+  2. Anchors defaults to the empirically self-fitted 126b->168b law
+     (fb_anchor=12518.4, fb_slope=0.03251, m_anchor=45636.4, m_slope=0.02616) and
+     re-weights Dual-Band Entanglement (ks_alpha=0.140, qr_beta=0.120, thresh_bias=0)
+     matching the verified 168-bit signal r(ks_dual)=-0.489 vs r(qr500)=-0.070.
+  3. Evolves both v13.0 Bucketed-TD SIQS parameters (`qs_fb_scale`, `qs_width_scale`,
+     `lp_mult`, `thresh_bias`, `use_2lp`, `ks_max_k`) AND the Dual-Band scaling curve
+     with an extended 150s tournament budget suited for 169b–200b+ vaults.
+  4. Tracks both v12_turbo and v13_bucket adoption in normalized out-of-sample Physics
+     Discovery over exact cataloged keys.
 """
 import json
 import math
@@ -21,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 GENOME_PATH = Path("data/solver_genome.json")
-GENOME_VERSION = "12.0-turbo-dualband-auto"
+GENOME_VERSION = "13.0-bucket-td-dualband-auto"
 
 _VALID_SIGMAS = (
     6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
@@ -84,26 +85,26 @@ SOLVER_GENOME_KEYS = (
 
 
 def default_genome() -> dict:
-    """v12.0 Turbo Champion (calibrated 72b..200b+ SWAR C128 + Pruned-GF2 + Dual-Band KS)."""
+    """v13.0 Bucketed-TD Champion (calibrated 72b..200b+ Universal SWAR + O(1) L1-Bucket TD)."""
     return {
         "version": GENOME_VERSION,
         "generation": 0,
-        "bits_tuned_for": 155,
-        "phase_order": "siqs_turbo",
-        "qs_mode": "siqs_turbo",
+        "bits_tuned_for": 169,
+        "phase_order": "siqs_bucket",
+        "qs_mode": "siqs_bucket",
         "qs_min_bits": 72,
         "siqs_min_bits": 92,
         "siqs_2lp_min_bits": 108,
         "use_2lp": True,
         "skip_ecm_above_bits": 96,
         "ks_max_k": 509,
-        "fb_anchor": 10600.0,
-        "fb_slope": 0.0376,
-        "m_anchor": 43000.0,
-        "m_slope": 0.0280,
-        "ks_alpha": 0.070,
-        "qr_beta": 0.45,
-        "thresh_bias": -2,
+        "fb_anchor": 12518.4,
+        "fb_slope": 0.03251,
+        "m_anchor": 45636.4,
+        "m_slope": 0.02616,
+        "ks_alpha": 0.140,
+        "qr_beta": 0.120,
+        "thresh_bias": 0,
         "qs_fb_scale": 1.0,
         "qs_width_scale": 1.0,
         "lp_mult": 100,
@@ -139,25 +140,25 @@ def default_genome() -> dict:
 def genome_signature(g: dict) -> str:
     """Compact fingerprint so the AI never repeats dead mutations."""
     return (
-        f"M={str(g.get('qs_mode', 'siqs_turbo'))[:6]}|"
+        f"M={str(g.get('qs_mode', 'siqs_bucket'))[:6]}|"
         f"2lp={int(bool(g.get('use_2lp', True)))}|"
         f"fb={round(float(g.get('qs_fb_scale', 1.0)), 2)}|"
         f"w={round(float(g.get('qs_width_scale', 1.0)), 2)}|"
         f"lp={int(g.get('lp_mult', 100))}|"
-        f"tb={int(g.get('thresh_bias', -2))}|"
-        f"fs={round(float(g.get('fb_slope', 0.0376)), 4)}|"
-        f"ms={round(float(g.get('m_slope', 0.0280)), 4)}|"
-        f"ka={round(float(g.get('ks_alpha', 0.070)), 3)}|"
-        f"qb={round(float(g.get('qr_beta', 0.45)), 2)}"
+        f"tb={int(g.get('thresh_bias', 0))}|"
+        f"fs={round(float(g.get('fb_slope', 0.03251)), 4)}|"
+        f"ms={round(float(g.get('m_slope', 0.02616)), 4)}|"
+        f"ka={round(float(g.get('ks_alpha', 0.140)), 3)}|"
+        f"qb={round(float(g.get('qr_beta', 0.120)), 2)}"
     )
 
 
 def arch_family_key(g: dict) -> str:
     return (
-        f"TURBO_2LP{int(bool(g.get('use_2lp', True)))}_"
+        f"BKT13_2LP{int(bool(g.get('use_2lp', True)))}_"
         f"fb{round(float(g.get('qs_fb_scale', 1.0)), 2)}_"
         f"w{round(float(g.get('qs_width_scale', 1.0)), 2)}_"
-        f"tb{int(g.get('thresh_bias', -2))}"
+        f"tb{int(g.get('thresh_bias', 0))}"
     )
 
 
@@ -205,7 +206,7 @@ def _infer_bits_from_loaded(loaded: dict) -> int:
 
 
 def load_genome(path: Path = GENOME_PATH) -> dict:
-    """Loads genome; automatically upgrades v8/v9/v10/v11 genomes to clean v12.0 Turbo."""
+    """Loads genome; automatically upgrades v8..v12 genomes to clean v13.0 Bucketed-TD."""
     base = default_genome()
     if path.exists():
         try:
@@ -215,20 +216,33 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                     base["engine_bandit"] = loaded.get("engine_bandit") or {}
                     base["sigma_bandit"] = loaded.get("sigma_bandit") or {}
                     base["scaling_memory"] = loaded.get("scaling_memory") or {}
+                    base["empirical_scaling"] = loaded.get("empirical_scaling") or {}
                     base["formula_findings"] = loaded.get("formula_findings") or []
+                    # Preserve already self-fitted v12.0 curve parameters when upgrading
+                    if str(loaded.get("version", "")).startswith("12."):
+                        for ck, lo_v, hi_v in (
+                            ("fb_anchor", 6500.0, 28000.0),
+                            ("fb_slope", 0.026, 0.052),
+                            ("m_anchor", 26000.0, 85000.0),
+                            ("m_slope", 0.016, 0.040),
+                        ):
+                            if ck in loaded and lo_v <= float(loaded[ck]) <= hi_v:
+                                base[ck] = float(loaded[ck])
                     hist = list(loaded.get("history") or [])
                     next_gen = int(loaded.get("generation", 0)) + 1
                     cur_bits = _infer_bits_from_loaded(loaded)
                     hist.append({
                         "gen": next_gen,
                         "bits": cur_bits,
-                        "mutation": "AUTO_UPGRADE_v12.0_Turbo_SWAR_PrunedGF2_DualBand",
+                        "mutation": "AUTO_UPGRADE_v13.0_BucketTD_UniversalSWAR_DualBand",
                         "prac_acc": 0.0,
                         "test_acc": 0.0,
                         "test_probes": 0.0,
                     })
                     base["generation"] = next_gen
                     base["bits_tuned_for"] = cur_bits
+                    base["stall_count"] = 0
+                    base["underperform_streak"] = 0
                     base["history"] = hist[-25:]
                     save_genome(base, path)
                     return base
@@ -295,7 +309,7 @@ def check_and_rollback_genome(
                         restored[k] = prev[k]
                 src_label = f"prev_champion(Gen#{prev.get('generation', 0)})"
             else:
-                src_label = "clean_v12.0_default"
+                src_label = "clean_v13.0_default"
             restored["generation"] = int(genome.get("generation", 0)) + 1
             restored["bits_tuned_for"] = int(bits)
             restored["scaling_memory"] = genome.get("scaling_memory") or {}
@@ -344,13 +358,13 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
     mem = genome.setdefault("scaling_memory", {})
     db = float(bits - 126)
     fb_eff = (
-        float(genome.get("fb_anchor", 10600.0))
-        * math.exp(float(genome.get("fb_slope", 0.0376)) * db)
+        float(genome.get("fb_anchor", 12518.4))
+        * math.exp(float(genome.get("fb_slope", 0.03251)) * db)
         * float(genome.get("qs_fb_scale", 1.0))
     )
     m_eff = (
-        float(genome.get("m_anchor", 43000.0))
-        * math.exp(float(genome.get("m_slope", 0.0280)) * db)
+        float(genome.get("m_anchor", 45636.4))
+        * math.exp(float(genome.get("m_slope", 0.02616)) * db)
         * float(genome.get("qs_width_scale", 1.0))
     )
     key = str(int(bits))
@@ -368,7 +382,7 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
             "fb_eff": round(fb_eff, 1),
             "m_eff": round(m_eff, 1),
             "lp_mult": int(genome.get("lp_mult", 100)),
-            "thresh_bias": int(genome.get("thresh_bias", -2)),
+            "thresh_bias": int(genome.get("thresh_bias", 0)),
         }
 
     # Proactive Probe-Ceiling Guard: if approaching the 2,048 fair-probe wall even while >=90%,
@@ -407,19 +421,19 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
             s_fb, i_fb = np.polyfit(b_arr, fb_arr, 1)
             s_m, i_m = np.polyfit(b_arr, m_arr, 1)
             genome["fb_anchor"] = round(
-                max(6500.0, min(28000.0, 0.80 * float(genome.get("fb_anchor", 10600.0)) + 0.20 * math.exp(float(i_fb)))),
+                max(6500.0, min(28000.0, 0.80 * float(genome.get("fb_anchor", 12518.4)) + 0.20 * math.exp(float(i_fb)))),
                 1,
             )
             genome["fb_slope"] = round(
-                max(0.026, min(0.052, 0.80 * float(genome.get("fb_slope", 0.0376)) + 0.20 * float(s_fb))),
+                max(0.026, min(0.052, 0.80 * float(genome.get("fb_slope", 0.03251)) + 0.20 * float(s_fb))),
                 5,
             )
             genome["m_anchor"] = round(
-                max(26000.0, min(85000.0, 0.80 * float(genome.get("m_anchor", 43000.0)) + 0.20 * math.exp(float(i_m)))),
+                max(26000.0, min(85000.0, 0.80 * float(genome.get("m_anchor", 45636.4)) + 0.20 * math.exp(float(i_m)))),
                 1,
             )
             genome["m_slope"] = round(
-                max(0.016, min(0.040, 0.80 * float(genome.get("m_slope", 0.0280)) + 0.20 * float(s_m))),
+                max(0.016, min(0.040, 0.80 * float(genome.get("m_slope", 0.02616)) + 0.20 * float(s_m))),
                 5,
             )
 
@@ -514,62 +528,63 @@ def generate_candidate_genomes(
     cur_fb = float(champion.get("qs_fb_scale", 1.0))
     cur_w = float(champion.get("qs_width_scale", 1.0))
     cur_lp = int(champion.get("lp_mult", 100))
-    cur_tb = int(champion.get("thresh_bias", -2))
-    cur_fs = float(champion.get("fb_slope", 0.0376))
-    cur_ms = float(champion.get("m_slope", 0.0280))
-    cur_ka = float(champion.get("ks_alpha", 0.070))
-    cur_qb = float(champion.get("qr_beta", 0.45))
+    cur_tb = int(champion.get("thresh_bias", 0))
+    cur_fs = float(champion.get("fb_slope", 0.03251))
+    cur_ms = float(champion.get("m_slope", 0.02616))
+    cur_ka = float(champion.get("ks_alpha", 0.140))
+    cur_qb = float(champion.get("qr_beta", 0.120))
 
-    # 1. Turbo Lean-Fast (tighter FB & M -> slashes per-key wall time & GF2 cost)
+    # 1. Bucket Lean-Fast (tighter FB & M -> slashes per-key wall time & GF2 cost)
     g1 = _clone()
     g1["qs_fb_scale"] = round(max(0.68, cur_fb - 0.12), 2)
     g1["qs_width_scale"] = round(max(0.74, cur_w - 0.08), 2)
-    _add(f"Turbo_LeanFast(fb={g1['qs_fb_scale']},w={g1['qs_width_scale']})", g1)
+    _add(f"Bkt13_LeanFast(fb={g1['qs_fb_scale']},w={g1['qs_width_scale']})", g1)
 
-    # 2. Turbo Wide-Sieve Push (boosts relation yield per polynomial for 170b..200b!)
+    # 2. Bucket Wide-Sieve Push (boosts relation yield per polynomial for 170b..200b!)
     g2 = _clone()
-    g2["qs_width_scale"] = round(min(1.60, cur_w + 0.16), 2)
+    g2["qs_width_scale"] = round(min(1.65, cur_w + 0.16), 2)
     g2["qs_fb_scale"] = round(min(1.65, cur_fb + 0.08), 2)
-    _add(f"Turbo_WideSieve(fb={g2['qs_fb_scale']},w={g2['qs_width_scale']})", g2)
+    _add(f"Bkt13_WideSieve(fb={g2['qs_fb_scale']},w={g2['qs_width_scale']})", g2)
 
     # 3. Deep 2-Large-Prime Graph Push (expands L1*L2 cycle closure window!)
     g3 = _clone()
     g3["use_2lp"] = True
-    g3["lp_mult"] = min(180, cur_lp + 24)
-    g3["qs_width_scale"] = round(min(1.60, cur_w + 0.10), 2)
-    _add(f"Turbo_Deep2LP(lp={g3['lp_mult']},w={g3['qs_width_scale']})", g3)
+    g3["lp_mult"] = min(185, cur_lp + 24)
+    g3["qs_width_scale"] = round(min(1.65, cur_w + 0.10), 2)
+    _add(f"Bkt13_Deep2LP(lp={g3['lp_mult']},w={g3['qs_width_scale']})", g3)
 
-    # 4. Sieve Threshold Bias Calibration (tunes SWAR hit rate vs. relation capture)
+    # 4. Sieve Threshold Bias Calibration (Universal SWAR stays active at all thresholds!)
     g4 = _clone()
-    g4["thresh_bias"] = (cur_tb - 2) if cur_tb >= 0 else (cur_tb + 2)
-    g4["thresh_bias"] = max(-6, min(4, g4["thresh_bias"]))
-    _add(f"Turbo_ThreshBias(tb={g4['thresh_bias']:+d})", g4)
+    g4["thresh_bias"] = (cur_tb + 2) if cur_tb <= 0 else (cur_tb - 2)
+    g4["thresh_bias"] = max(-4, min(6, g4["thresh_bias"]))
+    _add(f"Bkt13_ThreshBias(tb={g4['thresh_bias']:+d})", g4)
 
-    # 5. Dual-Band Entanglement Leverage (evolves ks_alpha + qr_beta jointly!)
+    # 5. Dual-Band Entanglement Leverage (focused on verified r(ks_dual) = -0.489!)
     g5 = _clone()
-    g5["ks_alpha"] = round(min(0.18, cur_ka + 0.030) if cur_ka < 0.13 else max(0.025, cur_ka - 0.030), 3)
-    g5["qr_beta"] = round(min(1.05, cur_qb + 0.20) if cur_qb < 0.80 else max(0.15, cur_qb - 0.20), 2)
+    g5["ks_alpha"] = round(min(0.24, cur_ka + 0.040) if cur_ka < 0.19 else max(0.060, cur_ka - 0.040), 3)
+    g5["qr_beta"] = round(min(0.45, cur_qb + 0.10) if cur_qb < 0.25 else max(0.04, cur_qb - 0.08), 2)
     _add(f"Formula_DualBand(ka={g5['ks_alpha']},qb={g5['qr_beta']})", g5)
 
     # 6. Steeper L_N[1/2] Formula Slope (self-evolves the exponential scaling curve!)
     g6 = _clone()
-    g6["fb_slope"] = round(min(0.050, cur_fs + 0.0022), 4)
-    g6["m_slope"] = round(min(0.038, cur_ms + 0.0020), 4)
-    _add(f"Formula_SlopeUp(fs={g6['fb_slope']},ms={g6['m_slope']})", g6)
+    g6["fb_slope"] = round(min(0.050, cur_fs + 0.0020), 5)
+    g6["m_slope"] = round(min(0.038, cur_ms + 0.0018), 5)
+    _add(f"Formula_SlopeUp(fs={g6['fb_slope']:.4f},ms={g6['m_slope']:.4f})", g6)
 
-    # 7. Flatter L_N[1/2] Formula Slope (prevents FB/GF2 bloat above 170b!)
+    # 7. Flatter L_N[1/2] Formula Slope (prevents FB/GF2 bloat above 175b!)
     g7 = _clone()
-    g7["fb_slope"] = round(max(0.027, cur_fs - 0.0022), 4)
-    g7["m_slope"] = round(max(0.018, cur_ms - 0.0018), 4)
-    _add(f"Formula_SlopeDown(fs={g7['fb_slope']},ms={g7['m_slope']})", g7)
+    g7["fb_slope"] = round(max(0.026, cur_fs - 0.0020), 5)
+    g7["m_slope"] = round(max(0.017, cur_ms - 0.0016), 5)
+    _add(f"Formula_SlopeDown(fs={g7['fb_slope']:.4f},ms={g7['m_slope']:.4f})", g7)
 
     # 8. Frontier Wildcard
     g8 = _clone()
-    g8["qs_fb_scale"] = rng.choice([0.80, 0.92, 1.0, 1.12, 1.24, 1.38])
-    g8["qs_width_scale"] = rng.choice([0.86, 1.0, 1.12, 1.24, 1.38])
-    g8["lp_mult"] = rng.choice([85, 100, 115, 130, 150, 165])
-    g8["thresh_bias"] = rng.choice([-4, -2, 0, 2])
-    g8["qr_beta"] = rng.choice([0.25, 0.45, 0.65, 0.85])
+    g8["qs_fb_scale"] = rng.choice([0.82, 0.92, 1.0, 1.12, 1.24, 1.38])
+    g8["qs_width_scale"] = rng.choice([0.88, 1.0, 1.12, 1.24, 1.38])
+    g8["lp_mult"] = rng.choice([95, 110, 125, 140, 160])
+    g8["thresh_bias"] = rng.choice([-2, 0, 2, 4])
+    g8["ks_alpha"] = rng.choice([0.10, 0.14, 0.18, 0.22])
+    g8["qr_beta"] = rng.choice([0.08, 0.12, 0.20, 0.30])
     g8["use_2lp"] = True
     _add(f"Wildcard(fb={g8['qs_fb_scale']},w={g8['qs_width_scale']},lp={g8['lp_mult']},tb={g8['thresh_bias']:+d})", g8)
 
@@ -588,7 +603,7 @@ def run_local_genome_tournament(
     bits: int,
     discovery_insights: dict | None = None,
     probe_limit: int = 2048,
-    max_eval_sec: float = 75.0,
+    max_eval_sec: float = 150.0,
     genome_path: Path = GENOME_PATH,
     blind_test: dict | None = None,
     hard_vault=None,
@@ -848,13 +863,15 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
                 "verified": 1 if (r2_dual_oos >= 0.15 or abs(corr_ks) >= 0.25) else 0,
             })
 
-    # Law 3: Engine share & v12.0 Turbo adoption summary
+    # Law 3: Engine share & v13.0 Bucketed-TD / v12.0 Turbo adoption summary
     n_tot = len(atlas_rows)
     siqs_share = len(siqs_rows) / max(1, n_tot)
+    v13_cnt = sum(1 for r in siqs_rows if "v13" in str(r.get("method_used", "")))
     v12_cnt = sum(1 for r in siqs_rows if "v12" in str(r.get("method_used", "")))
+    tag_summary = f"{v13_cnt} v13_bucket, {v12_cnt} v12_turbo" if v13_cnt > 0 else f"{v12_cnt} v12_turbo"
     findings.append({
         "target": "hyper_siqs_dominance",
-        "formula": f"siqs_win_share={siqs_share*100:.1f}% ({v12_cnt} v12_turbo) across {n_tot} cataloged keys",
+        "formula": f"siqs_win_share={siqs_share*100:.1f}% ({tag_summary}) across {n_tot} cataloged keys",
         "val_score": round(siqs_share, 4),
         "verified": 1 if siqs_share > 0.50 else 0,
     })
