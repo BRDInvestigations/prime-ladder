@@ -1,7 +1,7 @@
 {
   "version": "12.0-turbo-dualband-auto",
   "generation": 11,
-  "bits_tuned_for": 163,
+  "bits_tuned_for": 168,
   "phase_order": "siqs_turbo",
   "qs_mode": "siqs_turbo",
   "qs_min_bits": 72,
@@ -10,10 +10,10 @@
   "use_2lp": true,
   "skip_ecm_above_bits": 96,
   "ks_max_k": 509,
-  "fb_anchor": 12182.2,
-  "fb_slope": 0.03332,
-  "m_anchor": 45166.5,
-  "m_slope": 0.02646,
+  "fb_anchor": 12480.5,
+  "fb_slope": 0.0326,
+  "m_anchor": 45582.9,
+  "m_slope": 0.02619,
   "ks_alpha": 0.07,
   "qr_beta": 0.45,
   "thresh_bias": -2,
@@ -60,11 +60,14 @@
     89
   ],
   "best_accuracy": 1.0,
-  "best_avg_probes": 556.8,
-  "stall_count": 0,
+  "best_avg_probes": 679.8,
+  "stall_count": 1,
   "underperform_streak": 0,
   "prev_champion": null,
-  "tested_signatures": [],
+  "tested_signatures": [
+    "M=siqs_t|2lp=1|fb=0.88|w=0.92|lp=100|tb=-2|fs=0.0326|ms=0.0262|ka=0.07|qb=0.45",
+    "M=siqs_t|2lp=1|fb=1.08|w=1.16|lp=100|tb=-2|fs=0.0326|ms=0.0262|ka=0.07|qb=0.45"
+  ],
   "scaling_memory": {
     "126": {
       "bits": 126,
@@ -163,21 +166,61 @@
       "m_eff": 120266.1,
       "lp_mult": 100,
       "thresh_bias": -2
+    },
+    "164": {
+      "bits": 164,
+      "acc": 1.0,
+      "avg_probes": 560.9,
+      "est_polys": 552.9,
+      "fb_eff": 43212.8,
+      "m_eff": 123449.9,
+      "lp_mult": 100,
+      "thresh_bias": -2
+    },
+    "165": {
+      "bits": 165,
+      "acc": 1.0,
+      "avg_probes": 562.2,
+      "est_polys": 561.8,
+      "fb_eff": 44605.9,
+      "m_eff": 126672.5,
+      "lp_mult": 100,
+      "thresh_bias": -2
+    },
+    "166": {
+      "bits": 166,
+      "acc": 1.0,
+      "avg_probes": 625.7,
+      "est_polys": 610.5,
+      "fb_eff": 46040.8,
+      "m_eff": 130017.5,
+      "lp_mult": 100,
+      "thresh_bias": -2
+    },
+    "167": {
+      "bits": 167,
+      "acc": 1.0,
+      "avg_probes": 679.8,
+      "est_polys": 675.1,
+      "fb_eff": 47529.2,
+      "m_eff": 133412.8,
+      "lp_mult": 100,
+      "thresh_bias": -2
     }
   },
   "empirical_scaling": {
-    "tiers_logged": 10,
+    "tiers_logged": 14,
     "min_bits": 126,
-    "max_bits": 163,
-    "poly_slope_per_bit": 0.0556,
-    "poly_doubling_bits": 12.47,
-    "polys_at_126b": 68.1
+    "max_bits": 167,
+    "poly_slope_per_bit": 0.05515,
+    "poly_doubling_bits": 12.57,
+    "polys_at_126b": 68.6
   },
   "arch_bandit": {
     "TURBO_2LP1_fb1.0_w1.0_tb-2": {
-      "trials": 9,
-      "acc_sum": 9.0,
-      "probe_sum": 3962.1
+      "trials": 13,
+      "acc_sum": 13.0,
+      "probe_sum": 6390.7
     }
   },
   "engine_bandit": {
@@ -217,9 +260,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 179,
-      "wins": 179,
-      "probe_sum": 821.0
+      "trials": 187,
+      "wins": 187,
+      "probe_sum": 904.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -262,9 +305,9 @@
       "probe_sum": 518802.0
     },
     "siqs_c128_v12_2lp": {
-      "trials": 626,
-      "wins": 626,
-      "probe_sum": 285076.0
+      "trials": 906,
+      "wins": 906,
+      "probe_sum": 459860.0
     }
   },
   "sigma_bandit": {
@@ -305,7 +348,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 92,
+      "trials": 96,
       "reward": 5.2083
     },
     "109": {
@@ -373,15 +416,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 91,
+      "trials": 95,
       "reward": 5.125
     },
     "23": {
-      "trials": 91,
+      "trials": 95,
       "reward": 5.125
     },
     "11": {
-      "trials": 91,
+      "trials": 95,
       "reward": 5.125
     },
     "29": {
@@ -416,20 +459,20 @@
   "formula_findings": [
     {
       "target": "siqs_log_polys_dualband_law",
-      "formula": "ln(polys) = -1.963 + 0.0633*bits -0.334*ks_dual -0.18*qr500 (doubles/11.0b)",
-      "val_score": 0.5792,
+      "formula": "ln(polys) = -1.149 + 0.0566*bits -0.292*ks_dual -0.20*qr500 (doubles/12.2b)",
+      "val_score": 0.5389,
       "verified": 1
     },
     {
-      "target": "dual_band_entangle_163b",
-      "formula": "r(ks_dual)=-0.552, r(qr500)=-0.101, OOS_R2=0.330 (N=138 keys)",
-      "val_score": 0.3297,
+      "target": "dual_band_entangle_167b",
+      "formula": "r(ks_dual)=-0.537, r(qr500)=-0.061, OOS_R2=0.132 (N=141 keys)",
+      "val_score": 0.2879,
       "verified": 1
     },
     {
       "target": "hyper_siqs_dominance",
-      "formula": "siqs_win_share=96.3% (626 v12_turbo) across 1000 cataloged keys",
-      "val_score": 0.963,
+      "formula": "siqs_win_share=96.6% (906 v12_turbo) across 1000 cataloged keys",
+      "val_score": 0.966,
       "verified": 1
     }
   ],
@@ -524,5 +567,5 @@
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9861
+  "last_siqs_win_share": 0.9722
 }

@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `188` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `8568` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `194` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `8856` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,12 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #194 | **168b** | 72 | -0.574 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
+| #193 | **168b** | 72 | -0.365 | 0.0% | 0.0% | **0.0%** | `+0.0%` | `2048.0->2048.0` | `0 k/s` | Saved | - | `{}` |
+| #192 | **167b** | 72 | -0.391 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `654.7->679.8` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #191 | **166b** | 72 | -0.224 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `609.5->625.7` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #190 | **165b** | 72 | -0.092 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `558.0->562.2` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 69, "ml_cipher_lap_root": 3}` |
+| #189 | **164b** | 72 | -0.349 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `550.9->560.9` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 70, "ml_cipher_lap_root": 2}` |
 | #188 | **163b** | 72 | -0.400 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `558.5->556.8` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 71, "ml_cipher_lap_root": 1}` |
 | #187 | **162b** | 72 | -0.068 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `493.2->493.7` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 67, "ml_cipher_lap_root": 5}` |
 | #186 | **161b** | 72 | -0.106 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `497.4->496.9` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 72}` |
