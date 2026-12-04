@@ -1,25 +1,31 @@
 {
-  "version": "13.0-bucket-td-dualband-auto",
-  "generation": 14,
-  "bits_tuned_for": 194,
-  "phase_order": "siqs_bucket",
-  "qs_mode": "siqs_bucket",
+  "version": "14.0-quadband-scientist-auto",
+  "generation": 15,
+  "bits_tuned_for": 198,
+  "phase_order": "siqs_quad",
+  "qs_mode": "siqs_quad",
   "qs_min_bits": 72,
   "siqs_min_bits": 92,
   "siqs_2lp_min_bits": 108,
   "use_2lp": true,
   "skip_ecm_above_bits": 96,
-  "ks_max_k": 509,
-  "fb_anchor": 11912.7,
-  "fb_slope": 0.0339,
-  "m_anchor": 39106.1,
-  "m_slope": 0.03053,
+  "ks_max_k": 1021,
+  "m8_scale": 0.55,
+  "b2_weight": 1.0,
+  "b3_weight": 1.062,
+  "b4_weight": 0.959,
+  "b3_gamma": 0.29,
+  "para_boost": 3,
+  "fb_anchor": 11482.7,
+  "fb_slope": 0.03487,
+  "m_anchor": 35597.0,
+  "m_slope": 0.03303,
   "ks_alpha": 0.14,
   "qr_beta": 0.12,
-  "thresh_bias": 0,
+  "thresh_bias": 2,
   "qs_fb_scale": 1.16,
-  "qs_width_scale": 1.42,
-  "lp_mult": 124,
+  "qs_width_scale": 1.46,
+  "lp_mult": 128,
   "lucas_wheel": 630,
   "lucas_streams": 4,
   "ecm_wheel": 420,
@@ -59,79 +65,12 @@
     83,
     89
   ],
-  "best_accuracy": 0.9306,
+  "best_accuracy": 0.9167,
   "best_avg_probes": 2048.0,
   "stall_count": 0,
   "underperform_streak": 0,
-  "prev_champion": {
-    "phase_order": "siqs_bucket",
-    "qs_mode": "siqs_bucket",
-    "qs_min_bits": 72,
-    "siqs_min_bits": 92,
-    "siqs_2lp_min_bits": 108,
-    "use_2lp": true,
-    "skip_ecm_above_bits": 96,
-    "ks_max_k": 509,
-    "fb_anchor": 12164.0,
-    "fb_slope": 0.03334,
-    "m_anchor": 41523.6,
-    "m_slope": 0.02887,
-    "ks_alpha": 0.14,
-    "qr_beta": 0.12,
-    "thresh_bias": 0,
-    "qs_fb_scale": 1.08,
-    "qs_width_scale": 1.36,
-    "lp_mult": 120,
-    "lucas_wheel": 630,
-    "lucas_streams": 4,
-    "ecm_wheel": 420,
-    "lucas_b1_chunks": 30,
-    "lucas_k_max": 120,
-    "ecm_wave3_chunks": 4,
-    "ecm_k_vanguard": 60,
-    "ecm_k_batch": 60,
-    "ecm_max_extra_batches": 2,
-    "vanguard_sigmas": [
-      6,
-      23,
-      11,
-      17
-    ],
-    "batch_b_sigmas": [
-      29,
-      37,
-      7,
-      13,
-      19,
-      31
-    ],
-    "batch_c_sigmas": [
-      41,
-      43,
-      47,
-      53,
-      59,
-      61
-    ],
-    "batch_d_sigmas": [
-      67,
-      71,
-      73,
-      79,
-      83,
-      89
-    ],
-    "version": "13.0-bucket-td-dualband-auto",
-    "generation": 13
-  },
-  "tested_signatures": [
-    "M=siqs_b|2lp=1|fb=0.88|w=0.96|lp=104|tb=0|fs=0.0323|ms=0.0261|ka=0.14|qb=0.12",
-    "M=siqs_b|2lp=1|fb=1.08|w=1.2|lp=104|tb=0|fs=0.0323|ms=0.0261|ka=0.14|qb=0.12",
-    "M=siqs_b|2lp=1|fb=1.0|w=1.14|lp=128|tb=0|fs=0.0323|ms=0.0261|ka=0.14|qb=0.12",
-    "M=siqs_b|2lp=1|fb=1.0|w=1.04|lp=104|tb=2|fs=0.0323|ms=0.0261|ka=0.14|qb=0.12",
-    "M=siqs_b|2lp=1|fb=0.96|w=1.28|lp=120|tb=0|fs=0.0333|ms=0.0289|ka=0.14|qb=0.12",
-    "M=siqs_b|2lp=1|fb=1.16|w=1.52|lp=120|tb=0|fs=0.0333|ms=0.0289|ka=0.14|qb=0.12"
-  ],
+  "prev_champion": null,
+  "tested_signatures": [],
   "scaling_memory": {
     "126": {
       "bits": 126,
@@ -540,46 +479,65 @@
       "m_eff": 465335.6,
       "lp_mult": 120,
       "thresh_bias": 0
+    },
+    "195": {
+      "bits": 195,
+      "acc": 0.9861,
+      "avg_probes": 1415.4,
+      "est_polys": 1401.8,
+      "fb_eff": 143326.5,
+      "m_eff": 456461.9,
+      "lp_mult": 124,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
+    },
+    "196": {
+      "bits": 196,
+      "acc": 1.0,
+      "avg_probes": 1375.4,
+      "est_polys": 1431.2,
+      "fb_eff": 149413.9,
+      "m_eff": 480210.2,
+      "lp_mult": 124,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
+    },
+    "197": {
+      "bits": 197,
+      "acc": 0.9861,
+      "avg_probes": 1489.6,
+      "est_polys": 1457.8,
+      "fb_eff": 155838.0,
+      "m_eff": 506086.7,
+      "lp_mult": 124,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
+    },
+    "198": {
+      "bits": 198,
+      "acc": 0.9167,
+      "avg_probes": 1568.4,
+      "est_polys": 1524.2,
+      "fb_eff": 162662.4,
+      "m_eff": 533744.2,
+      "lp_mult": 124,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
     }
   },
   "empirical_scaling": {
-    "tiers_logged": 41,
+    "tiers_logged": 45,
     "min_bits": 126,
-    "max_bits": 194,
-    "poly_slope_per_bit": 0.0445,
-    "poly_doubling_bits": 15.58,
-    "polys_at_126b": 100.1
+    "max_bits": 198,
+    "poly_slope_per_bit": 0.04042,
+    "poly_doubling_bits": 17.15,
+    "polys_at_126b": 117.5
   },
   "arch_bandit": {
-    "BKT13_2LP1_fb1.0_w1.0_tb0": {
-      "trials": 16,
-      "acc_sum": 15.7916,
-      "probe_sum": 17637.9
-    },
-    "BKT13_2LP1_fb1.08_w1.2_tb0": {
+    "Q14_2LP1_fb1.16_w1.42_tb2_pb3_m80.55": {
       "trials": 4,
-      "acc_sum": 3.8472,
-      "probe_sum": 5621.9
-    },
-    "BKT13_2LP1_fb1.08_w1.24_tb0": {
-      "trials": 2,
-      "acc_sum": 1.8473,
-      "probe_sum": 2933.7
-    },
-    "BKT13_2LP1_fb1.08_w1.28_tb0": {
-      "trials": 1,
-      "acc_sum": 0.9444,
-      "probe_sum": 1503.3
-    },
-    "BKT13_2LP1_fb1.08_w1.32_tb0": {
-      "trials": 1,
-      "acc_sum": 0.9306,
-      "probe_sum": 1560.3
-    },
-    "BKT13_2LP1_fb1.16_w1.52_tb0": {
-      "trials": 2,
-      "acc_sum": 1.8334,
-      "probe_sum": 3017.5
+      "acc_sum": 3.8889,
+      "probe_sum": 5848.8
     }
   },
   "engine_bandit": {
@@ -599,9 +557,9 @@
       "probe_sum": 13344.0
     },
     "budget_exhausted": {
-      "trials": 266,
+      "trials": 274,
       "wins": 0,
-      "probe_sum": 539451.0
+      "probe_sum": 555835.0
     },
     "ecm_wave1": {
       "trials": 30,
@@ -619,9 +577,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 238,
-      "wins": 238,
-      "probe_sum": 1845.0
+      "trials": 244,
+      "wins": 244,
+      "probe_sum": 1988.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -672,6 +630,11 @@
       "trials": 1767,
       "wins": 1767,
       "probe_sum": 2204235.0
+    },
+    "siqs_c128_v14_2lp": {
+      "trials": 274,
+      "wins": 274,
+      "probe_sum": 404596.0
     }
   },
   "sigma_bandit": {
@@ -712,7 +675,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 123,
+      "trials": 127,
       "reward": 5.2083
     },
     "109": {
@@ -780,15 +743,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 122,
+      "trials": 126,
       "reward": 5.125
     },
     "23": {
-      "trials": 122,
+      "trials": 126,
       "reward": 5.125
     },
     "11": {
-      "trials": 122,
+      "trials": 126,
       "reward": 5.125
     },
     "29": {
@@ -822,22 +785,53 @@
   },
   "formula_findings": [
     {
-      "target": "siqs_log_polys_dualband_law",
-      "formula": "ln(polys) = 6.797 + 0.0089*bits -0.170*ks_dual -0.38*qr500 (doubles/77.9b)",
-      "val_score": 0.1861,
+      "target": "siqs_log_polys_quadband_law",
+      "formula": "ln(polys)=4.44+0.0257*b -0.119*ks -0.43*d2 -1.13*d3 -1.09*d4 (2x/26.9b)",
+      "val_score": 0.3002,
+      "verified": 1
+    },
+    {
+      "target": "quadband_scientist_198b",
+      "formula": "r(ks)=-0.611, r(B3)=-0.002, r(B4)=-0.111, m8_bias=-0.009, OOS_R2=0.416 (N=274)",
+      "val_score": 0.4158,
+      "verified": 1,
+      "auto_calibration": {
+        "top_bit": 198,
+        "n_obs": 274,
+        "oos_r2": 0.4158,
+        "beta_m8": -0.0093,
+        "delta_m8_scale": 0.0,
+        "target_b3_weight": 0.8,
+        "target_b4_weight": 1.1,
+        "target_b3_gamma": 0.15,
+        "applied": true
+      }
+    },
+    {
+      "target": "mod8_failure_asymmetry_198b",
+      "formula": "fail(n%8 in 3,7)=5.4% (11/205) vs fail(n%8 in 1,5)=4.0% (9/227) [1.4x]",
+      "val_score": 0.1401,
       "verified": 0
     },
     {
-      "target": "dual_band_entangle_194b",
-      "formula": "r(ks_dual)=-0.607, r(qr500)=-0.272, OOS_R2=0.191 (N=128 keys)",
-      "val_score": 0.3684,
+      "target": "hyper_siqs_dominance",
+      "formula": "siqs_win_share=92.0% (274 v14_quad, 646 v13_bucket, 0 v12_turbo) across 1000 cataloged keys",
+      "val_score": 0.92,
       "verified": 1
+    }
+  ],
+  "scientist_log": [
+    {
+      "bits": 197,
+      "oos_r2": 0.1596,
+      "n_obs": 275,
+      "updates": "b4:0.85->0.91, g3:0.35->0.34"
     },
     {
-      "target": "hyper_siqs_dominance",
-      "formula": "siqs_win_share=91.5% (915 v13_bucket, 0 v12_turbo) across 1000 cataloged keys",
-      "val_score": 0.915,
-      "verified": 1
+      "bits": 198,
+      "oos_r2": 0.4158,
+      "n_obs": 274,
+      "updates": "b3:1.15->1.06, b4:0.91->0.96, g3:0.34->0.29"
     }
   ],
   "history": [
@@ -952,8 +946,16 @@
       "prac_acc": 0.9444,
       "test_acc": 0.9028,
       "test_probes": 1467.9
+    },
+    {
+      "gen": 15,
+      "bits": 194,
+      "mutation": "AUTO_UPGRADE_v14.0_QuadBand_Scientist_AntiFreeze",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
   ],
   "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9167
+  "last_siqs_win_share": 0.9028
 }

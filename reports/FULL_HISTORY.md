@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `221` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `10800` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `225` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `11088` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,10 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #225 | **198b** | 72 | -1.819 | 99.6% | 90.3% | **91.7%** | `+1.4%` | `1641.9->1568.4` | `0 k/s` | Saved | UP! | `{"budget_exhausted": 6, "siqs_c128_v14_2lp": 65, "ml_cipher_lap_root": 1}` |
+| #224 | **197b** | 72 | -0.335 | 99.6% | 97.2% | **98.6%** | `+1.4%` | `1546.1->1489.6` | `0 k/s` | Saved | UP! | `{"siqs_c128_v14_2lp": 71, "budget_exhausted": 1}` |
+| #223 | **196b** | 72 | -0.523 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `1413.7->1375.4` | `1 k/s` | Saved | UP! | `{"siqs_c128_v14_2lp": 68, "ml_cipher_lap_root": 4}` |
+| #222 | **195b** | 72 | -0.339 | 99.6% | 98.6% | **98.6%** | `+0.0%` | `1442.0->1415.4` | `1 k/s` | Saved | UP! | `{"siqs_c128_v14_2lp": 70, "budget_exhausted": 1, "ml_cipher_lap_root": 1}` |
 | #221 | **194b** | 72 | -0.368 | 99.7% | 25.0% | **93.1%** | `+68.1%` | `1992.4->1553.2` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 66, "budget_exhausted": 5, "ml_cipher_lap_root": 1}` |
 | #220 | **193b** | 72 | -0.255 | 99.6% | 31.9% | **90.3%** | `+58.3%` | `1897.7->1464.3` | `1 k/s` | Saved | UP! | `{"siqs_c128_v13_2lp": 62, "ml_cipher_lap_root": 3, "budget_exhausted": 7}` |
 | #219 | **192b** | 72 | -0.160 | 99.6% | 34.7% | **93.1%** | `+58.3%` | `1954.1->1560.3` | `1 k/s` | Saved | UP! | `{"ml_cipher_lap_root": 1, "siqs_c128_v13_2lp": 66, "budget_exhausted": 5}` |
