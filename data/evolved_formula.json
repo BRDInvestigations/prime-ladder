@@ -1,0 +1,102 @@
+{
+  "version": "15.0-mdl-formula-brain",
+  "bits": 199,
+  "n_obs": 420,
+  "verified": 1,
+  "expression": "log1p(sq(ks_quad)) + 0.28*(ln_k - (d2 + (w4 diff_sq ln_k)))",
+  "oos_r2": 0.4281,
+  "compression_law": {
+    "expr": "log1p(sq(ks_quad))",
+    "tree": [
+      "un",
+      "log1p",
+      [
+        "un",
+        "sq",
+        [
+          "var",
+          "ks_quad"
+        ]
+      ]
+    ],
+    "nodes": 3,
+    "train_r": 0.6748,
+    "val_r": 0.6058,
+    "oos_r2": 0.3499,
+    "mu": 4.093388,
+    "sd": 0.115901,
+    "sign": -1.0,
+    "slope": -0.124188,
+    "intercept": -0.001043
+  },
+  "residual_law": {
+    "expr": "(ln_k - (d2 + (w4 diff_sq ln_k)))",
+    "tree": [
+      "bin",
+      "-",
+      [
+        "var",
+        "ln_k"
+      ],
+      [
+        "bin",
+        "+",
+        [
+          "var",
+          "d2"
+        ],
+        [
+          "bin",
+          "diff_sq",
+          [
+            "var",
+            "w4"
+          ],
+          [
+            "var",
+            "ln_k"
+          ]
+        ]
+      ]
+    ],
+    "nodes": 7,
+    "train_r": 0.4437,
+    "val_r": 0.4739,
+    "oos_r2": 0.233,
+    "mu": -0.938139,
+    "sd": 2.142346,
+    "sign": 1.0,
+    "slope": 0.060266,
+    "intercept": 0.0,
+    "blend_w": 0.28,
+    "combined_oos_r2": 0.4281
+  },
+  "tail_risk_law": {
+    "expr": "sqrt((ks_quad /+ ks_quad))",
+    "tree": [
+      "un",
+      "sqrt",
+      [
+        "bin",
+        "/+",
+        [
+          "var",
+          "ks_quad"
+        ],
+        [
+          "var",
+          "ks_quad"
+        ]
+      ]
+    ],
+    "nodes": 4,
+    "train_r": 0.3929,
+    "val_r": 0.4211,
+    "oos_r2": 0.1783,
+    "mu": 0.987203,
+    "sd": 0.000724,
+    "sign": -1.0,
+    "slope": -0.160383,
+    "intercept": 0.21131
+  }
+}
