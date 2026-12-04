@@ -3,54 +3,13 @@
   "bits": 206,
   "n_obs": 420,
   "verified": 1,
-  "expression": "(b43_ratio - sqrt(inv((d3 - ln_k))))",
-  "oos_r2": 0.1819,
+  "expression": "inv((ks_quad - sqrt(ln_k)))",
+  "oos_r2": 0.3814,
   "compression_law": {
-    "expr": "(b43_ratio - sqrt(inv((d3 - ln_k))))",
+    "expr": "inv((ks_quad - sqrt(ln_k)))",
     "tree": [
-      "bin",
-      "-",
-      [
-        "var",
-        "b43_ratio"
-      ],
-      [
-        "un",
-        "sqrt",
-        [
-          "un",
-          "inv",
-          [
-            "bin",
-            "-",
-            [
-              "var",
-              "d3"
-            ],
-            [
-              "var",
-              "ln_k"
-            ]
-          ]
-        ]
-      ]
-    ],
-    "nodes": 7,
-    "train_r": 0.5147,
-    "val_r": 0.433,
-    "oos_r2": 0.1819,
-    "mu": -0.107028,
-    "sd": 0.283981,
-    "sign": 1.0,
-    "slope": 0.083583,
-    "intercept": -0.002999
-  },
-  "residual_law": null,
-  "tail_risk_law": {
-    "expr": "((ks_quad - d2) - ln_k)",
-    "tree": [
-      "bin",
-      "-",
+      "un",
+      "inv",
       [
         "bin",
         "-",
@@ -59,23 +18,48 @@
           "ks_quad"
         ],
         [
-          "var",
-          "d2"
+          "un",
+          "sqrt",
+          [
+            "var",
+            "ln_k"
+          ]
         ]
-      ],
-      [
-        "var",
-        "ln_k"
       ]
     ],
     "nodes": 5,
-    "train_r": 0.4505,
-    "val_r": 0.2819,
-    "oos_r2": 0.031,
-    "mu": 5.968411,
-    "sd": 1.480792,
-    "sign": -1.0,
-    "slope": -0.17689,
-    "intercept": 0.190476
+    "train_r": 0.5911,
+    "val_r": 0.6168,
+    "oos_r2": 0.3814,
+    "mu": 0.143574,
+    "sd": 0.020445,
+    "sign": 1.0,
+    "slope": 0.10653,
+    "intercept": -0.001913
+  },
+  "residual_law": null,
+  "tail_risk_law": {
+    "expr": "(ln_k - ks_quad)",
+    "tree": [
+      "bin",
+      "-",
+      [
+        "var",
+        "ln_k"
+      ],
+      [
+        "var",
+        "ks_quad"
+      ]
+    ],
+    "nodes": 3,
+    "train_r": 0.4994,
+    "val_r": 0.5867,
+    "oos_r2": 0.3397,
+    "mu": -6.523099,
+    "sd": 1.469446,
+    "sign": 1.0,
+    "slope": 0.216234,
+    "intercept": 0.25
   }
 }
