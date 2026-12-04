@@ -1,5 +1,5 @@
 # Prime Ladder v7.2 — Complete Permanent History (Never Truncated)
-- Total Cycles: `179` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `7920` | Lifetime Spend: `£3.5981` / `£15.00`
+- Total Cycles: `188` | Total Decrypt Runs: `13` | Discovery Atlas Keys: `8568` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
@@ -21,6 +21,15 @@
 ## All Learning Cycles
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|---|
+| #188 | **163b** | 72 | -0.400 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `558.5->556.8` | `2 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 71, "ml_cipher_lap_root": 1}` |
+| #187 | **162b** | 72 | -0.068 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `493.2->493.7` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 67, "ml_cipher_lap_root": 5}` |
+| #186 | **161b** | 72 | -0.106 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `497.4->496.9` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 72}` |
+| #185 | **160b** | 72 | -0.143 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `450.1->443.8` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #184 | **159b** | 72 | -0.200 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `423.4->410.4` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 69, "ml_cipher_lap_root": 3}` |
+| #183 | **158b** | 72 | -0.370 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `452.2->444.7` | `3 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #182 | **157b** | 72 | -0.220 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `398.0->391.3` | `4 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 68, "ml_cipher_lap_root": 4}` |
+| #181 | **156b** | 72 | -0.386 | 99.7% | 100.0% | **100.0%** | `+0.0%` | `390.7->381.2` | `4 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 70, "ml_cipher_lap_root": 2}` |
+| #180 | **155b** | 72 | -0.432 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `345.1->343.3` | `4 k/s` | Saved | UP! | `{"siqs_c128_v12_2lp": 69, "ml_cipher_lap_root": 3}` |
 | #179 | **154b** | 72 | -0.769 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `330.8->304.6` | `2 k/s` | Saved | UP! | `{"siqs_c128_2lp": 67, "ml_cipher_lap_root": 5}` |
 | #178 | **153b** | 72 | -0.129 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `291.3->291.0` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
 | #177 | **152b** | 72 | -0.322 | 99.6% | 100.0% | **100.0%** | `+0.0%` | `298.9->289.9` | `3 k/s` | Saved | UP! | `{"siqs_c128_2lp": 70, "ml_cipher_lap_root": 2}` |
