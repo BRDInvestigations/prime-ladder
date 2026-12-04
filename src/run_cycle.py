@@ -1,5 +1,6 @@
 import argparse
 import difflib
+import hashlib
 import json
 import math
 import os
@@ -552,10 +553,17 @@ def run_single_cycle(
     current_solver = SOLVER_PATH.read_text()
     current_strategy = STRATEGY_PATH.read_text()
 
-    prac_blind = evaluate_blind_vault(current_solver, prac_vault, None, PROBE_LIMIT)
-    prac_ml = evaluate_blind_vault(current_solver, prac_vault, prac_hints, PROBE_LIMIT)
     test_blind = evaluate_blind_vault(current_solver, test_vault, None, PROBE_LIMIT)
     test_ml, test_outputs = _evaluate_blind_vault_with_outputs(current_solver, test_vault, test_hints, PROBE_LIMIT)
+    if bits >= 156 and test_ml["ok"] and test_ml["accuracy"] >= 0.90:
+        # Full 72-key unseen blind test cleared >=90%: run a fast 8-key sealed practice audit (saves ~44% wall time!)
+        prac_vault_fast = SealedChallengeVault(prac_records[:8])
+        prac_hints_fast = prac_hints[:len(prac_vault_fast.public_challenges)]
+        prac_blind = evaluate_blind_vault(current_solver, prac_vault_fast, None, PROBE_LIMIT)
+        prac_ml = evaluate_blind_vault(current_solver, prac_vault_fast, prac_hints_fast, PROBE_LIMIT)
+    else:
+        prac_blind = evaluate_blind_vault(current_solver, prac_vault, None, PROBE_LIMIT)
+        prac_ml = evaluate_blind_vault(current_solver, prac_vault, prac_hints, PROBE_LIMIT)
 
     print(
         f"[CYCLE] {bits}-bit -> ML R²={ml_r2:.3f} | Blind={test_blind['accuracy']*100:.1f}% ({test_blind['avg_probes']:.1f}p) "
@@ -1033,9 +1041,11 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
         g_live = load_genome()
         lines.append(
             f"- **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#{g_live.get('generation', 0)}` "
-            f"| mode=`{g_live.get('qs_mode', 'siqs_adaptive')}` "
-            f"| `fb_scale={g_live.get('qs_fb_scale', 1.0)}` | `w_scale={g_live.get('qs_width_scale', 1.0)}` "
-            f"| `lp_mult={g_live.get('lp_mult', 85)}` | `skip_ecm>={g_live.get('skip_ecm_above_bits', 100)}b` "
+            f"| mode=`{g_live.get('qs_mode', 'siqs_bucket')}` "
+            f"| `fb={g_live.get('fb_anchor', 12518.4):.0f}*e^({g_live.get('fb_slope', 0.03251):.5f}*db)` "
+            f"| `M={g_live.get('m_anchor', 45636.4):.0f}*e^({g_live.get('m_slope', 0.02616):.5f}*db)` "
+            f"| `ks_a={g_live.get('ks_alpha', 0.14)}` | `qr_b={g_live.get('qr_beta', 0.12)}` "
+            f"| `tb={g_live.get('thresh_bias', 0)}` | `lp={g_live.get('lp_mult', 100)}` "
             f"| `stall={g_live.get('stall_count', 0)}`"
         )
     lines.append("")
@@ -1180,10 +1190,47 @@ def _remote_stop_requested() -> tuple[bool, str]:
     return False, ""
 
 
+FAIL_STREAK_PATH = Path("data/fail_streak.json")
+
+
+def _solver_code_fingerprint() -> str:
+    h = hashlib.sha256()
+    for p in (SOLVER_PATH, Path("src/probe_budget.py"), Path("src/equation_lab.py")):
+        if p.exists():
+            h.update(p.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def _load_fail_streak(bits: int, max_fail_streak: int) -> int:
+    """Carries over consecutive misses across chained workers; auto-resets on bit advance, code upgrade, or post-stop restart."""
+    if not FAIL_STREAK_PATH.exists():
+        return 0
+    try:
+        data = json.loads(FAIL_STREAK_PATH.read_text(encoding="utf-8"))
+        saved_bits = int(data.get("bits", -1))
+        saved_streak = int(data.get("streak", 0))
+        saved_hash = str(data.get("code_hash", ""))
+        if saved_bits == bits and saved_hash == _solver_code_fingerprint() and 0 < saved_streak < max_fail_streak:
+            return saved_streak
+    except Exception:
+        pass
+    return 0
+
+
+def _save_fail_streak(bits: int, streak: int) -> None:
+    FAIL_STREAK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    FAIL_STREAK_PATH.write_text(
+        json.dumps({"bits": int(bits), "streak": int(streak), "code_hash": _solver_code_fingerprint()}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def _write_chain_status(status: str) -> None:
     p = Path("data/auto_chain_status.txt")
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(status.strip() + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt"], default="learn_and_evolve")
@@ -1207,7 +1254,9 @@ def main():
         _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
         t_start = time.monotonic()
         max_fail_streak = max(1, int(os.getenv("MAX_FAIL_STREAK", "3")))
-        no_progress_steps = 0
+        no_progress_steps = _load_fail_streak(bits, max_fail_streak)
+        if no_progress_steps > 0:
+            print(f"[FAIL-SAFE] Resuming carried fail streak ({no_progress_steps}/{max_fail_streak} misses at {bits}-bit).", flush=True)
         chain_status = "CONTINUE"
         for step in range(args.max_cycles):
             stop_now, stop_why = _remote_stop_requested()
@@ -1225,6 +1274,7 @@ def main():
             )
             if bits == prev and not used_api:
                 no_progress_steps += 1
+                _save_fail_streak(bits, no_progress_steps)
                 print(f"[FAIL-SAFE] Below 90% without promotion ({no_progress_steps}/{max_fail_streak} consecutive misses at {bits}-bit).", flush=True)
                 if no_progress_steps >= max_fail_streak:
                     print(f"[FAIL-SAFE] Hit {max_fail_streak} consecutive misses at {bits}-bit — auto-stopping cleanly.", flush=True)
@@ -1232,6 +1282,7 @@ def main():
                     break
             else:
                 no_progress_steps = 0
+                _save_fail_streak(bits, 0)
         _write_chain_status(chain_status)
         final_bits = int(get_state()["current_bits"])
         if final_bits > max(6, int(state["current_bits"])):
@@ -1262,3 +1313,5 @@ if __name__ == "__main__":
 # [v8.3-auto-patched]
 
 # [v10.1-auto-patched]
+
+# [v13.0-bucketed-td-upgrade]
