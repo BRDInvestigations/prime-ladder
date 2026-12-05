@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingClassifier
+from sklearn.linear_model import Ridge
 from sympy import isprime, jacobi_symbol, nextprime, prevprime
 
 from db import (
@@ -513,6 +514,7 @@ _SYM_UN_OPS = {
     "sq":    lambda a: np.clip(a, -50.0, 50.0) ** 2,
     "sqrt":  lambda a: np.sqrt(np.abs(a) + 1e-9),
     "inv":   lambda a: 1.0 / (np.abs(a) + 0.25),
+    "tanh":  lambda a: np.tanh(np.clip(a, -20.0, 20.0)),
 }
 _SYM_BIN_OPS = {
     "+":       lambda a, b: a + b,
@@ -520,7 +522,40 @@ _SYM_BIN_OPS = {
     "*":       lambda a, b: np.clip(a, -50.0, 50.0) * np.clip(b, -50.0, 50.0),
     "/+":      lambda a, b: a / (np.abs(b) + 0.20),
     "diff_sq": lambda a, b: np.clip(a - b, -50.0, 50.0) ** 2,
+    "min":     lambda a, b: np.minimum(a, b),
+    "max":     lambda a, b: np.maximum(a, b),
 }
+
+
+def _enrich_spectral_features(f: dict[str, float]) -> dict[str, float]:
+    """
+    v16.1 Spectral Smoothness & Modular Interaction Invariants (100% public n only):
+      - `m8_ks_gap`:  captures the non-linear n%8 in {3,7} multiplier penalty
+      - `band_geom`:  geometric mean across prime bands 1..4 (multiplicative Dickman bottleneck)
+      - `min_band`:   weakest prime-band QR density (catches band-collapse blindspots)
+      - `band_tilt`:  spectral decay slope (d1 - d4) across finite sieve widths
+      - `w_total`:    total weighted prime-band energy (w1 + w2 + w3 + w4)
+      - `w_ratio_21` / `w_ratio_31`: mid-band to small-band smoothness energy ratios
+    """
+    out = dict(f)
+    d1 = float(f.get("d1", 0.5))
+    d2 = float(f.get("d2", 0.5))
+    d3 = float(f.get("d3", 0.5))
+    d4 = float(f.get("d4", 0.5))
+    w1 = float(f.get("w1", 0.0))
+    w2 = float(f.get("w2", 0.0))
+    w3 = float(f.get("w3", 0.0))
+    w4 = float(f.get("w4", 0.0))
+    ks_q = float(f.get("ks_quad", 7.3))
+    nm37 = float(f.get("n_m8_37", 0.0))
+    out["band_geom"] = round((max(1e-4, d1 * d2 * d3 * d4)) ** 0.25, 5)
+    out["min_band"] = round(min(d1, d2, d3, d4), 5)
+    out["band_tilt"] = round(d1 - d4, 5)
+    out["w_total"] = round(w1 + w2 + w3 + w4, 5)
+    out["w_ratio_21"] = round(w2 / (w1 + 0.20), 5)
+    out["w_ratio_31"] = round(w3 / (w1 + 0.20), 5)
+    out["m8_ks_gap"] = round(nm37 * max(0.0, 7.80 - ks_q), 5)
+    return out
 
 
 def _eval_sym_tree_vec(tree, mat: dict[str, np.ndarray]) -> np.ndarray:
@@ -546,6 +581,8 @@ def _eval_sym_tree_scalar(tree, feat: dict[str, float]) -> float:
             return a * a
         if op == "sqrt":
             return math.sqrt(abs(a) + 1e-9)
+        if op == "tanh":
+            return math.tanh(max(-20.0, min(20.0, a)))
         return 1.0 / (abs(a) + 0.25)
     a = _eval_sym_tree_scalar(tree[2], feat)
     b = _eval_sym_tree_scalar(tree[3], feat)
@@ -558,6 +595,10 @@ def _eval_sym_tree_scalar(tree, feat: dict[str, float]) -> float:
         return max(-50.0, min(50.0, a)) * max(-50.0, min(50.0, b))
     if op == "/+":
         return a / (abs(b) + 0.20)
+    if op == "min":
+        return a if a < b else b
+    if op == "max":
+        return a if a > b else b
     d = max(-50.0, min(50.0, a - b))
     return d * d
 
@@ -764,41 +805,134 @@ def _load_active_evolved_formula(path: Path = EVOLVED_FORMULA_PATH) -> dict | No
     return None
 
 
+def _fit_spectral_ridge_law(
+    mat: dict[str, np.ndarray],
+    y: np.ndarray,
+    tr_idx: np.ndarray,
+    va_idx: np.ndarray,
+    term_names: list[str],
+) -> dict | None:
+    """
+    Fits an L2-regularized Spectral Ridge smoothness model over all 21 public invariants
+    and validates strictly out-of-sample on the unseen holdout split.
+    """
+    try:
+        X = np.column_stack([mat[k] for k in term_names])
+        X_tr, X_va = X[tr_idx], X[va_idx]
+        y_tr, y_va = y[tr_idx], y[va_idx]
+        mu = np.mean(X_tr, axis=0)
+        sd = np.std(X_tr, axis=0)
+        sd = np.where(sd < 1e-8, 1.0, sd)
+        Z_tr = (X_tr - mu) / sd
+        Z_va = (X_va - mu) / sd
+        model = Ridge(alpha=6.0).fit(Z_tr, y_tr)
+        pred_tr = model.predict(Z_tr)
+        pred_va = model.predict(Z_va)
+        ss_tot = float(np.sum((y_va - float(np.mean(y_tr))) ** 2)) or 1.0
+        oos_r2 = 1.0 - float(np.sum((y_va - pred_va) ** 2)) / ss_tot
+        val_r = abs(_signed_corr(pred_va, y_va))
+        if oos_r2 < 0.20 or val_r < 0.40:
+            return None
+        p_mu = float(np.mean(pred_tr))
+        p_sd = float(np.std(pred_tr)) or 1.0
+        return {
+            "keys": list(term_names),
+            "mu": [round(float(v), 6) for v in mu],
+            "sd": [round(float(v), 6) for v in sd],
+            "coef": [round(float(v), 6) for v in model.coef_],
+            "intercept": round(float(model.intercept_), 6),
+            "pred_mu": round(p_mu, 6),
+            "pred_sd": round(p_sd, 6),
+            "oos_r2": round(oos_r2, 4),
+            "val_r": round(val_r, 4),
+            "pred_va": pred_va,
+        }
+    except Exception:
+        return None
+
+
 def _eval_formula_pack(pack: dict, feat: dict[str, float]) -> tuple[float, float, float]:
     """
-    Evaluates verified v16.0 De-Confounded MDL Laws on a single key's public smoothness features:
+    Evaluates verified v16.1 Hybrid Spectral-MDL Laws on a single key's public smoothness features:
       - comp_z:  de-confounded intrinsic smoothness effort z-score (higher = harder)
       - tail_z:  hard-tail risk z-score (higher = greater tail-exhaustion risk)
       - blind_z: closed-loop residual blindspot z-score (captures uncompensated mod-8/band biases)
     """
+    ef = _enrich_spectral_features(feat)
     comp_z = 0.0
     law1 = pack.get("compression_law")
     if isinstance(law1, dict) and law1.get("tree"):
-        v1 = _eval_sym_tree_scalar(law1["tree"], feat)
+        v1 = _eval_sym_tree_scalar(law1["tree"], ef)
         z1 = (v1 - float(law1.get("mu", 0.0))) / max(1e-6, float(law1.get("sd", 1.0)))
         comp_z = float(law1.get("sign", 1.0)) * z1
         law2 = pack.get("residual_law")
         if isinstance(law2, dict) and law2.get("tree") and float(law2.get("blend_w", 0.0)) > 0.0:
-            v2 = _eval_sym_tree_scalar(law2["tree"], feat)
+            v2 = _eval_sym_tree_scalar(law2["tree"], ef)
             z2 = (v2 - float(law2.get("mu", 0.0))) / max(1e-6, float(law2.get("sd", 1.0)))
             bw = max(0.0, min(0.45, float(law2["blend_w"])))
             comp_z = (1.0 - bw) * comp_z + bw * (float(law2.get("sign", 1.0)) * z2)
+
+    rlaw = pack.get("spectral_ridge_law")
+    if isinstance(rlaw, dict) and rlaw.get("keys") and float(rlaw.get("blend_w", 0.0)) > 0.0:
+        try:
+            raw_r = float(rlaw.get("intercept", 0.0))
+            for k_name, m_v, s_v, c_v in zip(rlaw["keys"], rlaw["mu"], rlaw["sd"], rlaw["coef"]):
+                raw_r += float(c_v) * ((float(ef.get(k_name, 0.0)) - float(m_v)) / max(1e-6, float(s_v)))
+            zr = (raw_r - float(rlaw.get("pred_mu", 0.0))) / max(1e-6, float(rlaw.get("pred_sd", 1.0)))
+            rw = max(0.0, min(0.55, float(rlaw["blend_w"])))
+            comp_z = (1.0 - rw) * comp_z + rw * zr
+        except Exception:
+            pass
     comp_z = max(-2.5, min(2.5, comp_z))
 
     tail_z = 0.0
     tlaw = pack.get("tail_risk_law")
     if isinstance(tlaw, dict) and tlaw.get("tree"):
-        vt = _eval_sym_tree_scalar(tlaw["tree"], feat)
+        vt = _eval_sym_tree_scalar(tlaw["tree"], ef)
         zt = (vt - float(tlaw.get("mu", 0.0))) / max(1e-6, float(tlaw.get("sd", 1.0)))
         tail_z = max(-2.0, min(3.0, float(tlaw.get("sign", 1.0)) * zt))
 
     blind_z = 0.0
     blaw = pack.get("blindspot_law")
     if isinstance(blaw, dict) and blaw.get("tree"):
-        vb = _eval_sym_tree_scalar(blaw["tree"], feat)
+        vb = _eval_sym_tree_scalar(blaw["tree"], ef)
         zb = (vb - float(blaw.get("mu", 0.0))) / max(1e-6, float(blaw.get("sd", 1.0)))
         blind_z = max(-2.0, min(2.5, float(blaw.get("sign", 1.0)) * zb))
     return round(comp_z, 4), round(tail_z, 4), round(blind_z, 4)
+
+
+def predict_single_key_formula_hints(n: int, e: int = 65537, formula_path: Path = EVOLVED_FORMULA_PATH) -> dict:
+    """
+    Fast (~1 ms) public-only Formula Shield hint generator for interactive high-bit decrypts.
+    Eliminates the 20s dummy 240-key GBDT fit and arms single-key decrypts with the active
+    3-Channel Hybrid Spectral-MDL Formula Brain (or analytical smoothness z-score fallback).
+    """
+    n_int = int(n)
+    _, elim_pct = legal_prime_pairs_mod210(n_int, int(e))
+    hint: dict = {"crossed_off_pct": round(float(elim_pct), 2)}
+    if n_int.bit_length() >= 96 and _pb is not None and hasattr(_pb, "extract_smoothness_features"):
+        try:
+            s_feat = _pb.extract_smoothness_features(n_int)
+            pack = _load_active_evolved_formula(formula_path)
+            if pack is not None:
+                comp_z, tail_z, blind_z = _eval_formula_pack(pack, s_feat)
+                hint["compression_z"] = comp_z
+                hint["tail_risk_z"] = tail_z
+                hint["blindspot_z"] = blind_z
+                hint["compression_formula_expr"] = str(pack.get("expression", ""))[:64]
+            else:
+                # Analytical fallback if evolved_formula.json hasn't been generated on v16 yet
+                ks_q = float(s_feat.get("ks_quad", 7.3))
+                nm37 = float(s_feat.get("n_m8_37", 0.0))
+                comp_z = max(-2.0, min(2.2, (7.30 - ks_q) / 0.55 + 0.25 * nm37))
+                tail_z = max(-1.5, min(2.5, max(0.0, comp_z - 0.35) * 1.15))
+                hint["compression_z"] = round(comp_z, 4)
+                hint["tail_risk_z"] = round(tail_z, 4)
+                hint["blindspot_z"] = 0.0
+                hint["compression_formula_expr"] = "analytical_quadband_fallback"
+        except Exception:
+            pass
+    return hint
 
 
 def evolve_public_equations(
@@ -848,7 +982,7 @@ def evolve_public_equations(
                     m_ratio_est = max(0.85, min(1.25, 1.0 + 0.08 * ks_d))
                 lp_intr = lp + 0.85 * math.log(m_ratio_est)
 
-                feats_list.append(f)
+                feats_list.append(_enrich_spectral_features(f))
                 bits_l.append(b_v)
                 y_raw_l.append(lp)
                 y_intr_l.append(lp_intr)
@@ -879,8 +1013,8 @@ def evolve_public_equations(
                 sp = int(len(idx) * 0.80)
                 tr_idx, va_idx = np.array(idx[:sp]), np.array(idx[sp:])
 
-                # Channel 1: De-Confounded Intrinsic Compression Effort (+ Stage-2 Orthogonal Residual)
-                law1 = _evolve_mdl_single(mat, y_intr, tr_idx, va_idx, seed=seed + bits * 13)
+                # Channel 1: De-Confounded Intrinsic Compression Effort (+ Stage-2 Orthogonal Residual + Spectral Ridge Blend)
+                law1 = _evolve_mdl_single(mat, y_intr, tr_idx, va_idx, seed=seed + bits * 13, gens=6, pop_size=104)
                 law_res2 = None
                 if law1 is not None and law1["oos_r2"] >= 0.12:
                     rem_y = y_intr.copy()
@@ -923,8 +1057,19 @@ def evolve_public_equations(
                     if ver1:
                         def _strip(d):
                             return {k: v for k, v in d.items() if k not in ("pred_tr", "pred_va")}
+                        ridge_law = _fit_spectral_ridge_law(mat, y_intr, tr_idx, va_idx, term_names)
+                        if ridge_law is not None:
+                            base_va = law1["pred_va"] if law_res2 is None else (law1["pred_va"] + 0.32 * law_res2["pred_va"])
+                            blend_va = 0.60 * base_va + 0.40 * ridge_law["pred_va"]
+                            ss_tot_b = float(np.sum((y_intr[va_idx] - float(np.mean(y_intr[tr_idx]))) ** 2)) or 1.0
+                            r2_blend = 1.0 - float(np.sum((y_intr[va_idx] - blend_va) ** 2)) / ss_tot_b
+                            if r2_blend > eff_r2 + 0.005:
+                                ridge_law["blend_w"] = 0.40
+                                eff_r2 = round(r2_blend, 4)
+                            else:
+                                ridge_law = None
                         pack = {
-                            "version": "16.0-mdl-i192-brain",
+                            "version": "16.1-mdl-spectral-brain",
                             "bits": int(bits),
                             "n_obs": len(feats_list),
                             "n_v16_native": int(n_v16_native),
@@ -933,6 +1078,7 @@ def evolve_public_equations(
                             "oos_r2": eff_r2,
                             "compression_law": _strip(law1),
                             "residual_law": _strip(law_res2) if law_res2 is not None else None,
+                            "spectral_ridge_law": _strip(ridge_law) if ridge_law is not None else None,
                             "tail_risk_law": _strip(law_tail) if (law_tail is not None and law_tail["val_r"] >= 0.22) else None,
                             "blindspot_law": _strip(law_blind) if (law_blind is not None and law_blind["val_r"] >= 0.15 and law_blind["oos_r2"] >= 0.02) else None,
                         }
@@ -1599,7 +1745,7 @@ def main():
     hints = payload["hints"]
     limit = payload["limit"]
     tasks = [(p, h, limit) for p, h in zip(pubs, hints)]
-    n_cpu = max(1, min(4, os.cpu_count() or 1))
+    n_cpu = max(1, min(16, os.cpu_count() or 1))
     max_bits = max((int(p["n"]).bit_length() for p in pubs), default=0)
     use_pool = (
         getattr(probe_budget, "SIQS_SUPPORTS_FORK_POOL", False)

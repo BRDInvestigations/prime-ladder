@@ -52,11 +52,14 @@ def _derive_private_and_decrypt(p: int, n: int, e: int, c: int) -> tuple[int | N
     q = n // p
     if p <= 1 or q <= 1 or p * q != n:
         return None, None
-    phi = (p - 1) * (q - 1)
+    phi = p * (p - 1) if p == q else (p - 1) * (q - 1)
     if math.gcd(e, phi) != 1:
         return None, None
     d = pow(e, -1, phi)
-    return pow(c, d, n), d
+    m = pow(c, d, n)
+    if pow(m, e, n) != c:
+        return None, None
+    return m, d
 
 
 def _exact_eth_root(val: int, e: int, budget: ProbeBudget) -> int | None:
