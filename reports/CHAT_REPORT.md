@@ -3,13 +3,14 @@
 - **Active Stage Blind Score:** `100.0%` accuracy | `1022.5` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `0.2` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.431, "b2": 0.472, "b3": 0.542, "b4": 0.611, "b5": 0.597, "b6": 0.528, "b7": 0.528, "b8": 0.472, "b9": 0.611, "b10": 0.5, "b11": 0.486, "b12": 0.569, "b13": 0.528}`
 - **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `220` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `238` cycles | `16` user tests | `12024` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `31814` Mod-210 wheel rules (`93862` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Permanent DB Memory (`data/rsa_lab.db`):** `238` cycles | `17` user tests | `12024` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `31814` Mod-210 wheel rules (`93862` hits) | Full archive: `reports/FULL_HISTORY.md`
 - **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#20` | mode=`siqs_i192` | `fb=10280*e^(0.03760*db)*1.28` | `M=26962*e^(0.03994*db)*1.72` | `lp=136` | `r2=16` | `tb=2` | `fm=0.26` | `tr=0.32` | `bg=0.10`
 - **Active Hybrid Spectral-MDL Formula Brain (`data/evolved_formula.json`):** `effort=(ks_quad + (ks_quad max w_total))` (**OOS R²=`0.623`**) | `tail=tanh(sqrt(ks_quad))` (`r=0.559`) | `blind=(((w1 * d2) * d1) max kn_m8_1)` (`r=0.403`)
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #17 | `DECRYPT_PUBLIC_KEY` | key=(65537,25711008708200184435297509842714393644293701630872116558634509), c=5524519523696700889861141620309138107314966083111116180905382 | `(65537, 25711008708200184435297509842714393644293701630872116558634509, 5524519523696700889861141620309138107314966083111116180905382)` | `siqs_c192_v16_2lp` (1146p) | 427456961689272263512950094222544715 (`'UTF-8: RSA_205_TEST_OK'`) | `4059653601972252445739942808677595926634753128091207787552337` | External (pow(m,e,n)==c) | **PASS** |
 | #16 | `INPUT_GUARD` | pub='65537, 128555043540974447041991086844397932735974135819742858146923' msg='984756102938475610293847561029384756102938475610293847561029' | `(0, 0, 0)` | `input_guard` (0p) | None | `None (Root)` | Ciphertext c=984756102938475610293847561029384756102938475610293847561029 must satisfy 1 < c < n (128555043540974447041991086844397932735974135819742858146923). | **GUARD/FAIL** |
 | #15 | `DECRYPT_PUBLIC_KEY` | key=(65537,257110087081948894083982173688795865471948271639485716293847), c=194827163540918273645019283746550192837465102938475610293847 | `(65537, 257110087081948894083982173688795865471948271639485716293847, 194827163540918273645019283746550192837465102938475610293847)` | `siqs_c128_2lp` (26p) | 188179726965240629053247735409105739956585425649941292992210 | `1344017745849242196500685449856836255504189132522683469953` | External (pow(m,e,n)==c) | **PASS** |
 | #14 | `DECRYPT_PUBLIC_KEY` | key=(65537,803471213131737881008321531430887709855004337385772963705757), c=794147696995665779626921053280871363910724299262278358725548 | `(65537, 803471213131737881008321531430887709855004337385772963705757, 794147696995665779626921053280871363910724299262278358725548)` | `siqs_c128_v15_2lp` (986p) | 6306597225791262899302058875113945961753700 (`'UTF-8: Hello Gemini World'`) | `60134371430049808601947252874852029641997911576829949471873` | External (pow(m,e,n)==c) | **PASS** |
@@ -24,7 +25,6 @@
 | #5 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (12-bit): (17, 3233, 2426) | `(17, 3233, 2426)` | `ml_bit_beam` (5p) | 684 (`'OK'`) | `2753` | NONE (External Key) | **PASS** |
 | #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | NONE (External Key) | **PASS** |
 | #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | a79e9d0fbe883450 | **PASS** |
-| #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | NONE (External Key) | **GUARD/FAIL** |
 
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
