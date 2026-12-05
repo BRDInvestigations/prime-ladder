@@ -1,0 +1,47 @@
+{
+  "wiener_exp": 0.234,
+  "wiener_best_exp": 0.226,
+  "fermat_gap_bits": 484,
+  "fermat_best_gap_bits": 476,
+  "gnfs_rot_scale": 1.25,
+  "gnfs_best_alpha_bits_2048": 2.8,
+  "total_2048_cracked": 9,
+  "history": [
+    {
+      "bits_frontier": 217,
+      "wiener_2048": "PASS (d=430b, n^0.210, wiener_ext_shrink)",
+      "fermat_2048": "PASS (gap=2^460, fermat_close_shrink)",
+      "batch_gcd_2048": "PASS (batch_gcd_shrink)",
+      "gnfs_2048_shrink": "2048b -> deg-6 342b norm (3.0x vs SIQS, alpha=-0.18, +2.62b smooth)",
+      "gnfs_frontier_shrink": "217b -> deg-3 72b norm (alpha=-0.51, +2.54b smooth)",
+      "total_2048_cracked": 3,
+      "wiener_best_exp": 0.21,
+      "fermat_best_gap_bits": 460,
+      "elapsed_ms": 1166.5
+    },
+    {
+      "bits_frontier": 218,
+      "wiener_2048": "PASS (d=446b, n^0.218, wiener_cf_shrink)",
+      "fermat_2048": "PASS (gap=2^468, fermat_close_shrink)",
+      "batch_gcd_2048": "PASS (batch_gcd_shrink)",
+      "gnfs_2048_shrink": "2048b -> deg-6 342b norm (3.0x vs SIQS, alpha=-0.81, +1.43b smooth)",
+      "gnfs_frontier_shrink": "218b -> deg-3 73b norm (alpha=-0.64, +3.11b smooth)",
+      "total_2048_cracked": 6,
+      "wiener_best_exp": 0.218,
+      "fermat_best_gap_bits": 468,
+      "elapsed_ms": 1621.0
+    },
+    {
+      "bits_frontier": 219,
+      "wiener_2048": "PASS (d=462b, n^0.226, wiener_cf_shrink)",
+      "fermat_2048": "PASS (gap=2^476, fermat_close_shrink)",
+      "batch_gcd_2048": "PASS (batch_gcd_shrink)",
+      "gnfs_2048_shrink": "2048b -> deg-6 342b norm (3.0x vs SIQS, alpha=-0.20, +2.80b smooth)",
+      "gnfs_frontier_shrink": "219b -> deg-3 73b norm (alpha=-0.68, +1.39b smooth)",
+      "total_2048_cracked": 9,
+      "wiener_best_exp": 0.226,
+      "fermat_best_gap_bits": 476,
+      "elapsed_ms": 551.5
+    }
+  ]
+}
