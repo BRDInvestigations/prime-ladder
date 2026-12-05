@@ -43,6 +43,7 @@ from equation_lab import (
     load_strategy_functions,
     predict_hints_from_public_only,
     predict_single_key_formula_hints,
+    run_2048_shrink_curriculum,
     run_blind_subprocess,
     train_open_book_brain,
     validate_code_safety,
@@ -444,11 +445,11 @@ def execute_decrypt_request(
     exp_raw = expected_answer_input.strip()
 
     try:
-        print(f"[DECRYPT] Preparing {bits}-bit v17.0 AVX2-SIMD Auto-Ensemble Decryptor (£0.00 API)...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit v18.0 AVX-512 & 2048-Bit Shrink Decryptor (£0.00 API)...", flush=True)
         solver_code = SOLVER_PATH.read_text()
 
         if pub_raw and msg_raw:
-            e, n = _parse_public_key_pair(pub_raw, bits)
+            e, n = _parse_public_key_pair(pub_raw, max(bits, 2048))
             c_clean = re.sub(r"[^0-9]", "", msg_raw) if msg_raw.strip().isdigit() else ""
             if not c_clean:
                 raise ValueError("When providing public_key 'e, n', `message` must be ciphertext integer `c`.")
@@ -458,6 +459,13 @@ def execute_decrypt_request(
 
             pub_challenge = [{"id": 0, "e": e, "n": n, "c": c}]
             hints = _build_decrypt_hints(bits, pub_challenge)
+            try:
+                with get_conn() as conn:
+                    prev_mods = [int(r["n"]) for r in conn.execute("SELECT DISTINCT n FROM user_decrypt_runs WHERE n != '0' ORDER BY test_id DESC LIMIT 48").fetchall() if str(r["n"]).isdigit()]
+                if prev_mods:
+                    hints[0]["batch_gcd_moduli"] = prev_mods
+            except Exception:
+                pass
             out = _run_decrypt_with_rescue(solver_code, pub_challenge, hints, e, n, c)
 
             m_rec, d_rec = out["m"], out["d"]
@@ -596,7 +604,7 @@ def run_single_cycle(
 ) -> tuple[int, bool, float, int, dict]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v17.0 AVX2-SIMD Auto-Ensemble & Self-Optimizing cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v18.0 AVX-512 Unshackled-2LP & 2048-Bit Shrink cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
@@ -611,6 +619,13 @@ def run_single_cycle(
     if sim_line:
         print(f"[SIMBOX] {sim_report.get('corpus_size', 0)} keys -> {sim_line.replace('`', '')}", flush=True)
 
+    shrink_snap = run_2048_shrink_curriculum(bits, seed=cycle_seed)
+    if shrink_snap:
+        print(
+            f"[2048 SHRINK LAB] Wiener={shrink_snap['wiener_2048']} | Fermat={shrink_snap['fermat_2048']} | "
+            f"BatchGCD={shrink_snap['batch_gcd_2048']} | GNFS={shrink_snap['gnfs_2048_shrink']} ({shrink_snap['elapsed_ms']}ms)",
+            flush=True,
+        )
     evolved_eqs = evolve_public_equations(bits, train_records, prac_records, seed=cycle_seed)
     eq0 = evolved_eqs[0]
     r2_note = f", oos_R2={eq0['oos_r2']:.3f}" if "oos_r2" in eq0 else ""
@@ -1042,7 +1057,7 @@ def run_single_cycle(
             active_genome["formula_findings"] = f_hits
         opt_snap = auto_self_optimize(active_genome, recent_atlas, bits, norm_outs)
         print(
-            f"[AUTOLOOP v17.0] N={opt_snap['n_pure']} pure | r_inv={opt_snap['r_inv']:+.3f} | "
+            f"[AUTOLOOP v18.0] N={opt_snap['n_pure']} pure | r_inv={opt_snap['r_inv']:+.3f} | "
             f"m8_gap={opt_snap['gap_m8']:+.1f}p | P90={opt_snap['p90']:.0f}p / max={opt_snap['max_p']:.0f}p -> {opt_snap['actions']}",
             flush=True,
         )
@@ -1129,7 +1144,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v17.0 (Path B) — Autonomous Self-Optimizing ML, AVX2-SIMD & 4M Runway Report",
+        "# Prime Ladder v18.0 (Path B) — AVX-512 Unshackled-2LP, 2048-Bit Algebraic Shrinker & GNFS Lab",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
         f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg fair probes (Cap: `{PROBE_LIMIT}`, anti-unroll & anti-primorial enforced) | `{state['best_keys_per_sec']:.1f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
@@ -1162,11 +1177,24 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     if alog:
         al = alog[-1]
         lines.append(
-            f"- **v17.0 Closed-Loop Self-Optimizer (Latest `{al.get('bits', cur_bits)}b`):** "
+            f"- **v18.0 Closed-Loop Self-Optimizer (Latest `{al.get('bits', cur_bits)}b`):** "
             f"`r_inv={float(al.get('r_inv', 0.0)):+.3f}` | `n%8 gap={float(al.get('gap_m8', 0.0)):+.1f}p` | "
             f"`P90={float(al.get('p90', 0.0)):.0f}p / max={float(al.get('max_p', 0.0)):.0f}p` | "
-            f"`nt={g_live.get('neg_trim_scale', 0.14):.2f}`, `n37={g_live.get('m8_n37_boost', 0.06):.2f}` -> `{al.get('actions', 'ok')}`"
+            f"`nt={g_live.get('neg_trim_scale', 0.14):.2f}`, `n37={g_live.get('m8_n37_boost', 0.02):+.2f}` -> `{al.get('actions', 'ok')}`"
         )
+    sc_path = Path("data/shrink_curriculum.json")
+    if sc_path.exists():
+        try:
+            sc_obj = json.loads(sc_path.read_text(encoding="utf-8"))
+            sh = (sc_obj.get("history") or [])[-1] if sc_obj.get("history") else None
+            if sh:
+                lines.append(
+                    f"- **v18.0 2048-Bit Weak-to-Hard Shrink Lab (`{sc_obj.get('total_2048_cracked', 0)}` 2048b cracked):** "
+                    f"Wiener `{sh.get('wiener_2048')}` | Fermat `{sh.get('fermat_2048')}` | "
+                    f"GNFS `{sh.get('gnfs_2048_shrink')}`"
+                )
+        except Exception:
+            pass
     lines.append("")
 
     if all_user_runs:
@@ -1256,7 +1284,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v17.0 — Complete Permanent History (Never Truncated)",
+        "# Prime Ladder v18.0 — Complete Permanent History (Never Truncated)",
         f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Discovery Atlas Keys: `{disc_total['cnt']}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
         "## All Interactive Decrypt Runs",
@@ -1430,4 +1458,4 @@ if __name__ == "__main__":
 
 # [v13.0-bucketed-td-upgrade]
 
-# [v17.0-avx2-autoloop-3model-ensemble]
+# [v18.0-avx512-unshackled2lp-2048shrink-curriculum]

@@ -36,7 +36,7 @@ except Exception:
 
 GENOME_PATH = Path("data/solver_genome.json")
 EVOLVED_FORMULA_PATH = Path("data/evolved_formula.json")
-GENOME_VERSION = "17.0-avx2-autoloop"
+GENOME_VERSION = "18.0-shrink-avx512-curriculum"
 
 _VALID_SIGMAS = (
     6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
@@ -117,13 +117,13 @@ def default_genome() -> dict:
         "version": GENOME_VERSION,
         "generation": 0,
         "bits_tuned_for": 209,
-        "phase_order": "siqs_v17",
-        "qs_mode": "siqs_v17",
+        "phase_order": "siqs_v18",
+        "qs_mode": "siqs_v18",
         "qs_min_bits": 72,
         "siqs_min_bits": 92,
         "siqs_2lp_min_bits": 108,
         "use_2lp": True,
-        "lp2_relax": 16,
+        "lp2_relax": 19,
         "skip_ecm_above_bits": 96,
         "ks_max_k": 1021,
         "m8_scale": 0.55,
@@ -137,7 +137,7 @@ def default_genome() -> dict:
         "tail_rescue_gain": 0.240,
         "blindspot_gain": 0.075,
         "neg_trim_scale": 0.140,
-        "m8_n37_boost": 0.060,
+        "m8_n37_boost": 0.020,
         "para_boost": 3,
         "fb_anchor": 10665.7,
         "fb_slope": 0.03672,
@@ -272,7 +272,7 @@ def _sync_evolved_formula_brain(genome: dict, formula_path: Path | None = None) 
         pack = json.loads(fpath.read_text(encoding="utf-8"))
         if not isinstance(pack, dict) or not pack.get("verified"):
             return
-        if not str(pack.get("version", "")).startswith(("16.", "17.")):
+        if not str(pack.get("version", "")).startswith(("16.", "17.", "18.")):
             return
         expr = str(pack.get("expression", ""))
         oos_r2 = float(pack.get("oos_r2", 0.0))
@@ -402,7 +402,7 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                     base["formula_findings"] = loaded.get("formula_findings") or []
                     base["scientist_log"] = list(loaded.get("scientist_log") or [])[-25:]
                     old_ver = str(loaded.get("version", ""))
-                    if old_ver.startswith(("12.", "13.", "14.", "15.", "16.")):
+                    if old_ver.startswith(("12.", "13.", "14.", "15.", "16.", "17.")):
                         for ck, lo_v, hi_v in (
                             ("fb_anchor", 6500.0, 28000.0),
                             ("fb_slope", 0.026, 0.052),
@@ -426,10 +426,10 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                         # Smart v15 -> v16 Re-Centering: v15 inflated w_scale=2.07 fighting the 123-bit M-clamp;
                         # on unclamped i192 + SQUFOF-2LP + 3Ch Formula Brain, lean (fb=1.28, w=1.72) sweeps 100% ~2x faster!
                         if "qs_fb_scale" in loaded:
-                            hi_fb = 2.15 if old_ver.startswith("16.") else 1.28
+                            hi_fb = 2.15 if old_ver.startswith(("16.", "17.")) else 1.28
                             base["qs_fb_scale"] = round(max(1.16, min(hi_fb, float(loaded["qs_fb_scale"]))), 2)
                         if "qs_width_scale" in loaded:
-                            hi_w = 2.55 if old_ver.startswith("16.") else 1.72
+                            hi_w = 2.55 if old_ver.startswith(("16.", "17.")) else 1.72
                             base["qs_width_scale"] = round(max(1.52, min(hi_w, float(loaded["qs_width_scale"]))), 2)
                     hist = list(loaded.get("history") or [])
                     next_gen = int(loaded.get("generation", 0)) + 1
@@ -437,7 +437,7 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                     hist.append({
                         "gen": next_gen,
                         "bits": cur_bits,
-                        "mutation": "AUTO_UPGRADE_v17.0_AVX2_SIMD_4M_AutoLoop_3ModelEnsemble",
+                        "mutation": "AUTO_UPGRADE_v18.0_AVX512_Unshackled2LP_2048Shrink_Curriculum",
                         "prac_acc": 0.0,
                         "test_acc": 0.0,
                         "test_probes": 0.0,
@@ -1141,12 +1141,12 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
             n_str = str(r.get("n", "")).strip()
             if n_str.isdigit():
                 n_int = int(n_str)
-                if "v17" in m_str or "v16" in m_str or "v15" in m_str or "v14" in m_str:
+                if any(t in m_str for t in ("v18", "v17", "v16", "v15", "v14")):
                     k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 0.55, 1.00, 1.014, 0.665)
                 else:
                     k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 1.00, 1.00, 0.00, 0.00)
                 # Filter out legacy v15 C128 M-clamp artifacts (bits >= 204, non-v16, k >= 3)
-                if ("v16" not in m_str and "v17" not in m_str) and b_val >= 204 and k_u >= 3:
+                if not any(t in m_str for t in ("v16", "v17", "v18")) and b_val >= 204 and k_u >= 3:
                     continue
                 kn_m8_is_1 = 1.0 if ((k_u * n_int) & 7) == 1 else 0.0
                 lnk_v = math.log(max(1, k_u))
@@ -1156,7 +1156,7 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
             est_p = _estimate_polys_from_probes(b_val, p_val, m_str)
             lp = math.log(max(1.0, est_p))
             # De-confound solver M-adaptation on v15/v16 rows so intrinsic band signals stay sharp!
-            if "v17" in m_str or "v16" in m_str or "v15" in m_str:
+            if any(t in m_str for t in ("v18", "v17", "v16", "v15")):
                 ks_d = max(-1.45, min(1.45, 7.30 - ks_v))
                 m_rat = max(0.75, min(1.80, 1.0 + 0.28 * ks_d + 0.12 * (0.52 - d2_v) + 0.12 * (0.504 - d3_v)))
                 lp += 0.85 * math.log(m_rat)
@@ -1295,7 +1295,7 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
     if EVOLVED_FORMULA_PATH.exists():
         try:
             pack = json.loads(EVOLVED_FORMULA_PATH.read_text(encoding="utf-8"))
-            if isinstance(pack, dict) and pack.get("verified") and str(pack.get("version", "")).startswith(("16.", "17.")):
+            if isinstance(pack, dict) and pack.get("verified") and str(pack.get("version", "")).startswith(("16.", "17.", "18.")):
                 tlaw = pack.get("tail_risk_law") or {}
                 blaw = pack.get("blindspot_law") or {}
                 findings.append({
@@ -1354,7 +1354,7 @@ def auto_self_optimize(
     # 1 & 2. Closed-Loop Inversion + 2-Adic Mod-8 Audit on recent pure v16/v17 keys
     mod_rows = [
         r for r in (atlas_rows or [])
-        if ("v17" in str(r.get("method_used", "")) or "v16" in str(r.get("method_used", "")))
+        if any(t in str(r.get("method_used", "")) for t in ("v18", "v17", "v16"))
         and str(r.get("n", "")).isdigit()
         and float(r.get("probes_used", 0)) > 24.0
     ][-280:]
@@ -1412,17 +1412,18 @@ def auto_self_optimize(
 
         if int(np.sum(m37_a == 1)) >= 20 and int(np.sum(m37_a == 0)) >= 20:
             gap_m8 = float(np.mean(pr_dm[m37_a == 1]) - np.mean(pr_dm[m37_a == 0]))
-            old_b37 = float(genome.get("m8_n37_boost", 0.06))
+            old_b37 = float(genome.get("m8_n37_boost", 0.02))
+            step_m8 = min(0.055, max(0.015, abs(gap_m8) / 3500.0))
             if gap_m8 > 22.0:
-                new_b37 = round(min(0.22, old_b37 + 0.02), 3)
+                new_b37 = round(min(0.20, old_b37 + step_m8), 3)
                 if new_b37 != old_b37:
                     genome["m8_n37_boost"] = new_b37
-                    actions.append(f"m8-fix(+{gap_m8:.0f}p):n37={old_b37:.2f}->{new_b37:.2f}")
+                    actions.append(f"m8-fix(+{gap_m8:.0f}p):n37={old_b37:+.2f}->{new_b37:+.2f}")
             elif gap_m8 < -22.0:
-                new_b37 = round(max(0.0, old_b37 - 0.02), 3)
+                new_b37 = round(max(-0.12, old_b37 - step_m8), 3)
                 if new_b37 != old_b37:
                     genome["m8_n37_boost"] = new_b37
-                    actions.append(f"m8-trim({gap_m8:.0f}p):n37={old_b37:.2f}->{new_b37:.2f}")
+                    actions.append(f"m8-balance({gap_m8:.0f}p):n37={old_b37:+.2f}->{new_b37:+.2f}")
 
     # 3. Proactive P90 / Max Runway Guard on the current cycle's SIQS keys
     siqs_p = [

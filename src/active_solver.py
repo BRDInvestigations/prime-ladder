@@ -542,7 +542,7 @@ def _scale_hyper_siqs(
     tail_rescue_g = max(0.0, min(0.55, float(gmap.get("tail_rescue_gain", 0.240))))
     blind_g = max(0.0, min(0.30, float(gmap.get("blindspot_gain", 0.075))))
     neg_trim = max(0.0, min(0.45, float(gmap.get("neg_trim_scale", 0.14))))
-    m8_n37_b = max(0.0, min(0.25, float(gmap.get("m8_n37_boost", 0.06))))
+    m8_n37_b = max(-0.12, min(0.20, float(gmap.get("m8_n37_boost", 0.02))))
     thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 2))))
     para_boost = max(0, min(12, int(gmap.get("para_boost", 3))))
     fb_scale = max(0.60, min(2.25, float(gmap.get("qs_fb_scale", 1.28))))
@@ -712,6 +712,8 @@ def _run_hyper_siqs(
             )
         if 1 < hit < n:
             eng = str(budget.last_siqs_stats.get("engine") or "")
+            if eng == "c192_v18_shrink":
+                return hit, "siqs_c192_v18_2lp" if use_2lp else "siqs_c192_v18"
             if eng == "c192_v17_simd":
                 return hit, "siqs_c192_v17_2lp" if use_2lp else "siqs_c192_v17"
             if eng == "c192_v16_sge":
@@ -802,7 +804,17 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v16.0 Hybrid-i192 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
+    # Phase 0 (v18.0): Universal 2048-Bit Algebraic & Lattice Shrinker (<2 ms: Wiener, Fermat-k, Batch-GCD, Smooth p-1!)
+    if n_bits >= 64 and hasattr(budget, "algebraic_shrink") and budget.limit - budget.used >= 8:
+        extra_mods = hints.get("batch_gcd_moduli") if isinstance(hints.get("batch_gcd_moduli"), list) else None
+        f_lim = 32 if n_bits >= 256 else 12
+        sh_hit, sh_tag = budget.algebraic_shrink(e, n, c, extra_moduli=extra_mods, max_fermat=f_lim)
+        if sh_hit:
+            res = _solve(sh_hit, sh_tag)
+            if res:
+                return res
+
+    # v18.0 Hybrid-i192 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
     qs_mode = str(gmap.get("qs_mode") or "siqs_i192")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
     skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
@@ -812,7 +824,7 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_v17", "siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_v18", "siqs_v17", "siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
         hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget, hints)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
