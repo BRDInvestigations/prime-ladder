@@ -1,107 +1,228 @@
 {
-  "version": "16.1-mdl-spectral-brain",
-  "bits": 207,
-  "n_obs": 390,
-  "n_v16_native": 71,
+  "version": "17.0-auto-ensemble-brain",
+  "bits": 210,
+  "n_obs": 279,
+  "n_v16_native": 279,
   "verified": 1,
-  "expression": "(ks_quad + (ks_quad max w_total))",
-  "oos_r2": 0.6234,
+  "expression": "(kn_m8_1 + (ln_k + (m8_ks_gap diff_sq ks_quad)))",
+  "oos_r2": 0.7094,
+  "ensemble_weights": {
+    "sym": 0.35,
+    "ridge": 0.65,
+    "stumps": 0.0
+  },
   "compression_law": {
-    "expr": "(ks_quad + (ks_quad max w_total))",
+    "expr": "(kn_m8_1 + (ln_k + (m8_ks_gap diff_sq ks_quad)))",
     "tree": [
       "bin",
       "+",
       [
         "var",
-        "ks_quad"
+        "kn_m8_1"
       ],
       [
         "bin",
-        "max",
+        "+",
         [
           "var",
-          "ks_quad"
+          "ln_k"
         ],
         [
-          "var",
-          "w_total"
+          "bin",
+          "diff_sq",
+          [
+            "var",
+            "m8_ks_gap"
+          ],
+          [
+            "var",
+            "ks_quad"
+          ]
         ]
       ]
     ],
-    "nodes": 5,
-    "train_r": 0.691,
-    "val_r": 0.8089,
-    "oos_r2": 0.6234,
-    "mu": 15.663497,
-    "sd": 0.911279,
+    "nodes": 7,
+    "train_r": 0.7609,
+    "val_r": 0.841,
+    "oos_r2": 0.6894,
+    "mu": 58.992701,
+    "sd": 9.031049,
     "sign": -1.0,
-    "slope": -0.146014,
-    "intercept": -0.010017
+    "slope": -0.175499,
+    "intercept": 0.008832
   },
   "residual_law": null,
-  "spectral_ridge_law": null,
-  "tail_risk_law": {
-    "expr": "tanh(sqrt(ks_quad))",
-    "tree": [
-      "un",
-      "tanh",
-      [
-        "un",
-        "sqrt",
-        [
-          "var",
-          "ks_quad"
-        ]
-      ]
+  "spectral_ridge_law": {
+    "keys": [
+      "ks_quad",
+      "d1",
+      "d2",
+      "d3",
+      "d4",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "ln_k",
+      "kn_m8_1",
+      "kn_m8_5",
+      "n_m8_37",
+      "b32_ratio",
+      "b43_ratio",
+      "band_geom",
+      "min_band",
+      "band_tilt",
+      "w_total",
+      "w_ratio_21",
+      "w_ratio_31",
+      "m8_ks_gap"
     ],
-    "nodes": 3,
-    "train_r": 0.3901,
-    "val_r": 0.5588,
-    "oos_r2": 0.2504,
-    "mu": 0.992229,
-    "sd": 0.001259,
-    "sign": -1.0,
-    "slope": -0.150731,
-    "intercept": 0.182692
+    "mu": [
+      7.702642,
+      0.579244,
+      0.518811,
+      0.501667,
+      0.500433,
+      4.518697,
+      1.191322,
+      1.136216,
+      0.905061,
+      1.049535,
+      0.421525,
+      0.179372,
+      0.547085,
+      0.893767,
+      0.912307,
+      0.521922,
+      0.464251,
+      0.078811,
+      7.751296,
+      0.256427,
+      0.244314,
+      0.142663
+    ],
+    "sd": [
+      0.447984,
+      0.074207,
+      0.066869,
+      0.040388,
+      0.030363,
+      0.555125,
+      0.161911,
+      0.094404,
+      0.055193,
+      1.206761,
+      0.493803,
+      0.383664,
+      0.497778,
+      0.125169,
+      0.089844,
+      0.026694,
+      0.034318,
+      0.079505,
+      0.573494,
+      0.048946,
+      0.036679,
+      0.227114
+    ],
+    "coef": [
+      -0.086641,
+      -0.01755,
+      -0.006118,
+      -0.016028,
+      -0.022294,
+      -0.065295,
+      0.008357,
+      0.059312,
+      0.015786,
+      0.059029,
+      -0.033952,
+      0.000322,
+      0.030426,
+      9.7e-05,
+      0.002017,
+      -0.01035,
+      0.006131,
+      -0.007866,
+      -0.049562,
+      -0.026339,
+      -0.045524,
+      0.034953
+    ],
+    "intercept": 0.008832,
+    "pred_mu": 0.008832,
+    "pred_sd": 0.178492,
+    "oos_r2": 0.7126,
+    "val_r": 0.8492,
+    "blend_w": 0.65
   },
-  "blindspot_law": {
-    "expr": "(((w1 * d2) * d1) max kn_m8_1)",
+  "boosted_stumps_law": null,
+  "tail_risk_law": {
+    "expr": "(log1p((b32_ratio * m8_ks_gap)) /+ w1)",
     "tree": [
       "bin",
-      "max",
+      "/+",
       [
-        "bin",
-        "*",
+        "un",
+        "log1p",
         [
           "bin",
           "*",
           [
             "var",
-            "w1"
+            "b32_ratio"
           ],
           [
             "var",
-            "d2"
+            "m8_ks_gap"
           ]
-        ],
-        [
-          "var",
-          "d1"
         ]
       ],
       [
         "var",
-        "kn_m8_1"
+        "w1"
       ]
     ],
-    "nodes": 7,
-    "train_r": 0.3492,
-    "val_r": 0.4029,
-    "oos_r2": 0.1766,
-    "mu": 1.34781,
-    "sd": 0.32638,
-    "sign": -1.0,
-    "slope": -0.056596,
-    "intercept": -0.009216
+    "nodes": 6,
+    "train_r": 0.6102,
+    "val_r": 0.5767,
+    "oos_r2": 0.3248,
+    "mu": 0.023602,
+    "sd": 0.03795,
+    "sign": 1.0,
+    "slope": 0.24488,
+    "intercept": 0.201794
+  },
+  "blindspot_law": {
+    "expr": "(d3 diff_sq (d2 diff_sq ks_quad))",
+    "tree": [
+      "bin",
+      "diff_sq",
+      [
+        "var",
+        "d3"
+      ],
+      [
+        "bin",
+        "diff_sq",
+        [
+          "var",
+          "d2"
+        ],
+        [
+          "var",
+          "ks_quad"
+        ]
+      ]
+    ],
+    "nodes": 5,
+    "train_r": 0.45,
+    "val_r": 0.342,
+    "oos_r2": 0.0223,
+    "mu": 2321.920735,
+    "sd": 231.581352,
+    "sign": 1.0,
+    "slope": 0.078969,
+    "intercept": 0.004009
   }
 }

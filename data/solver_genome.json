@@ -1,7 +1,7 @@
 {
   "version": "17.0-avx2-autoloop",
   "generation": 21,
-  "bits_tuned_for": 208,
+  "bits_tuned_for": 210,
   "phase_order": "siqs_v17",
   "qs_mode": "siqs_v17",
   "qs_min_bits": 72,
@@ -13,21 +13,21 @@
   "ks_max_k": 1021,
   "m8_scale": 0.55,
   "b2_weight": 1.0,
-  "b3_weight": 0.919,
-  "b4_weight": 0.541,
-  "b3_gamma": 0.201,
+  "b3_weight": 0.952,
+  "b4_weight": 0.501,
+  "b3_gamma": 0.213,
   "b4_gamma": 0.138,
   "formula_fb_gain": 0.055,
-  "formula_m_gain": 0.224,
-  "tail_rescue_gain": 0.27,
-  "blindspot_gain": 0.085,
-  "neg_trim_scale": 0.14,
-  "m8_n37_boost": 0.06,
+  "formula_m_gain": 0.242,
+  "tail_rescue_gain": 0.295,
+  "blindspot_gain": 0.081,
+  "neg_trim_scale": 0.11,
+  "m8_n37_boost": 0.08,
   "para_boost": 3,
-  "fb_anchor": 10280.0,
-  "fb_slope": 0.0376,
-  "m_anchor": 26961.9,
-  "m_slope": 0.03994,
+  "fb_anchor": 10010.8,
+  "fb_slope": 0.03822,
+  "m_anchor": 25369.8,
+  "m_slope": 0.04137,
   "ks_alpha": 0.14,
   "qr_beta": 0.12,
   "thresh_bias": 2,
@@ -73,8 +73,8 @@
     83,
     89
   ],
-  "best_accuracy": 0.0,
-  "best_avg_probes": 2048.0,
+  "best_accuracy": 1.0,
+  "best_avg_probes": 1030.3,
   "stall_count": 0,
   "underperform_streak": 0,
   "prev_champion": null,
@@ -644,17 +644,47 @@
       "lp2_relax": 16,
       "thresh_bias": 2,
       "m8_scale": 0.55
+    },
+    "209": {
+      "bits": 209,
+      "acc": 1.0,
+      "avg_probes": 1136.2,
+      "est_polys": 1112.2,
+      "fb_eff": 298228.6,
+      "m_eff": 1276361.9,
+      "lp_mult": 136,
+      "lp2_relax": 16,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
+    },
+    "210": {
+      "bits": 210,
+      "acc": 1.0,
+      "avg_probes": 1030.3,
+      "est_polys": 1035.6,
+      "fb_eff": 313663.4,
+      "m_eff": 1368952.1,
+      "lp_mult": 136,
+      "lp2_relax": 16,
+      "thresh_bias": 2,
+      "m8_scale": 0.55
     }
   },
   "empirical_scaling": {
-    "tiers_logged": 55,
+    "tiers_logged": 57,
     "min_bits": 126,
-    "max_bits": 208,
-    "poly_slope_per_bit": 0.02948,
-    "poly_doubling_bits": 23.52,
-    "polys_at_126b": 186.2
+    "max_bits": 210,
+    "poly_slope_per_bit": 0.02724,
+    "poly_doubling_bits": 25.45,
+    "polys_at_126b": 205.7
   },
-  "arch_bandit": {},
+  "arch_bandit": {
+    "I192_2LP1_r16_fb1.28_w1.72_fm0.24_tr0.29": {
+      "trials": 2,
+      "acc_sum": 2.0,
+      "probe_sum": 2166.5
+    }
+  },
   "engine_bandit": {
     "ecm5_mod210_stage2": {
       "trials": 246,
@@ -692,9 +722,9 @@
       "probe_sum": 33899.0
     },
     "ml_cipher_lap_root": {
-      "trials": 269,
-      "wins": 269,
-      "probe_sum": 2866.0
+      "trials": 271,
+      "wins": 271,
+      "probe_sum": 2874.0
     },
     "ecm6_mod420_stage2": {
       "trials": 318,
@@ -760,6 +790,11 @@
       "trials": 207,
       "wins": 207,
       "probe_sum": 232006.0
+    },
+    "siqs_c192_v17_2lp": {
+      "trials": 142,
+      "wins": 142,
+      "probe_sum": 155980.0
     }
   },
   "sigma_bandit": {
@@ -800,7 +835,7 @@
       "reward": 0.9028
     },
     "17": {
-      "trials": 140,
+      "trials": 142,
       "reward": 5.2083
     },
     "109": {
@@ -868,15 +903,15 @@
       "reward": 0.4584
     },
     "6": {
-      "trials": 139,
+      "trials": 141,
       "reward": 5.125
     },
     "23": {
-      "trials": 139,
+      "trials": 141,
       "reward": 5.125
     },
     "11": {
-      "trials": 139,
+      "trials": 141,
       "reward": 5.125
     },
     "29": {
@@ -911,62 +946,62 @@
   "formula_findings": [
     {
       "target": "siqs_log_polys_quadband_law",
-      "formula": "ln(polys_intr)=13.02+-0.0207*b -0.206*ks -0.29*d2 -0.16*d3 +0.12*d4 (2x/999.0b)",
-      "val_score": 0.3195,
+      "formula": "ln(polys_intr)=14.59+-0.0271*b -0.219*ks -0.38*d2 -0.37*d3 +0.07*d4 (2x/999.0b)",
+      "val_score": 0.4343,
       "verified": 1
     },
     {
-      "target": "quadband_scientist_208b",
-      "formula": "r(ks)=-0.595, r(B3)=-0.037, r(B4)=+0.051, m8_bias=-0.011, OOS_R2=0.388 (N=460)",
-      "val_score": 0.3881,
+      "target": "quadband_scientist_210b",
+      "formula": "r(ks)=-0.568, r(B3)=-0.100, r(B4)=-0.014, m8_bias=+0.002, OOS_R2=0.379 (N=496)",
+      "val_score": 0.3794,
       "verified": 1,
       "auto_calibration": {
-        "top_bit": 208,
-        "n_obs": 460,
-        "oos_r2": 0.3881,
-        "beta_m8": -0.0112,
+        "top_bit": 210,
+        "n_obs": 496,
+        "oos_r2": 0.3794,
+        "beta_m8": 0.0017,
         "delta_m8_scale": 0.0,
-        "target_b3_weight": 0.85,
+        "target_b3_weight": 1.1,
         "target_b4_weight": 0.45,
-        "target_b3_gamma": 0.16,
+        "target_b3_gamma": 0.28,
         "target_b4_gamma": 0.1,
         "applied": true
       }
     },
     {
-      "target": "mod8_failure_asymmetry_208b",
-      "formula": "fail(n%8 in 3,7)=10.7% (36/336) vs fail(n%8 in 1,5)=9.3% (29/312) [1.2x]",
-      "val_score": 0.1419,
+      "target": "mod8_failure_asymmetry_210b",
+      "formula": "fail(n%8 in 3,7)=10.1% (34/338) vs fail(n%8 in 1,5)=8.7% (27/310) [1.2x]",
+      "val_score": 0.1349,
       "verified": 0
     },
     {
       "target": "mdl_formula_brain_active",
-      "formula": "effort=(ks_quad + (ks_quad max w_total)) (OOS_R2=0.623) | tail=tanh(sqrt(ks_quad)) (r=0.559) | blind=(((w1 * d2) * d1) max kn_m8_1) (r=0.403)",
-      "val_score": 0.6234,
+      "formula": "effort=(kn_m8_1 + (ln_k + (m8_ks_gap diff_sq ks_quad))) (OOS_R2=0.709) | tail=(log1p((b32_ratio * m8_ks_gap)) /+ w1) (r=0.577) | blind=(d3 diff_sq (d2 diff_sq ks_quad)) (r=0.342)",
+      "val_score": 0.7094,
       "verified": 1
     },
     {
       "target": "hyper_siqs_dominance",
-      "formula": "siqs_win_share=90.4% (207 v16_sge, 639 v15_l2, 58 v14_quad, 0 v13_bucket) across 1000 cataloged keys",
-      "val_score": 0.904,
+      "formula": "siqs_win_share=91.0% (142 v17_simd, 207 v16_sge, 561 v15_l2, 0 v14_quad) across 1000 cataloged keys",
+      "val_score": 0.91,
       "verified": 1
     }
   ],
   "active_evolved_formula": {
-    "version": "16.1-mdl-spectral-brain",
-    "bits": 207,
-    "n_obs": 390,
-    "oos_r2": 0.6234,
+    "version": "17.0-auto-ensemble-brain",
+    "bits": 210,
+    "n_obs": 279,
+    "oos_r2": 0.7094,
     "ensemble_weights": {
-      "sym": 1.0,
-      "ridge": 0.0,
+      "sym": 0.35,
+      "ridge": 0.65,
       "stumps": 0.0
     },
-    "expression": "(ks_quad + (ks_quad max w_total))",
-    "tail_expression": "tanh(sqrt(ks_quad))",
-    "tail_val_r": 0.5588,
-    "blindspot_expression": "(((w1 * d2) * d1) max kn_m8_1)",
-    "blindspot_val_r": 0.4029
+    "expression": "(kn_m8_1 + (ln_k + (m8_ks_gap diff_sq ks_quad)))",
+    "tail_expression": "(log1p((b32_ratio * m8_ks_gap)) /+ w1)",
+    "tail_val_r": 0.5767,
+    "blindspot_expression": "(d3 diff_sq (d2 diff_sq ks_quad))",
+    "blindspot_val_r": 0.342
   },
   "scientist_log": [
     {
@@ -1016,9 +1051,40 @@
       "oos_r2": 0.3881,
       "n_obs": 460,
       "updates": "b3:0.94->0.92, b4:0.57->0.54, g3:0.21->0.20"
+    },
+    {
+      "bits": 209,
+      "oos_r2": 0.3798,
+      "n_obs": 461,
+      "updates": "b3:0.92->0.90, b4:0.54->0.52, g3:0.20->0.19"
+    },
+    {
+      "bits": 210,
+      "oos_r2": 0.3794,
+      "n_obs": 496,
+      "updates": "b3:0.90->0.95, b4:0.52->0.50, g3:0.19->0.21"
     }
   ],
-  "autoloop_log": [],
+  "autoloop_log": [
+    {
+      "bits": 209,
+      "n_pure": 279,
+      "r_inv": 0.2378,
+      "gap_m8": 25.4,
+      "p90": 1306.0,
+      "max_p": 1690.0,
+      "actions": "anti-inv(r=+0.24):fm=0.24->0.23,tr=0.29->0.28,nt=0.14->0.11; m8-fix(+25p):n37=0.06->0.08"
+    },
+    {
+      "bits": 210,
+      "n_pure": 280,
+      "r_inv": 0.0746,
+      "gap_m8": -17.0,
+      "p90": 1277.2,
+      "max_p": 1434.0,
+      "actions": "balanced (no change needed)"
+    }
+  ],
   "history": [
     {
       "gen": 1,
@@ -1188,5 +1254,7 @@
       "test_acc": 0.0,
       "test_probes": 0.0
     }
-  ]
+  ],
+  "last_ecm_win_share": 0.0,
+  "last_siqs_win_share": 0.9722
 }
