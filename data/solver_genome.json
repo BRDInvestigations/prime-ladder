@@ -1,9 +1,9 @@
 {
-  "version": "16.0-i192-sge-auto",
-  "generation": 20,
+  "version": "17.0-avx2-autoloop",
+  "generation": 21,
   "bits_tuned_for": 208,
-  "phase_order": "siqs_i192",
-  "qs_mode": "siqs_i192",
+  "phase_order": "siqs_v17",
+  "qs_mode": "siqs_v17",
   "qs_min_bits": 72,
   "siqs_min_bits": 92,
   "siqs_2lp_min_bits": 108,
@@ -17,10 +17,12 @@
   "b4_weight": 0.541,
   "b3_gamma": 0.201,
   "b4_gamma": 0.138,
-  "formula_fb_gain": 0.065,
-  "formula_m_gain": 0.26,
-  "tail_rescue_gain": 0.32,
-  "blindspot_gain": 0.1,
+  "formula_fb_gain": 0.055,
+  "formula_m_gain": 0.224,
+  "tail_rescue_gain": 0.27,
+  "blindspot_gain": 0.085,
+  "neg_trim_scale": 0.14,
+  "m8_n37_boost": 0.06,
   "para_boost": 3,
   "fb_anchor": 10280.0,
   "fb_slope": 0.0376,
@@ -71,8 +73,8 @@
     83,
     89
   ],
-  "best_accuracy": 1.0,
-  "best_avg_probes": 1022.5,
+  "best_accuracy": 0.0,
+  "best_avg_probes": 2048.0,
   "stall_count": 0,
   "underperform_streak": 0,
   "prev_champion": null,
@@ -652,18 +654,7 @@
     "poly_doubling_bits": 23.52,
     "polys_at_126b": 186.2
   },
-  "arch_bandit": {
-    "I192_2LP1_r16_fb1.28_w1.72_fm0.25_tr0.31": {
-      "trials": 1,
-      "acc_sum": 1.0,
-      "probe_sum": 1111.0
-    },
-    "I192_2LP1_r16_fb1.28_w1.72_fm0.26_tr0.32": {
-      "trials": 2,
-      "acc_sum": 2.0,
-      "probe_sum": 2113.7
-    }
-  },
+  "arch_bandit": {},
   "engine_bandit": {
     "ecm5_mod210_stage2": {
       "trials": 246,
@@ -966,6 +957,11 @@
     "bits": 207,
     "n_obs": 390,
     "oos_r2": 0.6234,
+    "ensemble_weights": {
+      "sym": 1.0,
+      "ridge": 0.0,
+      "stumps": 0.0
+    },
     "expression": "(ks_quad + (ks_quad max w_total))",
     "tail_expression": "tanh(sqrt(ks_quad))",
     "tail_val_r": 0.5588,
@@ -1022,6 +1018,7 @@
       "updates": "b3:0.94->0.92, b4:0.57->0.54, g3:0.21->0.20"
     }
   ],
+  "autoloop_log": [],
   "history": [
     {
       "gen": 1,
@@ -1182,8 +1179,14 @@
       "prac_acc": 0.0,
       "test_acc": 0.0,
       "test_probes": 0.0
+    },
+    {
+      "gen": 21,
+      "bits": 208,
+      "mutation": "AUTO_UPGRADE_v17.0_AVX2_SIMD_4M_AutoLoop_3ModelEnsemble",
+      "prac_acc": 0.0,
+      "test_acc": 0.0,
+      "test_probes": 0.0
     }
-  ],
-  "last_ecm_win_share": 0.0,
-  "last_siqs_win_share": 0.9167
+  ]
 }
