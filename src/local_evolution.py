@@ -36,7 +36,7 @@ except Exception:
 
 GENOME_PATH = Path("data/solver_genome.json")
 EVOLVED_FORMULA_PATH = Path("data/evolved_formula.json")
-GENOME_VERSION = "16.0-i192-sge-auto"
+GENOME_VERSION = "17.0-avx2-autoloop"
 
 _VALID_SIGMAS = (
     6, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
@@ -82,6 +82,8 @@ SOLVER_GENOME_KEYS = (
     "formula_m_gain",
     "tail_rescue_gain",
     "blindspot_gain",
+    "neg_trim_scale",
+    "m8_n37_boost",
     "para_boost",
     "fb_anchor",
     "fb_slope",
@@ -114,9 +116,9 @@ def default_genome() -> dict:
     return {
         "version": GENOME_VERSION,
         "generation": 0,
-        "bits_tuned_for": 206,
-        "phase_order": "siqs_i192",
-        "qs_mode": "siqs_i192",
+        "bits_tuned_for": 209,
+        "phase_order": "siqs_v17",
+        "qs_mode": "siqs_v17",
         "qs_min_bits": 72,
         "siqs_min_bits": 92,
         "siqs_2lp_min_bits": 108,
@@ -130,10 +132,12 @@ def default_genome() -> dict:
         "b4_weight": 0.665,
         "b3_gamma": 0.256,
         "b4_gamma": 0.151,
-        "formula_fb_gain": 0.065,
-        "formula_m_gain": 0.240,
-        "tail_rescue_gain": 0.300,
-        "blindspot_gain": 0.090,
+        "formula_fb_gain": 0.055,
+        "formula_m_gain": 0.200,
+        "tail_rescue_gain": 0.240,
+        "blindspot_gain": 0.075,
+        "neg_trim_scale": 0.140,
+        "m8_n37_boost": 0.060,
         "para_boost": 3,
         "fb_anchor": 10665.7,
         "fb_slope": 0.03672,
@@ -172,6 +176,7 @@ def default_genome() -> dict:
         "formula_findings": [],
         "active_evolved_formula": None,
         "scientist_log": [],
+        "autoloop_log": [],
         "history": [],
     }
 
@@ -189,7 +194,9 @@ def genome_signature(g: dict) -> str:
         f"pb={int(g.get('para_boost', 3))}|"
         f"fm={round(float(g.get('formula_m_gain', 0.24)), 2)}|"
         f"tr={round(float(g.get('tail_rescue_gain', 0.30)), 2)}|"
-        f"bg={round(float(g.get('blindspot_gain', 0.09)), 2)}|"
+        f"bg={round(float(g.get('blindspot_gain', 0.075)), 2)}|"
+        f"nt={round(float(g.get('neg_trim_scale', 0.14)), 2)}|"
+        f"n37={round(float(g.get('m8_n37_boost', 0.06)), 2)}|"
         f"m8={round(float(g.get('m8_scale', 0.55)), 2)}|"
         f"b3={round(float(g.get('b3_weight', 1.014)), 2)}|"
         f"b4={round(float(g.get('b4_weight', 0.665)), 2)}|"
@@ -265,7 +272,7 @@ def _sync_evolved_formula_brain(genome: dict, formula_path: Path | None = None) 
         pack = json.loads(fpath.read_text(encoding="utf-8"))
         if not isinstance(pack, dict) or not pack.get("verified"):
             return
-        if not str(pack.get("version", "")).startswith("16."):
+        if not str(pack.get("version", "")).startswith(("16.", "17.")):
             return
         expr = str(pack.get("expression", ""))
         oos_r2 = float(pack.get("oos_r2", 0.0))
@@ -281,10 +288,11 @@ def _sync_evolved_formula_brain(genome: dict, formula_path: Path | None = None) 
         prev_snap = genome.get("active_evolved_formula") or {}
         is_new = (prev_snap.get("expression") != expr) or (int(prev_snap.get("bits", 0)) != f_bits)
         genome["active_evolved_formula"] = {
-            "version": str(pack.get("version", "16.0-mdl-i192-brain")),
+            "version": str(pack.get("version", "17.0-auto-ensemble-brain")),
             "bits": f_bits,
             "n_obs": n_obs,
             "oos_r2": round(oos_r2, 4),
+            "ensemble_weights": pack.get("ensemble_weights") or {"sym": 1.0, "ridge": 0.0, "stumps": 0.0},
             "expression": expr,
             "tail_expression": tail_expr,
             "tail_val_r": round(tail_r, 4),
@@ -394,7 +402,7 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                     base["formula_findings"] = loaded.get("formula_findings") or []
                     base["scientist_log"] = list(loaded.get("scientist_log") or [])[-25:]
                     old_ver = str(loaded.get("version", ""))
-                    if old_ver.startswith(("12.", "13.", "14.", "15.")):
+                    if old_ver.startswith(("12.", "13.", "14.", "15.", "16.")):
                         for ck, lo_v, hi_v in (
                             ("fb_anchor", 6500.0, 28000.0),
                             ("fb_slope", 0.026, 0.052),
@@ -418,16 +426,18 @@ def load_genome(path: Path = GENOME_PATH) -> dict:
                         # Smart v15 -> v16 Re-Centering: v15 inflated w_scale=2.07 fighting the 123-bit M-clamp;
                         # on unclamped i192 + SQUFOF-2LP + 3Ch Formula Brain, lean (fb=1.28, w=1.72) sweeps 100% ~2x faster!
                         if "qs_fb_scale" in loaded:
-                            base["qs_fb_scale"] = round(max(1.16, min(1.28, float(loaded["qs_fb_scale"]))), 2)
+                            hi_fb = 2.15 if old_ver.startswith("16.") else 1.28
+                            base["qs_fb_scale"] = round(max(1.16, min(hi_fb, float(loaded["qs_fb_scale"]))), 2)
                         if "qs_width_scale" in loaded:
-                            base["qs_width_scale"] = round(max(1.52, min(1.72, float(loaded["qs_width_scale"]))), 2)
+                            hi_w = 2.55 if old_ver.startswith("16.") else 1.72
+                            base["qs_width_scale"] = round(max(1.52, min(hi_w, float(loaded["qs_width_scale"]))), 2)
                     hist = list(loaded.get("history") or [])
                     next_gen = int(loaded.get("generation", 0)) + 1
                     cur_bits = _infer_bits_from_loaded(loaded)
                     hist.append({
                         "gen": next_gen,
                         "bits": cur_bits,
-                        "mutation": "AUTO_UPGRADE_v16.0_Hybrid_i192_SQUFOF2LP_SGE_3ChFormula",
+                        "mutation": "AUTO_UPGRADE_v17.0_AVX2_SIMD_4M_AutoLoop_3ModelEnsemble",
                         "prac_acc": 0.0,
                         "test_acc": 0.0,
                         "test_probes": 0.0,
@@ -585,8 +595,8 @@ def _record_scaling_point(genome: dict, bits: int, acc: float, avg_probes: float
 
     # Proactive Probe-Ceiling Guard (aligned with v16.0 unclamped 2,097,152 sieve runway!)
     if bits >= 155 and avg_probes > 1520.0:
-        genome["qs_width_scale"] = round(min(2.30, float(genome.get("qs_width_scale", 1.72)) + 0.05), 2)
-        genome["lp_mult"] = min(260, int(genome.get("lp_mult", 136)) + 5)
+        genome["qs_width_scale"] = round(min(2.65, float(genome.get("qs_width_scale", 1.72)) + 0.05), 2)
+        genome["lp_mult"] = min(280, int(genome.get("lp_mult", 136)) + 5)
 
     pts = [
         v for v in mem.values()
@@ -737,8 +747,8 @@ def generate_candidate_genomes(
 
     # 1. Hybrid-i192 Wide-2M Push (taps unclamped 2,097,152 L2-aligned sieve runway!)
     g1 = _clone()
-    g1["qs_width_scale"] = round(min(2.30, cur_w + 0.16), 2)
-    g1["qs_fb_scale"] = round(min(1.90, cur_fb + 0.08), 2)
+    g1["qs_width_scale"] = round(min(2.65, cur_w + 0.16), 2)
+    g1["qs_fb_scale"] = round(min(2.20, cur_fb + 0.08), 2)
     _add(f"I192_Wide2M(fb={g1['qs_fb_scale']},w={g1['qs_width_scale']})", g1)
 
     # 2. Hybrid-i192 2LP Pair/Match Window Tuner (explores SQUFOF-2LP harvest depth!)
@@ -1131,12 +1141,12 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
             n_str = str(r.get("n", "")).strip()
             if n_str.isdigit():
                 n_int = int(n_str)
-                if "v16" in m_str or "v15" in m_str or "v14" in m_str:
+                if "v17" in m_str or "v16" in m_str or "v15" in m_str or "v14" in m_str:
                     k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 0.55, 1.00, 1.014, 0.665)
                 else:
                     k_u, ks_v, d2_v, d3_v, d4_v = _ks_quad_features_fast(n_int, 1.00, 1.00, 0.00, 0.00)
                 # Filter out legacy v15 C128 M-clamp artifacts (bits >= 204, non-v16, k >= 3)
-                if ("v16" not in m_str) and b_val >= 204 and k_u >= 3:
+                if ("v16" not in m_str and "v17" not in m_str) and b_val >= 204 and k_u >= 3:
                     continue
                 kn_m8_is_1 = 1.0 if ((k_u * n_int) & 7) == 1 else 0.0
                 lnk_v = math.log(max(1, k_u))
@@ -1146,7 +1156,7 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
             est_p = _estimate_polys_from_probes(b_val, p_val, m_str)
             lp = math.log(max(1.0, est_p))
             # De-confound solver M-adaptation on v15/v16 rows so intrinsic band signals stay sharp!
-            if "v16" in m_str or "v15" in m_str:
+            if "v17" in m_str or "v16" in m_str or "v15" in m_str:
                 ks_d = max(-1.45, min(1.45, 7.30 - ks_v))
                 m_rat = max(0.75, min(1.80, 1.0 + 0.28 * ks_d + 0.12 * (0.52 - d2_v) + 0.12 * (0.504 - d3_v)))
                 lp += 0.85 * math.log(m_rat)
@@ -1285,7 +1295,7 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
     if EVOLVED_FORMULA_PATH.exists():
         try:
             pack = json.loads(EVOLVED_FORMULA_PATH.read_text(encoding="utf-8"))
-            if isinstance(pack, dict) and pack.get("verified") and str(pack.get("version", "")).startswith("16."):
+            if isinstance(pack, dict) and pack.get("verified") and str(pack.get("version", "")).startswith(("16.", "17.")):
                 tlaw = pack.get("tail_risk_law") or {}
                 blaw = pack.get("blindspot_law") or {}
                 findings.append({
@@ -1304,11 +1314,11 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
     # Law 5: Engine share & v16_sge / v15_l2 / v14_quad / v13_bucket adoption summary
     n_tot = len(atlas_rows)
     siqs_share = len(siqs_rows) / max(1, n_tot)
+    v17_cnt = sum(1 for r in siqs_rows if "v17" in str(r.get("method_used", "")))
     v16_cnt = sum(1 for r in siqs_rows if "v16" in str(r.get("method_used", "")))
     v15_cnt = sum(1 for r in siqs_rows if "v15" in str(r.get("method_used", "")))
     v14_cnt = sum(1 for r in siqs_rows if "v14" in str(r.get("method_used", "")))
-    v13_cnt = sum(1 for r in siqs_rows if "v13" in str(r.get("method_used", "")))
-    tag_summary = f"{v16_cnt} v16_sge, {v15_cnt} v15_l2, {v14_cnt} v14_quad, {v13_cnt} v13_bucket"
+    tag_summary = f"{v17_cnt} v17_simd, {v16_cnt} v16_sge, {v15_cnt} v15_l2, {v14_cnt} v14_quad"
     findings.append({
         "target": "hyper_siqs_dominance",
         "formula": f"siqs_win_share={siqs_share*100:.1f}% ({tag_summary}) across {n_tot} cataloged keys",
@@ -1316,3 +1326,145 @@ def discover_public_formulas(atlas_rows: list[dict], seed: int = 42) -> list[dic
         "verified": 1 if siqs_share > 0.50 else 0,
     })
     return findings
+
+
+def auto_self_optimize(
+    genome: dict,
+    atlas_rows: list[dict],
+    bits: int,
+    current_outputs: list[dict] | None = None,
+    path: Path = GENOME_PATH,
+) -> dict:
+    """
+    v17.0 Always-On Closed-Loop Self-Optimizer (runs automatically EVERY cycle — even at 100% accuracy!):
+      1. Closed-Loop Inversion Auto-Corrector:
+         Computes r_inv = corr(ks_quad, raw_probes) on the latest 100..300 pure v16/v17 keys.
+           - If r_inv > +0.12 (over-compensating hard keys / starving easy keys): automatically dials down
+             formula_m_gain, tail_rescue_gain, and neg_trim_scale.
+           - If r_inv < -0.15 (under-compensating hard keys): automatically strengthens formula_m_gain & tail_rescue_gain.
+      2. 2-Adic `n mod 8 in {3,7}` Auto-Compensator:
+         Measures live probe gap between n%8 in {3,7} vs n%8 in {1,5} and self-tunes `m8_n37_boost` until balanced.
+      3. Proactive P90 / Max Runway Guard (Prevents Stalls Before Any Key Fails!):
+         Monitors current cycle's SIQS P90 and Max probes:
+           - If P90 > 1520 or Max > 1820: proactively raises qs_width_scale, qs_fb_scale, and lp_mult BEFORE misses happen.
+           - If acc == 100% and Max < 1280 and Avg < 1020: gently trims excess M (-3%) for faster wall-clock throughput.
+    """
+    actions: list[str] = []
+
+    # 1 & 2. Closed-Loop Inversion + 2-Adic Mod-8 Audit on recent pure v16/v17 keys
+    mod_rows = [
+        r for r in (atlas_rows or [])
+        if ("v17" in str(r.get("method_used", "")) or "v16" in str(r.get("method_used", "")))
+        and str(r.get("n", "")).isdigit()
+        and float(r.get("probes_used", 0)) > 24.0
+    ][-280:]
+
+    r_inv = 0.0
+    gap_m8 = 0.0
+    if len(mod_rows) >= 60:
+        ks_l, pr_l, b_l, m37_l = [], [], [], []
+        for r in mod_rows:
+            n_int = int(r["n"])
+            _, ks_v, _, _, _ = _ks_quad_features_fast(
+                n_int,
+                float(genome.get("m8_scale", 0.55)),
+                float(genome.get("b2_weight", 1.00)),
+                float(genome.get("b3_weight", 0.92)),
+                float(genome.get("b4_weight", 0.54)),
+            )
+            ks_l.append(ks_v)
+            pr_l.append(float(r["probes_used"]))
+            b_l.append(int(float(r.get("bits", bits))))
+            m37_l.append(1 if (n_int & 7) in (3, 7) else 0)
+
+        ks_a = np.array(ks_l, dtype=float)
+        pr_a = np.array(pr_l, dtype=float)
+        b_a = np.array(b_l, dtype=int)
+        m37_a = np.array(m37_l, dtype=int)
+        pr_dm = pr_a.copy()
+        for bv in np.unique(b_a):
+            bm = b_a == bv
+            pr_dm[bm] -= float(np.mean(pr_dm[bm]))
+        if np.std(ks_a) > 1e-6 and np.std(pr_dm) > 1e-6:
+            r_inv = float(np.corrcoef(ks_a, pr_dm)[0, 1])
+
+        if r_inv > 0.14:
+            old_fm = float(genome.get("formula_m_gain", 0.20))
+            old_tr = float(genome.get("tail_rescue_gain", 0.24))
+            old_nt = float(genome.get("neg_trim_scale", 0.14))
+            step_g = 0.025 if r_inv > 0.28 else 0.015
+            new_fm = round(max(0.08, old_fm - step_g), 3)
+            new_tr = round(max(0.10, old_tr - step_g), 3)
+            new_nt = round(max(0.04, old_nt - 0.03), 3)
+            genome["formula_m_gain"] = new_fm
+            genome["tail_rescue_gain"] = new_tr
+            genome["neg_trim_scale"] = new_nt
+            actions.append(f"anti-inv(r={r_inv:+.2f}):fm={old_fm:.2f}->{new_fm:.2f},tr={old_tr:.2f}->{new_tr:.2f},nt={old_nt:.2f}->{new_nt:.2f}")
+        elif r_inv < -0.18:
+            old_fm = float(genome.get("formula_m_gain", 0.20))
+            old_tr = float(genome.get("tail_rescue_gain", 0.24))
+            step_g = 0.025 if r_inv < -0.32 else 0.015
+            new_fm = round(min(0.42, old_fm + step_g), 3)
+            new_tr = round(min(0.48, old_tr + step_g), 3)
+            genome["formula_m_gain"] = new_fm
+            genome["tail_rescue_gain"] = new_tr
+            actions.append(f"boost-shield(r={r_inv:+.2f}):fm={old_fm:.2f}->{new_fm:.2f},tr={old_tr:.2f}->{new_tr:.2f}")
+
+        if int(np.sum(m37_a == 1)) >= 20 and int(np.sum(m37_a == 0)) >= 20:
+            gap_m8 = float(np.mean(pr_dm[m37_a == 1]) - np.mean(pr_dm[m37_a == 0]))
+            old_b37 = float(genome.get("m8_n37_boost", 0.06))
+            if gap_m8 > 22.0:
+                new_b37 = round(min(0.22, old_b37 + 0.02), 3)
+                if new_b37 != old_b37:
+                    genome["m8_n37_boost"] = new_b37
+                    actions.append(f"m8-fix(+{gap_m8:.0f}p):n37={old_b37:.2f}->{new_b37:.2f}")
+            elif gap_m8 < -22.0:
+                new_b37 = round(max(0.0, old_b37 - 0.02), 3)
+                if new_b37 != old_b37:
+                    genome["m8_n37_boost"] = new_b37
+                    actions.append(f"m8-trim({gap_m8:.0f}p):n37={old_b37:.2f}->{new_b37:.2f}")
+
+    # 3. Proactive P90 / Max Runway Guard on the current cycle's SIQS keys
+    siqs_p = [
+        float(o.get("probes", 2048.0))
+        for o in (current_outputs or [])
+        if o.get("m") is not None and ("siqs_" in str(o.get("method") or o.get("tag") or ""))
+    ]
+    n_tot_c = len(current_outputs or [])
+    n_ok_c = sum(1 for o in (current_outputs or []) if o.get("m") is not None)
+    acc_c = (n_ok_c / n_tot_c) if n_tot_c > 0 else 1.0
+    p90_c = float(np.quantile(siqs_p, 0.90)) if len(siqs_p) >= 10 else 0.0
+    max_c = float(np.max(siqs_p)) if siqs_p else 0.0
+    avg_c = float(np.mean(siqs_p)) if siqs_p else 0.0
+
+    if bits >= 180 and siqs_p:
+        old_w = float(genome.get("qs_width_scale", 1.72))
+        old_fb = float(genome.get("qs_fb_scale", 1.28))
+        old_lp = int(genome.get("lp_mult", 136))
+        if (p90_c > 1520.0) or (max_c > 1820.0):
+            new_w = round(min(2.65, old_w + 0.06), 2)
+            new_fb = round(min(2.20, old_fb + 0.03), 2)
+            new_lp = min(280, old_lp + 6)
+            genome["qs_width_scale"] = new_w
+            genome["qs_fb_scale"] = new_fb
+            genome["lp_mult"] = new_lp
+            actions.append(f"runway-up(P90={p90_c:.0f},max={max_c:.0f}):w={old_w:.2f}->{new_w:.2f},fb={old_fb:.2f}->{new_fb:.2f},lp={old_lp}->{new_lp}")
+        elif acc_c >= 0.999 and max_c < 1280.0 and avg_c < 1020.0 and old_w > 1.56:
+            new_w = round(max(1.56, old_w - 0.03), 2)
+            genome["qs_width_scale"] = new_w
+            actions.append(f"speed-trim(avg={avg_c:.0f},max={max_c:.0f}):w={old_w:.2f}->{new_w:.2f}")
+
+    snap = {
+        "bits": int(bits),
+        "n_pure": len(mod_rows),
+        "r_inv": round(r_inv, 4),
+        "gap_m8": round(gap_m8, 1),
+        "p90": round(p90_c, 1),
+        "max_p": round(max_c, 1),
+        "actions": "; ".join(actions) if actions else "balanced (no change needed)",
+    }
+    alog = list(genome.get("autoloop_log") or [])
+    alog.append(snap)
+    genome["autoloop_log"] = alog[-25:]
+    save_genome(genome, path)
+    return snap

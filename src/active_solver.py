@@ -517,6 +517,7 @@ def _scale_hyper_siqs(
     comp_z: float = 0.0,
     tail_z: float = 0.0,
     blind_z: float = 0.0,
+    n_m8_37: float = 0.0,
 ) -> tuple[int, int, int, int, bool, int, int, int]:
     """
     v16.0 Hybrid-i192 3-Channel Formula-Driven Adaptive Scaling Law (72b -> 240b+):
@@ -536,15 +537,17 @@ def _scale_hyper_siqs(
     qr_beta = max(0.0, min(1.20, float(gmap.get("qr_beta", 0.120))))
     b3_gamma = max(0.0, min(1.50, float(gmap.get("b3_gamma", 0.256))))
     b4_gamma = max(0.0, min(1.50, float(gmap.get("b4_gamma", 0.151))))
-    formula_fb_g = max(0.0, min(0.25, float(gmap.get("formula_fb_gain", 0.065))))
-    formula_m_g = max(0.0, min(0.55, float(gmap.get("formula_m_gain", 0.240))))
-    tail_rescue_g = max(0.0, min(0.65, float(gmap.get("tail_rescue_gain", 0.300))))
-    blind_g = max(0.0, min(0.35, float(gmap.get("blindspot_gain", 0.090))))
+    formula_fb_g = max(0.0, min(0.25, float(gmap.get("formula_fb_gain", 0.055))))
+    formula_m_g = max(0.0, min(0.50, float(gmap.get("formula_m_gain", 0.200))))
+    tail_rescue_g = max(0.0, min(0.55, float(gmap.get("tail_rescue_gain", 0.240))))
+    blind_g = max(0.0, min(0.30, float(gmap.get("blindspot_gain", 0.075))))
+    neg_trim = max(0.0, min(0.45, float(gmap.get("neg_trim_scale", 0.14))))
+    m8_n37_b = max(0.0, min(0.25, float(gmap.get("m8_n37_boost", 0.06))))
     thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 2))))
     para_boost = max(0, min(12, int(gmap.get("para_boost", 3))))
-    fb_scale = max(0.60, min(1.95, float(gmap.get("qs_fb_scale", 1.28))))
-    w_scale = max(0.60, min(2.35, float(gmap.get("qs_width_scale", 1.72))))
-    base_lp = max(48, min(240, int(gmap.get("lp_mult", 136))))
+    fb_scale = max(0.60, min(2.25, float(gmap.get("qs_fb_scale", 1.28))))
+    w_scale = max(0.60, min(2.70, float(gmap.get("qs_width_scale", 1.72))))
+    base_lp = max(48, min(280, int(gmap.get("lp_mult", 136))))
     lp2_min_b = max(92, min(140, int(gmap.get("siqs_2lp_min_bits", 108))))
     base_lp2_relax = max(8, min(22, int(gmap.get("lp2_relax", 16 if n_bits >= 185 else 8))))
 
@@ -575,48 +578,52 @@ def _scale_hyper_siqs(
     tz_pos = max(0.0, tz)
     bz_pos = max(0.0, bz)
 
+    # v17.0 Anti-Overcompensation Law:
+    #   - Never double-trim easy keys (ks_delta clamped >= 0 when formula active, gentle neg_trim)
+    #   - Dedicated 2-adic m8_n37_boost directly neutralizes the n%8 in {3,7} smoothness penalty!
+    eff_ks_d = max(0.0, ks_delta) if has_formula else ks_delta
     fb_mult = math.exp(
-        eff_ks_a * ks_delta
+        eff_ks_a * eff_ks_d
         + qr_beta * qr_delta
         + b3_gamma * d3_delta
         + b4_gamma * d4_delta
         + formula_fb_g * cz_pos
-        + (0.55 * formula_fb_g) * cz_neg
-        + 0.040 * tz_pos
-        + 0.025 * bz_pos
+        + (neg_trim * formula_fb_g) * cz_neg
+        + 0.032 * tz_pos
+        + 0.020 * bz_pos
+        + (0.35 * m8_n37_b) * n_m8_37
     )
     m_mult = (
         1.0
-        + (0.07 if has_formula else 0.14) * ks_delta
+        + (0.06 if has_formula else 0.14) * eff_ks_d
         + 0.08 * qr_delta
         + 0.10 * d3_delta
         + 0.08 * d4_delta
         + formula_m_g * cz_pos
-        + (0.42 * formula_m_g) * cz_neg
+        + (neg_trim * formula_m_g) * cz_neg
         + tail_rescue_g * tz_pos
         + blind_g * bz_pos
+        + m8_n37_b * n_m8_37
     )
-    m_mult = max(0.72, min(1.90, m_mult))
+    m_mult = max(0.86, min(1.90, m_mult))
 
     fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * fb_mult)
     hw = int(m_anchor * math.exp(m_slope * db) * w_scale * m_mult)
     # Align 2*M to 64KB L2 sieve blocks (M multiple of 32,768) for >=160b keys -> zero trailing block waste!
     if n_bits >= 160 and hw >= 65536:
         hw = ((hw + 16384) // 32768) * 32768
-    fb = max(1200, min(650000, fb))
-    hw = max(14000, min(2097152, hw))
+    fb = max(1200, min(1000000, fb))
+    hw = max(14000, min(4194304, hw))
 
     lp2_rel = base_lp2_relax
     if has_formula:
-        if cz < -0.65 and tz < 0.0:
+        if cz < -1.10 and tz < -0.50:
             thresh_bias = min(8, thresh_bias + 1)
+        elif tz > 0.40 or cz > 0.45 or bz > 0.60:
+            para_boost = min(12, para_boost + (2 if tz > 0.95 else 1))
             if n_bits >= 185:
-                lp2_rel = max(12, base_lp2_relax - 2)
-        elif tz > 0.35 or cz > 0.40 or bz > 0.55:
-            para_boost = min(12, para_boost + (2 if tz > 0.90 else 1))
-            if n_bits >= 185:
-                lp2_rel = min(20, base_lp2_relax + (2 if (tz > 0.75 or cz > 0.75) else 1))
-            if tz > 1.15:
+                lp2_rel = min(20, base_lp2_relax + (2 if (tz > 0.80 or cz > 0.80) else 1))
+            if tz > 1.20:
                 thresh_bias = max(-8, thresh_bias - 1)
 
     max_polys = max(160, min(4800, int(120.0 * math.exp(0.045 * max(0.0, n_bits - 110)))))
@@ -655,9 +662,10 @@ def _run_hyper_siqs(
             k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(n, min(509, max_k))
             d3_val = 0.5044
             d4_val = 0.5035
+        n_m8_37_f = 1.0 if (n & 7) in (3, 7) else 0.0
         fb_b, hw, max_p, lp_m, use_2lp, t_bias, p_boost, lp2_rel = _scale_hyper_siqs(
             n_bits, ks_sc, qr_d2, gmap,
-            d3_dens=d3_val, d4_dens=d4_val, comp_z=comp_z, tail_z=tail_z, blind_z=blind_z,
+            d3_dens=d3_val, d4_dens=d4_val, comp_z=comp_z, tail_z=tail_z, blind_z=blind_z, n_m8_37=n_m8_37_f,
         )
         if has_v14:
             try:
@@ -704,6 +712,8 @@ def _run_hyper_siqs(
             )
         if 1 < hit < n:
             eng = str(budget.last_siqs_stats.get("engine") or "")
+            if eng == "c192_v17_simd":
+                return hit, "siqs_c192_v17_2lp" if use_2lp else "siqs_c192_v17"
             if eng == "c192_v16_sge":
                 return hit, "siqs_c192_v16_2lp" if use_2lp else "siqs_c192_v16"
             if eng == "c128_v15_l2":
@@ -802,7 +812,7 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_v17", "siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
         hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget, hints)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")

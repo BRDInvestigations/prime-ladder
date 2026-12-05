@@ -28,6 +28,9 @@ _SIQS_C_SRC = r"""
 #include <string.h>
 #include <math.h>
 #include <pthread.h>
+#if defined(__AVX2__) || defined(__SSE2__)
+#include <immintrin.h>
+#endif
 
 typedef __int128 i128;
 typedef unsigned __int128 u128;
@@ -531,17 +534,46 @@ static void *batch_worker(void *arg) {
 
             int32_t j = 0;
             while (j < b_len) {
-                if (use_swar && (j + 16 <= b_len)) {
-                    uint64_t l0, l1;
-                    memcpy(&l0, buf + j, 8);
-                    memcpy(&l1, buf + j + 8, 8);
-                    if (((l0 | l1) & 0x8080808080808080ULL) == 0) { j += 16; continue; }
+                if (use_swar) {
+#if defined(__AVX2__)
+                    while (j + 64 <= b_len) {
+                        __m256i v0 = _mm256_loadu_si256((const __m256i *)(buf + j));
+                        __m256i v1 = _mm256_loadu_si256((const __m256i *)(buf + j + 32));
+                        if (_mm256_movemask_epi8(_mm256_or_si256(v0, v1)) == 0) { j += 64; continue; }
+                        break;
+                    }
+                    if (j + 32 <= b_len) {
+                        uint32_t m32 = (uint32_t)_mm256_movemask_epi8(_mm256_loadu_si256((const __m256i *)(buf + j)));
+                        if (m32 == 0) { j += 32; continue; }
+                        j += __builtin_ctz(m32);
+                    }
+#elif defined(__SSE2__)
+                    while (j + 32 <= b_len) {
+                        __m128i v0 = _mm_loadu_si128((const __m128i *)(buf + j));
+                        __m128i v1 = _mm_loadu_si128((const __m128i *)(buf + j + 16));
+                        if (_mm_movemask_epi8(_mm_or_si128(v0, v1)) == 0) { j += 32; continue; }
+                        break;
+                    }
+                    if (j + 16 <= b_len) {
+                        uint32_t m16 = (uint32_t)_mm_movemask_epi8(_mm_loadu_si128((const __m128i *)(buf + j)));
+                        if (m16 == 0) { j += 16; continue; }
+                        j += __builtin_ctz(m16);
+                    }
+#else
+                    if (j + 16 <= b_len) {
+                        uint64_t l0, l1;
+                        memcpy(&l0, buf + j, 8);
+                        memcpy(&l1, buf + j + 8, 8);
+                        if (((l0 | l1) & 0x8080808080808080ULL) == 0) { j += 16; continue; }
+                    }
+                    if (j + 8 <= b_len) {
+                        uint64_t lane;
+                        memcpy(&lane, buf + j, 8);
+                        if ((lane & 0x8080808080808080ULL) == 0) { j += 8; continue; }
+                    }
+#endif
                 }
-                if (use_swar && (j + 8 <= b_len)) {
-                    uint64_t lane;
-                    memcpy(&lane, buf + j, 8);
-                    if ((lane & 0x8080808080808080ULL) == 0) { j += 8; continue; }
-                }
+                if (j >= b_len) break;
                 int32_t j_end = (use_swar && j + 8 <= b_len) ? (j + 8) : b_len;
                 for (; j < j_end; j++) {
                     if (buf[j] < eff_thresh) continue;
@@ -712,7 +744,7 @@ int siqs_sieve_slice_mt(
     int32_t n_sub = g_end - g_begin;
     if (n_sub <= 0) { *out_total_hits = 0; out_fac_offsets[0] = 0; return 0; }
     if (n_threads < 1) n_threads = 1;
-    if (n_threads > 4) n_threads = 4;
+    if (n_threads > 8) n_threads = 8;
     if (n_threads > n_sub) n_threads = n_sub;
     u128 a_u = ((u128)a_hi << 64) | (u128)a_lo;
 
@@ -735,12 +767,12 @@ int siqs_sieve_slice_mt(
         return w.rel_cnt;
     }
 
-    BatchWorkerArgs args[4];
-    pthread_t th[4];
+    BatchWorkerArgs args[8];
+    pthread_t th[8];
     int32_t per_rel = max_rels / n_threads, per_fac = max_fac_pairs / n_threads;
     int32_t chunk = (n_sub + n_threads - 1) / n_threads;
-    int32_t *t_gidx[4], *t_pos[4], *t_off[4], *t_fac[4];
-    uint8_t *t_neg[4]; uint64_t *t_lp1[4], *t_lp2[4];
+    int32_t *t_gidx[8], *t_pos[8], *t_off[8], *t_fac[8];
+    uint8_t *t_neg[8]; uint64_t *t_lp1[8], *t_lp2[8];
 
     for (int t = 0; t < n_threads; t++) {
         t_gidx[t] = (int32_t *)malloc((size_t)per_rel * sizeof(int32_t));
@@ -1324,11 +1356,11 @@ def _get_siqs_c_lib():
         tag = hashlib.sha256(_SIQS_C_SRC.encode("utf-8")).hexdigest()[:12]
         cache_dir = Path(tempfile.gettempdir()) / "prime_ladder_c_cache"
         cache_dir.mkdir(parents=True, exist_ok=True)
-        so_path = cache_dir / f"siqs_v16_sge_{tag}.so"
+        so_path = cache_dir / f"siqs_v17_simd_{tag}.so"
         if not so_path.exists():
             pid = os.getpid()
-            c_tmp = cache_dir / f"siqs_v16_sge_{tag}_{pid}.c"
-            so_tmp = cache_dir / f"siqs_v16_sge_{tag}_{pid}.so"
+            c_tmp = cache_dir / f"siqs_v17_simd_{tag}_{pid}.c"
+            so_tmp = cache_dir / f"siqs_v17_simd_{tag}_{pid}.so"
             c_tmp.write_text(_SIQS_C_SRC, encoding="utf-8")
             res = subprocess.run(
                 [cc, "-O3", "-march=native", "-pthread", "-shared", "-fPIC", str(c_tmp), "-o", str(so_tmp), "-lm"],
@@ -1412,13 +1444,13 @@ def _auto_thread_count(req_threads: int = 0) -> int:
       - In MainProcess (interactive decrypt / single-key runs): up to min(4, cpu_count) threads
     """
     if req_threads > 0:
-        return max(1, min(4, int(req_threads)))
+        return max(1, min(8, int(req_threads)))
     env_t = (os.environ.get("SIQS_THREADS") or os.environ.get("PRIME_LADDER_THREADS") or "").strip()
     if env_t.isdigit() and int(env_t) > 0:
-        return max(1, min(4, int(env_t)))
+        return max(1, min(8, int(env_t)))
     if multiprocessing.current_process().name != "MainProcess":
         return 1
-    return max(1, min(4, os.cpu_count() or 2))
+    return max(1, min(8, os.cpu_count() or 2))
 
 
 def _mont_dbl(x: int, z: int, a24: int, n: int) -> tuple[int, int]:
@@ -1972,8 +2004,8 @@ class ProbeBudget:
         """
         t0 = time.perf_counter()
         n, k = int(n), max(1, min(1021, int(k)))
-        fb_bound = max(1200, min(650000, int(fb_bound)))
-        half_width = max(12000, min(2097152, int(half_width)))
+        fb_bound = max(1200, min(1000000, int(fb_bound)))
+        half_width = max(12000, min(4194304, int(half_width)))
         para_boost = max(0, min(12, int(para_boost)))
         lp_mult = max(32, min(300, int(lp_mult)))
         thresh_bias = max(-10, min(10, int(thresh_bias)))
@@ -2453,7 +2485,7 @@ class ProbeBudget:
                         hit, exc = _solve_pruned_gf2()
                         t_gf2_ms += (time.perf_counter() - tg) * 1000.0
                         if hit:
-                            _finish("c192_v16_sge", len(rels_x))
+                            _finish("c192_v17_simd", len(rels_x))
                             return hit
                         next_gf2_check = len(rels_x) + max(20, (-exc + 10) if exc < 0 else 28)
                     gb += run_n
@@ -2464,9 +2496,9 @@ class ProbeBudget:
                 hit, _ = _solve_pruned_gf2()
                 t_gf2_ms += (time.perf_counter() - tg) * 1000.0
                 if hit:
-                    _finish("c192_v16_sge", len(rels_x))
+                    _finish("c192_v17_simd", len(rels_x))
                     return hit
-            _finish("c192_v16_sge", len(rels_x))
+            _finish("c192_v17_simd", len(rels_x))
             return 0
 
         # =====================================================================

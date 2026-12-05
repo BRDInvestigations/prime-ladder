@@ -58,6 +58,7 @@ from gemini_evolver import (
 from prime_atlas import legal_prime_pairs_mod210, prime_to_sequence_index, safe_log_ratio
 from local_evolution import (
     attach_genome_to_hints,
+    auto_self_optimize,
     check_and_rollback_genome,
     discover_public_formulas,
     load_genome,
@@ -443,7 +444,7 @@ def execute_decrypt_request(
     exp_raw = expected_answer_input.strip()
 
     try:
-        print(f"[DECRYPT] Preparing {bits}-bit v16.1 Hybrid-i192 Formula-Shield Decryptor (£0.00 API)...", flush=True)
+        print(f"[DECRYPT] Preparing {bits}-bit v17.0 AVX2-SIMD Auto-Ensemble Decryptor (£0.00 API)...", flush=True)
         solver_code = SOLVER_PATH.read_text()
 
         if pub_raw and msg_raw:
@@ -595,7 +596,7 @@ def run_single_cycle(
 ) -> tuple[int, bool, float, int, dict]:
     cap = get_bit_capacity(bits)
     approx_digits = cap["approx_digits"]
-    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v16.1 Spectral-MDL & Hybrid-i192 cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
+    print(f"[CYCLE] === {bits}-bit (~{approx_digits}d) v17.0 AVX2-SIMD Auto-Ensemble & Self-Optimizing cycle (seed={cycle_seed}, cap={PROBE_LIMIT}p) ===", flush=True)
 
     train_records, prac_records, test_records = generate_bit_splits(bits=bits, target_unique_n=360, seed=cycle_seed)
     held_out_n = {r["n"] for r in prac_records} | {r["n"] for r in test_records}
@@ -690,7 +691,10 @@ def run_single_cycle(
         print(f"[SOLVER GUARD] {summary}", flush=True)
 
     local_promoted = False
-    if prac_ml["ok"] and test_ml["accuracy"] < 0.90:
+    need_proactive_evo = (bits >= 200) and (test_ml["accuracy"] >= 0.90) and (float(test_ml.get("avg_probes", 0.0)) > 1480.0)
+    if prac_ml["ok"] and (test_ml["accuracy"] < 0.90 or need_proactive_evo):
+        if need_proactive_evo:
+            print(f"[PROACTIVE EVO] Avg probes {test_ml['avg_probes']:.1f}p > 1480p at {bits}-bit — optimizing proactively BEFORE stalling!", flush=True)
         hard_vault, hard_hints = None, None
         if replay_rows and len(replay_rows) >= 4:
             try:
@@ -1036,7 +1040,12 @@ def run_single_cycle(
         f_hits = discover_public_formulas(recent_atlas, seed=cycle_seed)
         if f_hits:
             active_genome["formula_findings"] = f_hits
-        save_genome(active_genome)
+        opt_snap = auto_self_optimize(active_genome, recent_atlas, bits, norm_outs)
+        print(
+            f"[AUTOLOOP v17.0] N={opt_snap['n_pure']} pure | r_inv={opt_snap['r_inv']:+.3f} | "
+            f"m8_gap={opt_snap['gap_m8']:+.1f}p | P90={opt_snap['p90']:.0f}p / max={opt_snap['max_p']:.0f}p -> {opt_snap['actions']}",
+            flush=True,
+        )
         print(f"[DISCOVERY ATLAS] Cataloged {len(atlas_batch)} exact {bits}-bit numbers & shadows into SQLite.", flush=True)
 
     latest_state = get_state()
@@ -1120,7 +1129,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     latest_bit_map = all_cycles[0]["bit_accuracy_map"] if all_cycles else "{}"
 
     lines = [
-        "# Prime Ladder v16.1 (Path B) — Autonomous Compression, Hybrid-i192 & Spectral-MDL Report",
+        "# Prime Ladder v17.0 (Path B) — Autonomous Self-Optimizing ML, AVX2-SIMD & 4M Runway Report",
         f"- **Unlocked AI Stage:** **`{cur_bits}-bit` RSA** (`n <= {cap['max_n']:,}`, ~`{cap['approx_digits']}` digits) | **Interactive Decrypt Limit:** `{cap['char_note']}` OR integer `<= {cap['max_safe_m']:,}`",
         f"- **Active Stage Blind Score:** `{state['best_accuracy']*100:.1f}%` accuracy | `{state['best_avg_probes']:.1f}` avg fair probes (Cap: `{PROBE_LIMIT}`, anti-unroll & anti-primorial enforced) | `{state['best_keys_per_sec']:.1f}` keys/sec",
         f"- **Latest Bit-by-Bit Prime Accuracy Map:** `{latest_bit_map}`",
@@ -1141,11 +1150,22 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     )
     aef = g_live.get("active_evolved_formula")
     if isinstance(aef, dict) and aef.get("expression"):
+        ew = aef.get("ensemble_weights") or {}
+        ew_str = f" [weights sym={ew.get('sym',1.0):.2f}/ridge={ew.get('ridge',0.0):.2f}/stumps={ew.get('stumps',0.0):.2f}]" if ew else ""
         lines.append(
-            f"- **Active Hybrid Spectral-MDL Formula Brain (`data/evolved_formula.json`):** "
-            f"`effort={aef.get('expression')}` (**OOS R²=`{aef.get('oos_r2', 0.0):.3f}`**) | "
+            f"- **Active v17.0 Auto-Ensemble ML Brain (`data/evolved_formula.json`):** "
+            f"`effort={aef.get('expression')}` (**OOS R²=`{aef.get('oos_r2', 0.0):.3f}`**{ew_str}) | "
             f"`tail={aef.get('tail_expression', 'none')}` (`r={aef.get('tail_val_r', 0.0):.3f}`) | "
             f"`blind={aef.get('blindspot_expression', 'none')}` (`r={aef.get('blindspot_val_r', 0.0):.3f}`)"
+        )
+    alog = g_live.get("autoloop_log") or []
+    if alog:
+        al = alog[-1]
+        lines.append(
+            f"- **v17.0 Closed-Loop Self-Optimizer (Latest `{al.get('bits', cur_bits)}b`):** "
+            f"`r_inv={float(al.get('r_inv', 0.0)):+.3f}` | `n%8 gap={float(al.get('gap_m8', 0.0)):+.1f}p` | "
+            f"`P90={float(al.get('p90', 0.0)):.0f}p / max={float(al.get('max_p', 0.0)):.0f}p` | "
+            f"`nt={g_live.get('neg_trim_scale', 0.14):.2f}`, `n37={g_live.get('m8_n37_boost', 0.06):.2f}` -> `{al.get('actions', 'ok')}`"
         )
     lines.append("")
 
@@ -1236,7 +1256,7 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
     REPORT_PATH.write_text(report_md)
 
     full_lines = [
-        "# Prime Ladder v16.1 — Complete Permanent History (Never Truncated)",
+        "# Prime Ladder v17.0 — Complete Permanent History (Never Truncated)",
         f"- Total Cycles: `{len(all_cycles)}` | Total Decrypt Runs: `{len(all_user_runs)}` | Discovery Atlas Keys: `{disc_total['cnt']}` | Lifetime Spend: `£{proj_gbp:.4f}` / `£{MAX_PROJECT_BUDGET_GBP:.2f}`",
         "",
         "## All Interactive Decrypt Runs",
@@ -1410,4 +1430,4 @@ if __name__ == "__main__":
 
 # [v13.0-bucketed-td-upgrade]
 
-# [v16.1-spectral-mdl-rescue-fast-checkpoint]
+# [v17.0-avx2-autoloop-3model-ensemble]
