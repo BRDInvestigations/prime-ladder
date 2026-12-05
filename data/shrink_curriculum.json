@@ -5,7 +5,7 @@
   "fermat_best_gap_bits": 510,
   "gnfs_rot_scale": 1.25,
   "gnfs_best_alpha_bits_2048": 3.44,
-  "total_2048_cracked": 27,
+  "total_2048_cracked": 30,
   "history": [
     {
       "bits_frontier": 217,
@@ -114,6 +114,18 @@
       "wiener_best_exp": 0.248,
       "fermat_best_gap_bits": 510,
       "elapsed_ms": 1512.4
+    },
+    {
+      "bits_frontier": 226,
+      "wiener_2048": "PASS (d=507b, n^0.248, wiener_ext_shrink)",
+      "fermat_2048": "PASS (gap=2^510, fermat_close_shrink)",
+      "batch_gcd_2048": "PASS (batch_gcd_shrink)",
+      "gnfs_2048_shrink": "2048b -> deg-6 342b norm (3.0x vs SIQS, alpha=-0.29, +1.62b smooth)",
+      "gnfs_frontier_shrink": "226b -> deg-3 76b norm (alpha=-0.39, +2.56b smooth)",
+      "total_2048_cracked": 30,
+      "wiener_best_exp": 0.248,
+      "fermat_best_gap_bits": 510,
+      "elapsed_ms": 562.8
     }
   ]
 }
