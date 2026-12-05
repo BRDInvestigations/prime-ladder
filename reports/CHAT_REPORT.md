@@ -3,11 +3,13 @@
 - **Active Stage Blind Score:** `80.6%` accuracy | `1395.7` avg fair probes (Cap: `2048`, anti-unroll & anti-primorial enforced) | `0` keys/sec
 - **Latest Bit-by-Bit Prime Accuracy Map:** `{"b1": 0.528, "b2": 0.556, "b3": 0.417, "b4": 0.542, "b5": 0.486, "b6": 0.458, "b7": 0.417, "b8": 0.625, "b9": 0.5, "b10": 0.5, "b11": 0.444, "b12": 0.431, "b13": 0.528}`
 - **Open Cost & Budget Ledger:** This run: **`£0.0000`** (cap `£0.00`, rem `£0.00`) | Lifetime: **`£3.5981` / `$4.6570`** (cap `£15.00`, rem `£11.40`) | `18` API calls vs `217` £0.00 local cycles | Tokens: `843790` (`372721` thinking)
-- **Permanent DB Memory (`data/rsa_lab.db`):** `235` cycles | `14` user tests | `11808` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `31708` Mod-210 wheel rules (`91975` hits) | Full archive: `reports/FULL_HISTORY.md`
+- **Permanent DB Memory (`data/rsa_lab.db`):** `235` cycles | `16` user tests | `11808` exact keys in Number Discovery Atlas (`reports/DISCOVERY_DOSSIER.md` + `reports/number_discovery_atlas.csv`) | `31708` Mod-210 wheel rules (`92551` hits) | Full archive: `reports/FULL_HISTORY.md`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
 |---:|---|---|---|---|---|---|---|---|
+| #16 | `INPUT_GUARD` | pub='65537, 128555043540974447041991086844397932735974135819742858146923' msg='984756102938475610293847561029384756102938475610293847561029' | `(0, 0, 0)` | `input_guard` (0p) | None | `None (Root)` | Ciphertext c=984756102938475610293847561029384756102938475610293847561029 must satisfy 1 < c < n (128555043540974447041991086844397932735974135819742858146923). | **GUARD/FAIL** |
+| #15 | `DECRYPT_PUBLIC_KEY` | key=(65537,257110087081948894083982173688795865471948271639485716293847), c=194827163540918273645019283746550192837465102938475610293847 | `(65537, 257110087081948894083982173688795865471948271639485716293847, 194827163540918273645019283746550192837465102938475610293847)` | `siqs_c128_2lp` (26p) | 188179726965240629053247735409105739956585425649941292992210 | `1344017745849242196500685449856836255504189132522683469953` | External (pow(m,e,n)==c) | **PASS** |
 | #14 | `DECRYPT_PUBLIC_KEY` | key=(65537,803471213131737881008321531430887709855004337385772963705757), c=794147696995665779626921053280871363910724299262278358725548 | `(65537, 803471213131737881008321531430887709855004337385772963705757, 794147696995665779626921053280871363910724299262278358725548)` | `siqs_c128_v15_2lp` (986p) | 6306597225791262899302058875113945961753700 (`'UTF-8: Hello Gemini World'`) | `60134371430049808601947252874852029641997911576829949471873` | External (pow(m,e,n)==c) | **PASS** |
 | #13 | `DECRYPT_PUBLIC_KEY` | key=(65537,15162979729919095224732974660218460576193359), c=4148193823891464168811189361674840452998997 | `(65537, 15162979729919095224732974660218460576193359, 4148193823891464168811189361674840452998997)` | `siqs_c128_2lp` (448p) | 9184375800385695660379791503177625679262579 (`'UTF-8: interconnectedness'`) | `12129088138933406290507542231245724861326081` | External (pow(m,e,n)==c) | **PASS** |
 | #12 | `DECRYPT_PUBLIC_KEY` | key=(65537,28316327179349207238571343488013542597), c=7302143258687223812522930793668259783 | `(65537, 28316327179349207238571343488013542597, 7302143258687223812522930793668259783)` | `siqs_entangle_gf2` (782p) | 23280452010533855410257338737 (`'UTF-8: K9#xP2@mV7!q'`) | `26117109861759334868821458968378253653` | External (pow(m,e,n)==c) | **PASS** |
@@ -21,7 +23,6 @@
 | #4 | `EXTERNAL_PUBLIC_ONLY` | Public bundle (7-bit): (7, 77, 51) | `(7, 77, 51)` | `ml_bit_beam` (5p) | 2 (`'A'`) | `43` | NONE (External Key) | **PASS** |
 | #3 | `USER_MESSAGE_VAULT` | text_base42: 'HI' | `(11, 4031, 1460)` | `ml_bit_beam` (4p) | 388 (`'HI'`) | `2459` | a79e9d0fbe883450 | **PASS** |
 | #2 | `EXTERNAL_PUBLIC_ONLY` | Raw bundle: (11, 899, 179) | `(11, 899, 179)` | `Loop at line 79 missing required `budget.step()` call` (128p) | None | `None (Root)` | NONE (External Key) | **GUARD/FAIL** |
-| #1 | `INPUT_GUARD` | HI | `(0, 0, 0)` | `capacity_or_input_guard` (0p) | None | `None (Root)` | list index out of range | **GUARD/FAIL** |
 
 ## 1. Bit-by-Bit Learning Progression (Latest 20 — Sealed Blind Vault)
 | Cycle | Bits | Keys | ML R² | Elim % | Blind Acc | AI Acc | ML Lift | Probes | Speed | Gemini | Up? | Methods |
@@ -51,15 +52,15 @@
 | `n mod 30` | `e` | `Jacobi(c,n)` | Winning Prime Buckets `(p%30, q%30)` | Crossed Off % | Hits | Sample `(n, c) -> p * q` |
 |---:|---:|---:|---|---:|---:|---|
 | `17` | `257` | `1` | `(7, 11)` | 96.7% | 173 | `(61320611678867466612124832950007791176245325152470507817792867, 8425148947535457174882663794758716646306892295236057198525804) -> 810212273532944035262276046607*75684624489182228704094165251181` |
-| `23` | `29` | `1` | `(11, 13)` | 96.9% | 168 | `(98881440021727004807350276943098051147675981488740872496074553, 15164502653631561778259321524752936426420874849041089922813175) -> 9673414587587700150487335295751*10221978922376104116046139962303` |
-| `17` | `257` | `1` | `(11, 7)` | 96.7% | 168 | `(64517789971640627853894842551539401162040519419202033035894027, 30790994013006071626150206845188413988314907844322885156063516) -> 7750761260901945802543532819381*8324058476306723225153638405567` |
+| `23` | `29` | `1` | `(11, 13)` | 96.9% | 170 | `(98881440021727004807350276943098051147675981488740872496074553, 15164502653631561778259321524752936426420874849041089922813175) -> 9673414587587700150487335295751*10221978922376104116046139962303` |
+| `17` | `257` | `1` | `(11, 7)` | 96.7% | 170 | `(64517789971640627853894842551539401162040519419202033035894027, 30790994013006071626150206845188413988314907844322885156063516) -> 7750761260901945802543532819381*8324058476306723225153638405567` |
 | `17` | `29` | `-1` | `(7, 11)` | 96.9% | 164 | `(57099630055586023086227376004848713821510434077670314115243767, 52656488808575536233232252215670178769659565701289106288392631) -> 38663190524458117*1476847339317874402270348167019880905115749451` |
+| `19` | `257` | `1` | `(7, 7)` | 95.0% | 163 | `(79889779084742730159901556670346368342160430074001141852543629, 47471779642038570505356648117295744816387356183903754824307352) -> 4050188439202873888425402881167*19724953612396860659140286596387` |
 | `17` | `257` | `-1` | `(7, 11)` | 96.7% | 163 | `(1081819944348413235479068915602837050697112964568393061529807, 151532910975066356278686451093709087288985540871923890689546) -> 380192078766423595157925016597*2845456296350257963464325774931` |
-| `19` | `257` | `1` | `(7, 7)` | 95.0% | 161 | `(79889779084742730159901556670346368342160430074001141852543629, 47471779642038570505356648117295744816387356183903754824307352) -> 4050188439202873888425402881167*19724953612396860659140286596387` |
 | `19` | `5` | `-1` | `(7, 7)` | 97.2% | 160 | `(88714210167181534491900217798464765374176933673891982073393309, 32854056645389523374711685394550723043886235016059461623850997) -> 1413515772035193399017982009247*62761386835783214707608211822147` |
 | `11` | `257` | `1` | `(1, 11)` | 96.7% | 158 | `(83973265780104558639871493755350530566161462131448553306398191, 78771697141918675962184434732515647278129587148076242400401641) -> 59643763204022401*1407913606873842687707346776778729669155079791` |
+| `17` | `23` | `1` | `(11, 7)` | 97.0% | 157 | `(72242043225588154546763521855417673216699115406032496845374327, 17616285906602600269397438241679863814113057629923897460130247) -> 7209278997466060940078170190381*10020702937281246172802284594867` |
 | `17` | `13` | `-1` | `(11, 7)` | 97.2% | 157 | `(98944115809158843875962896866068002383884743135878435740927157, 74922831286486124355800993698404284593059690217538213859640672) -> 586124769983560346515270870181*168810671168075754270700104831697` |
-| `17` | `23` | `1` | `(11, 7)` | 97.0% | 155 | `(72242043225588154546763521855417673216699115406032496845374327, 17616285906602600269397438241679863814113057629923897460130247) -> 7209278997466060940078170190381*10020702937281246172802284594867` |
 
 ## 3. Evolved Equations & Simulated Compression Formulas (£0.00 Local Discovery)
 | Bits | Source | Target / Loop Family | Discovered Public Formula | Train / Sim Score | Unseen Val Score | Status |
@@ -631,62 +632,68 @@ def _scale_hyper_siqs(
     ks_score: float,
     qr_dens: float,
     gmap: dict,
-    d3_dens: float = 0.5067,
-    d4_dens: float = 0.5042,
+    d3_dens: float = 0.5044,
+    d4_dens: float = 0.5035,
     comp_z: float = 0.0,
     tail_z: float = 0.0,
-) -> tuple[int, int, int, int, bool, int, int]:
+    blind_z: float = 0.0,
+) -> tuple[int, int, int, int, bool, int, int, int]:
     """
-    v15.0 Formula-Driven Adaptive Subexponential Scaling Law (72b -> 212b+):
-      - Anchored to the empirically fitted 126b->198b Gen#15 law
-        (fb_anchor=11482.7, fb_slope=0.03487, m_anchor=35597.0, m_slope=0.03303)
-      - Unclamped 1M Sieve Runway (FB <= 420,000, M <= 1,048,576) with 64KB L2 block alignment
-      - Asymmetric Closed-Loop MDL Formula Brain:
-          * Easy/smooth keys (comp_z < 0): lean FB & M + tighter thresh -> faster wall-clock!
-          * Hard-tail keys (comp_z > 0 or tail_z > 0): wide M rescue shield + extra parabolic root boost!
+    v16.0 Hybrid-i192 3-Channel Formula-Driven Adaptive Scaling Law (72b -> 240b+):
+      - Anchored to the empirically fitted 126b->205b Gen#19 law
+        (fb_anchor=10665.7, fb_slope=0.03672, m_anchor=29454.6, m_slope=0.03781)
+      - Unclamped 2M L2-Aligned Sieve Runway: FB <= 650,000, M <= 2,097,152 (multiples of 32,768)
+      - Closed-Loop 3-Channel MDL Formula Brain (comp_z, tail_z, blind_z):
+          * Easy/smooth keys (comp_z < 0): lean FB/M + tighter thresh + lean 2LP window -> fast wall-clock!
+          * Hard-tail keys (comp_z > 0 or tail_z > 0): wide M rescue shield + deeper 2LP pair/match window!
+          * Residual blindspot channel (blind_z): actively patches subtle uncompensated mod-8/band biases!
     """
-    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 11482.7))))
-    fb_slope = max(0.024, min(0.055, float(gmap.get("fb_slope", 0.03487))))
-    m_anchor = max(24000.0, min(90000.0, float(gmap.get("m_anchor", 35597.0))))
-    m_slope = max(0.014, min(0.048, float(gmap.get("m_slope", 0.03303))))
+    fb_anchor = max(6000.0, min(32000.0, float(gmap.get("fb_anchor", 10665.7))))
+    fb_slope = max(0.024, min(0.055, float(gmap.get("fb_slope", 0.03672))))
+    m_anchor = max(20000.0, min(90000.0, float(gmap.get("m_anchor", 29454.6))))
+    m_slope = max(0.014, min(0.048, float(gmap.get("m_slope", 0.03781))))
     ks_alpha = max(0.0, min(0.28, float(gmap.get("ks_alpha", 0.140))))
     qr_beta = max(0.0, min(1.20, float(gmap.get("qr_beta", 0.120))))
-    b3_gamma = max(0.0, min(1.50, float(gmap.get("b3_gamma", 0.290))))
-    b4_gamma = max(0.0, min(1.50, float(gmap.get("b4_gamma", 0.220))))
+    b3_gamma = max(0.0, min(1.50, float(gmap.get("b3_gamma", 0.256))))
+    b4_gamma = max(0.0, min(1.50, float(gmap.get("b4_gamma", 0.151))))
     formula_fb_g = max(0.0, min(0.25, float(gmap.get("formula_fb_gain", 0.065))))
-    formula_m_g = max(0.0, min(0.55, float(gmap.get("formula_m_gain", 0.280))))
-    tail_rescue_g = max(0.0, min(0.65, float(gmap.get("tail_rescue_gain", 0.320))))
+    formula_m_g = max(0.0, min(0.55, float(gmap.get("formula_m_gain", 0.240))))
+    tail_rescue_g = max(0.0, min(0.65, float(gmap.get("tail_rescue_gain", 0.300))))
+    blind_g = max(0.0, min(0.35, float(gmap.get("blindspot_gain", 0.090))))
     thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 2))))
     para_boost = max(0, min(12, int(gmap.get("para_boost", 3))))
-    fb_scale = max(0.60, min(1.85, float(gmap.get("qs_fb_scale", 1.18))))
-    w_scale = max(0.60, min(2.15, float(gmap.get("qs_width_scale", 1.56))))
-    base_lp = max(48, min(195, int(gmap.get("lp_mult", 128))))
+    fb_scale = max(0.60, min(1.95, float(gmap.get("qs_fb_scale", 1.28))))
+    w_scale = max(0.60, min(2.35, float(gmap.get("qs_width_scale", 1.72))))
+    base_lp = max(48, min(240, int(gmap.get("lp_mult", 136))))
     lp2_min_b = max(92, min(140, int(gmap.get("siqs_2lp_min_bits", 108))))
+    base_lp2_relax = max(8, min(22, int(gmap.get("lp2_relax", 16 if n_bits >= 185 else 8))))
 
     # Dynamic center for ks_score so autonomous band-weight evolution never biases FB/M drift:
     m8_sc = max(0.0, min(1.5, float(gmap.get("m8_scale", 0.55))))
     b2_w = max(0.0, min(2.5, float(gmap.get("b2_weight", 1.00))))
-    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.062))))
-    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.959))))
-    ks_center = 3.913 + 1.05 * m8_sc + 1.18 * b2_w + 1.14 * b3_w + 0.90 * b4_w
+    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.014))))
+    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.665))))
+    ks_center = 3.788 + 1.05 * m8_sc + 1.18 * b2_w + 1.14 * b3_w + 0.90 * b4_w
 
     db = float(n_bits - 126)
     ks_delta = max(-1.45, min(1.45, ks_center - ks_score))
-    qr_delta = max(-0.18, min(0.18, 0.5208 - qr_dens))
-    d3_delta = max(-0.14, min(0.14, 0.5067 - d3_dens))
-    d4_delta = max(-0.12, min(0.12, 0.5042 - d4_dens))
+    qr_delta = max(-0.18, min(0.18, 0.5157 - qr_dens))
+    d3_delta = max(-0.14, min(0.14, 0.5044 - d3_dens))
+    d4_delta = max(-0.12, min(0.12, 0.5035 - d4_dens))
 
     cz = max(-2.2, min(2.2, float(comp_z)))
     tz = max(-1.5, min(2.5, float(tail_z)))
-    has_formula = (abs(cz) > 1e-6) or (abs(tz) > 1e-6)
+    bz = max(-1.8, min(2.2, float(blind_z)))
+    has_formula = (abs(cz) > 1e-6) or (abs(tz) > 1e-6) or (abs(bz) > 1e-6)
 
-    # Asymmetric Formula Shield:
-    #   - Positive cz / tz (hard tail): aggressive M widening (cuts probes 20-35% without bloating GF2!)
-    #   - Negative cz (easy smooth key): gentle lean trim (cuts wall-clock without risking misses!)
-    eff_ks_a = (0.55 * ks_alpha) if has_formula else ks_alpha
+    # Asymmetric 3-Channel Formula Shield:
+    #   - Positive cz / tz / bz (hard tail or blindspot): aggressive M widening + deeper 2LP pair window
+    #   - Negative cz (easy smooth key): lean trim -> faster wall-clock without risking misses
+    eff_ks_a = (0.50 * ks_alpha) if has_formula else ks_alpha
     cz_pos = max(0.0, cz)
     cz_neg = min(0.0, cz)
     tz_pos = max(0.0, tz)
+    bz_pos = max(0.0, bz)
 
     fb_mult = math.exp(
         eff_ks_a * ks_delta
@@ -695,40 +702,49 @@ def _scale_hyper_siqs(
         + b4_gamma * d4_delta
         + formula_fb_g * cz_pos
         + (0.55 * formula_fb_g) * cz_neg
-        + 0.045 * tz_pos
+        + 0.040 * tz_pos
+        + 0.025 * bz_pos
     )
     m_mult = (
         1.0
-        + (0.08 if has_formula else 0.14) * ks_delta
+        + (0.07 if has_formula else 0.14) * ks_delta
         + 0.08 * qr_delta
         + 0.10 * d3_delta
-        + 0.10 * d4_delta
+        + 0.08 * d4_delta
         + formula_m_g * cz_pos
-        + (0.45 * formula_m_g) * cz_neg
+        + (0.42 * formula_m_g) * cz_neg
         + tail_rescue_g * tz_pos
+        + blind_g * bz_pos
     )
-    m_mult = max(0.76, min(1.85, m_mult))
+    m_mult = max(0.72, min(1.90, m_mult))
 
     fb = int(fb_anchor * math.exp(fb_slope * db) * fb_scale * fb_mult)
     hw = int(m_anchor * math.exp(m_slope * db) * w_scale * m_mult)
     # Align 2*M to 64KB L2 sieve blocks (M multiple of 32,768) for >=160b keys -> zero trailing block waste!
     if n_bits >= 160 and hw >= 65536:
         hw = ((hw + 16384) // 32768) * 32768
-    fb = max(1200, min(420000, fb))
-    hw = max(14000, min(1048576, hw))
+    fb = max(1200, min(650000, fb))
+    hw = max(14000, min(2097152, hw))
 
+    lp2_rel = base_lp2_relax
     if has_formula:
         if cz < -0.65 and tz < 0.0:
             thresh_bias = min(8, thresh_bias + 1)
-        elif tz > 0.30 or cz > 0.35:
-            para_boost = min(12, para_boost + (2 if tz > 0.85 else 1))
-            if tz > 1.00:
+            if n_bits >= 185:
+                lp2_rel = max(12, base_lp2_relax - 2)
+        elif tz > 0.35 or cz > 0.40 or bz > 0.55:
+            para_boost = min(12, para_boost + (2 if tz > 0.90 else 1))
+            if n_bits >= 185:
+                lp2_rel = min(20, base_lp2_relax + (2 if (tz > 0.75 or cz > 0.75) else 1))
+            if tz > 1.15:
                 thresh_bias = max(-8, thresh_bias - 1)
 
     max_polys = max(160, min(4800, int(120.0 * math.exp(0.045 * max(0.0, n_bits - 110)))))
-    lp_mult = max(56, min(215, base_lp + max(0, (n_bits - 126) // 2)))
+    lp_mult = max(56, min(280, base_lp + max(0, (n_bits - 126) // 2)))
     use_2lp = (n_bits >= lp2_min_b) and bool(gmap.get("use_2lp", True))
-    return fb, hw, max_polys, lp_mult, use_2lp, thresh_bias, para_boost
+    return fb, hw, max_polys, lp_mult, use_2lp, thresh_bias, para_boost, lp2_rel
+
+
 def _run_hyper_siqs(
     n: int, n_bits: int, gmap: dict, budget: ProbeBudget, hints: dict | None = None,
 ) -> tuple[int, str]:
@@ -737,13 +753,14 @@ def _run_hyper_siqs(
     hmap = hints or {}
     comp_z = float(hmap.get("compression_z", 0.0) or 0.0)
     tail_z = float(hmap.get("tail_risk_z", 0.0) or 0.0)
+    blind_z = float(hmap.get("blindspot_z", 0.0) or 0.0)
 
     default_mk = 1021 if n_bits >= 160 else (509 if n_bits >= 136 else (383 if n_bits >= 116 else 255))
     max_k = max(127, min(1021, int(gmap.get("ks_max_k", default_mk))))
     m8_sc = max(0.0, min(1.5, float(gmap.get("m8_scale", 0.55))))
     b2_w = max(0.0, min(2.5, float(gmap.get("b2_weight", 1.00))))
-    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.062))))
-    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.959))))
+    b3_w = max(0.0, min(3.0, float(gmap.get("b3_weight", 1.014))))
+    b4_w = max(0.0, min(3.0, float(gmap.get("b4_weight", 0.665))))
 
     has_v12 = hasattr(budget, "qs_entangle_dual")
     if has_v12:
@@ -752,29 +769,46 @@ def _run_hyper_siqs(
             k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(
                 n, max_k=max_k, m8_scale=m8_sc, b2_weight=b2_w, b3_weight=b3_w, b4_weight=b4_w,
             )
-            d3_val = float(budget.last_entangle_stats.get("d3", 0.5029))
-            d4_val = float(budget.last_entangle_stats.get("d4", 0.5073))
+            d3_val = float(budget.last_entangle_stats.get("d3", 0.5044))
+            d4_val = float(budget.last_entangle_stats.get("d4", 0.5035))
         else:
             k_ent, ks_sc, qr_d2 = budget.qs_entangle_dual(n, min(509, max_k))
-            d3_val = 0.5029
-            d4_val = 0.5073
-        fb_b, hw, max_p, lp_m, use_2lp, t_bias, p_boost = _scale_hyper_siqs(
-            n_bits, ks_sc, qr_d2, gmap, d3_dens=d3_val, d4_dens=d4_val, comp_z=comp_z, tail_z=tail_z,
+            d3_val = 0.5044
+            d4_val = 0.5035
+        fb_b, hw, max_p, lp_m, use_2lp, t_bias, p_boost, lp2_rel = _scale_hyper_siqs(
+            n_bits, ks_sc, qr_d2, gmap,
+            d3_dens=d3_val, d4_dens=d4_val, comp_z=comp_z, tail_z=tail_z, blind_z=blind_z,
         )
         if has_v14:
-            hit = budget.siqs_compress_factor(
-                n,
-                k=k_ent,
-                fb_bound=fb_b,
-                half_width=hw,
-                max_polys=max_p,
-                lp_mult=lp_m,
-                use_2lp=use_2lp,
-                ks_score=ks_sc,
-                qr_dens=qr_d2,
-                thresh_bias=t_bias,
-                para_boost=p_boost,
-            )
+            try:
+                hit = budget.siqs_compress_factor(
+                    n,
+                    k=k_ent,
+                    fb_bound=fb_b,
+                    half_width=hw,
+                    max_polys=max_p,
+                    lp_mult=lp_m,
+                    use_2lp=use_2lp,
+                    ks_score=ks_sc,
+                    qr_dens=qr_d2,
+                    thresh_bias=t_bias,
+                    para_boost=p_boost,
+                    lp2_relax=lp2_rel,
+                )
+            except TypeError:
+                hit = budget.siqs_compress_factor(
+                    n,
+                    k=k_ent,
+                    fb_bound=fb_b,
+                    half_width=hw,
+                    max_polys=max_p,
+                    lp_mult=lp_m,
+                    use_2lp=use_2lp,
+                    ks_score=ks_sc,
+                    qr_dens=qr_d2,
+                    thresh_bias=t_bias,
+                    para_boost=p_boost,
+                )
         else:
             hit = budget.siqs_compress_factor(
                 n,
@@ -790,6 +824,8 @@ def _run_hyper_siqs(
             )
         if 1 < hit < n:
             eng = str(budget.last_siqs_stats.get("engine") or "")
+            if eng == "c192_v16_sge":
+                return hit, "siqs_c192_v16_2lp" if use_2lp else "siqs_c192_v16"
             if eng == "c128_v15_l2":
                 return hit, "siqs_c128_v15_2lp" if use_2lp else "siqs_c128_v15"
             if eng in ("c128_v14_quad", "c128_v14_tri"):
@@ -803,7 +839,7 @@ def _run_hyper_siqs(
 
     # Graceful compatibility fallback if paired temporarily with v11.0 ProbeBudget
     k_ent, ks_sc = budget.qs_entangle_k(n, min(383, max_k))
-    fb_b, hw, max_p, lp_m, use_2lp, _, _ = _scale_hyper_siqs(n_bits, ks_sc + 2.4, 0.5163, gmap)
+    fb_b, hw, max_p, lp_m, use_2lp, _, _, _ = _scale_hyper_siqs(n_bits, ks_sc + 2.4, 0.5157, gmap)
     hit = budget.siqs_compress_factor(
         n, k=k_ent, fb_bound=fb_b, half_width=hw, max_polys=max_p,
         lp_mult=lp_m, use_2lp=use_2lp, ks_score=ks_sc,
@@ -876,8 +912,8 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # v15.0 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
-    qs_mode = str(gmap.get("qs_mode") or "siqs_formula")
+    # v16.0 Hybrid-i192 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
+    qs_mode = str(gmap.get("qs_mode") or "siqs_i192")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
     skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
     lucas_b1_n = max(16, min(len(_W4_EXT_CHUNKS), int(gmap.get("lucas_b1_chunks", 30))))
@@ -886,7 +922,7 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
         hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget, hints)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
