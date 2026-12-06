@@ -1,0 +1,901 @@
+{
+  "latest": {
+    "elapsed_ms": 17290.69,
+    "newly_solved": {
+      "persistent_batch_gcd_2048": 4,
+      "structural_hunt_2048": 5,
+      "common_modulus_bezout_2048": 4,
+      "hastad_broadcast_crt_2048": 3,
+      "franklin_reiter_affine_2048": 4,
+      "homomorphic_mitm_split_2048": 3,
+      "graph_cascade_hops_2048": 2
+    },
+    "db_totals": {
+      "unique_2048_moduli": 285,
+      "factored_2048_moduli": 103,
+      "total_encryptions": 348,
+      "solved_encryptions": 295,
+      "discovered_links": 168,
+      "methods_breakdown": {
+        "common_modulus_bezout_2048": 48,
+        "franklin_reiter_affine_2048": 48,
+        "graph_cascade_hop_2048": 24,
+        "hastad_broadcast_crt_2048": 36,
+        "homomorphic_mitm_split_2048": 36,
+        "lehman_ratio_2048": 19,
+        "persistent_batch_gcd_2048": 48,
+        "pollard_pm1_2048": 12,
+        "wiener_cf_2048": 24
+      }
+    },
+    "isolated_healthy_research": {
+      "profiled_this_round": 16,
+      "total_isolated_2048_profiled": 182,
+      "avg_coeff_bits": 356.4,
+      "avg_naive_resonance": -0.955,
+      "avg_rot_resonance": 6.709,
+      "avg_naive_bits_stripped": 7.8,
+      "avg_rot_bits_stripped": 15.36,
+      "cofactor_shrink_factor": 188.3,
+      "discovered_law": {
+        "formula": "bits_stripped = 8.63 + +0.874*alpha_tot +0.139*band1_2_7 +0.146*band2_11_23",
+        "n_samples": 364,
+        "oos_r2": 0.9688,
+        "verified": 1
+      }
+    },
+    "bandit_ucb": {
+      "common_modulus_bezout_2048": 2312.2947,
+      "franklin_reiter_affine_2048": 104.2889,
+      "vandermonde_crt_rotation_2048": 92.0809,
+      "persistent_batch_gcd_2048": 24.2855,
+      "hastad_broadcast_crt_2048": 8.6864,
+      "structural_hunt_2048": 2.2652,
+      "homomorphic_mitm_split_2048": 1.686,
+      "graph_cascade_hop_2048": 1.1878
+    },
+    "corpus_gen_s": 11.94,
+    "seed": 2078324,
+    "verified_by_family": {
+      "hunt_shared_prime_gcd": "4/4 (100.0%)",
+      "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+      "healthy_common_modulus": "4/4 (100.0%)",
+      "healthy_hastad_broadcast": "3/3 (100.0%)",
+      "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+      "healthy_homomorphic_mitm": "3/3 (100.0%)",
+      "healthy_cross_track_cascade": "2/2 (100.0%)",
+      "isolated_healthy_random": "0/4 (0.0%)"
+    }
+  },
+  "total_rounds": 12,
+  "unique_2048_moduli": 285,
+  "factored_2048_moduli": 103,
+  "total_encryptions": 348,
+  "solved_encryptions": 295,
+  "discovered_links": 168,
+  "cofactor_shrink_factor": 188.3,
+  "discovered_law": {
+    "formula": "bits_stripped = 8.63 + +0.874*alpha_tot +0.139*band1_2_7 +0.146*band2_11_23",
+    "n_samples": 364,
+    "oos_r2": 0.9688,
+    "verified": 1
+  },
+  "history": [
+    {
+      "elapsed_ms": 7449.74,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 23,
+        "factored_2048_moduli": 9,
+        "total_encryptions": 29,
+        "solved_encryptions": 25,
+        "discovered_links": 14,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 4,
+          "franklin_reiter_affine_2048": 4,
+          "graph_cascade_hop_2048": 2,
+          "hastad_broadcast_crt_2048": 3,
+          "homomorphic_mitm_split_2048": 3,
+          "lehman_ratio_2048": 2,
+          "persistent_batch_gcd_2048": 4,
+          "pollard_pm1_2048": 1,
+          "wiener_cf_2048": 2
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 14,
+        "total_isolated_2048_profiled": 14,
+        "avg_coeff_bits": 356.6,
+        "avg_naive_resonance": -1.104,
+        "avg_rot_resonance": 6.591,
+        "avg_naive_bits_stripped": 7.44,
+        "avg_rot_bits_stripped": 15.08,
+        "cofactor_shrink_factor": 200.1,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.33 + +0.733*alpha_tot +0.250*band1_2_7 +0.432*band2_11_23",
+          "n_samples": 28,
+          "oos_r2": 0.9768,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 402.0963,
+        "franklin_reiter_affine_2048": 106.8158,
+        "vandermonde_crt_rotation_2048": 93.0684,
+        "persistent_batch_gcd_2048": 68.0971,
+        "graph_cascade_hop_2048": 31.9926,
+        "hastad_broadcast_crt_2048": 9.9015,
+        "structural_hunt_2048": 3.6318,
+        "homomorphic_mitm_split_2048": 2.9567
+      },
+      "corpus_gen_s": 9.7,
+      "seed": 2077029,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 8324.77,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 4,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 47,
+        "factored_2048_moduli": 17,
+        "total_encryptions": 58,
+        "solved_encryptions": 49,
+        "discovered_links": 28,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 8,
+          "franklin_reiter_affine_2048": 8,
+          "graph_cascade_hop_2048": 4,
+          "hastad_broadcast_crt_2048": 6,
+          "homomorphic_mitm_split_2048": 6,
+          "lehman_ratio_2048": 3,
+          "persistent_batch_gcd_2048": 8,
+          "pollard_pm1_2048": 2,
+          "wiener_cf_2048": 4
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 16,
+        "total_isolated_2048_profiled": 30,
+        "avg_coeff_bits": 356.4,
+        "avg_naive_resonance": -0.776,
+        "avg_rot_resonance": 6.703,
+        "avg_naive_bits_stripped": 7.99,
+        "avg_rot_bits_stripped": 15.44,
+        "cofactor_shrink_factor": 175.5,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.43 + +0.756*alpha_tot +0.311*band1_2_7 +0.289*band2_11_23",
+          "n_samples": 60,
+          "oos_r2": 0.9258,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 801.7001,
+        "franklin_reiter_affine_2048": 106.2985,
+        "vandermonde_crt_rotation_2048": 91.9161,
+        "persistent_batch_gcd_2048": 63.801,
+        "graph_cascade_hop_2048": 12.8029,
+        "hastad_broadcast_crt_2048": 9.5075,
+        "structural_hunt_2048": 3.0544,
+        "homomorphic_mitm_split_2048": 2.5033
+      },
+      "corpus_gen_s": 7.83,
+      "seed": 2077144,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "3/4 (75.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 8104.1,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 71,
+        "factored_2048_moduli": 26,
+        "total_encryptions": 87,
+        "solved_encryptions": 74,
+        "discovered_links": 42,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 12,
+          "franklin_reiter_affine_2048": 12,
+          "graph_cascade_hop_2048": 6,
+          "hastad_broadcast_crt_2048": 9,
+          "homomorphic_mitm_split_2048": 9,
+          "lehman_ratio_2048": 5,
+          "persistent_batch_gcd_2048": 12,
+          "pollard_pm1_2048": 3,
+          "wiener_cf_2048": 6
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 15,
+        "total_isolated_2048_profiled": 45,
+        "avg_coeff_bits": 356.2,
+        "avg_naive_resonance": -0.925,
+        "avg_rot_resonance": 6.692,
+        "avg_naive_bits_stripped": 7.83,
+        "avg_rot_bits_stripped": 15.44,
+        "cofactor_shrink_factor": 195.7,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.55 + +0.791*alpha_tot +0.326*band1_2_7 +0.168*band2_11_23",
+          "n_samples": 90,
+          "oos_r2": 0.9689,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 1201.4823,
+        "franklin_reiter_affine_2048": 106.3827,
+        "vandermonde_crt_rotation_2048": 92.2822,
+        "persistent_batch_gcd_2048": 59.0169,
+        "hastad_broadcast_crt_2048": 9.2903,
+        "graph_cascade_hop_2048": 7.3806,
+        "structural_hunt_2048": 2.8947,
+        "homomorphic_mitm_split_2048": 2.2978
+      },
+      "corpus_gen_s": 8.88,
+      "seed": 2077257,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 8447.4,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 95,
+        "factored_2048_moduli": 35,
+        "total_encryptions": 116,
+        "solved_encryptions": 99,
+        "discovered_links": 56,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 16,
+          "franklin_reiter_affine_2048": 16,
+          "graph_cascade_hop_2048": 8,
+          "hastad_broadcast_crt_2048": 12,
+          "homomorphic_mitm_split_2048": 12,
+          "lehman_ratio_2048": 7,
+          "persistent_batch_gcd_2048": 16,
+          "pollard_pm1_2048": 4,
+          "wiener_cf_2048": 8
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 15,
+        "total_isolated_2048_profiled": 60,
+        "avg_coeff_bits": 356.3,
+        "avg_naive_resonance": -0.894,
+        "avg_rot_resonance": 6.688,
+        "avg_naive_bits_stripped": 7.89,
+        "avg_rot_bits_stripped": 15.47,
+        "cofactor_shrink_factor": 191.4,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.64 + +0.864*alpha_tot +0.169*band1_2_7 +0.154*band2_11_23",
+          "n_samples": 120,
+          "oos_r2": 0.9628,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 1601.3386,
+        "franklin_reiter_affine_2048": 106.1735,
+        "vandermonde_crt_rotation_2048": 92.3962,
+        "persistent_batch_gcd_2048": 53.9686,
+        "hastad_broadcast_crt_2048": 9.1463,
+        "graph_cascade_hop_2048": 4.9728,
+        "structural_hunt_2048": 2.7799,
+        "homomorphic_mitm_split_2048": 2.1668
+      },
+      "corpus_gen_s": 9.98,
+      "seed": 2077372,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 9779.5,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 4,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 119,
+        "factored_2048_moduli": 43,
+        "total_encryptions": 145,
+        "solved_encryptions": 123,
+        "discovered_links": 70,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 20,
+          "franklin_reiter_affine_2048": 20,
+          "graph_cascade_hop_2048": 10,
+          "hastad_broadcast_crt_2048": 15,
+          "homomorphic_mitm_split_2048": 15,
+          "lehman_ratio_2048": 8,
+          "persistent_batch_gcd_2048": 20,
+          "pollard_pm1_2048": 5,
+          "wiener_cf_2048": 10
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 16,
+        "total_isolated_2048_profiled": 76,
+        "avg_coeff_bits": 356.3,
+        "avg_naive_resonance": -0.96,
+        "avg_rot_resonance": 6.713,
+        "avg_naive_bits_stripped": 7.75,
+        "avg_rot_bits_stripped": 15.48,
+        "cofactor_shrink_factor": 212.8,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.63 + +0.796*alpha_tot +0.251*band1_2_7 +0.237*band2_11_23",
+          "n_samples": 152,
+          "oos_r2": 0.962,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2001.234,
+        "franklin_reiter_affine_2048": 105.939,
+        "vandermonde_crt_rotation_2048": 92.4925,
+        "persistent_batch_gcd_2048": 49.2323,
+        "hastad_broadcast_crt_2048": 9.0423,
+        "graph_cascade_hop_2048": 3.622,
+        "structural_hunt_2048": 2.6225,
+        "homomorphic_mitm_split_2048": 2.0438
+      },
+      "corpus_gen_s": 7.44,
+      "seed": 2077488,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "3/4 (75.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 10416.75,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 4,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 142,
+        "factored_2048_moduli": 51,
+        "total_encryptions": 174,
+        "solved_encryptions": 147,
+        "discovered_links": 84,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 24,
+          "franklin_reiter_affine_2048": 24,
+          "graph_cascade_hop_2048": 12,
+          "hastad_broadcast_crt_2048": 18,
+          "homomorphic_mitm_split_2048": 18,
+          "lehman_ratio_2048": 9,
+          "persistent_batch_gcd_2048": 24,
+          "pollard_pm1_2048": 6,
+          "wiener_cf_2048": 12
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 15,
+        "total_isolated_2048_profiled": 91,
+        "avg_coeff_bits": 356.3,
+        "avg_naive_resonance": -0.965,
+        "avg_rot_resonance": 6.727,
+        "avg_naive_bits_stripped": 7.75,
+        "avg_rot_bits_stripped": 15.46,
+        "cofactor_shrink_factor": 209.0,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.59 + +0.846*alpha_tot +0.215*band1_2_7 +0.168*band2_11_23",
+          "n_samples": 182,
+          "oos_r2": 0.9731,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2340.8562,
+        "franklin_reiter_affine_2048": 105.692,
+        "vandermonde_crt_rotation_2048": 92.5246,
+        "persistent_batch_gcd_2048": 44.7086,
+        "hastad_broadcast_crt_2048": 8.9603,
+        "graph_cascade_hop_2048": 2.8046,
+        "structural_hunt_2048": 2.5068,
+        "homomorphic_mitm_split_2048": 1.9553
+      },
+      "corpus_gen_s": 7.59,
+      "seed": 2077603,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "3/4 (75.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 10858.05,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 166,
+        "factored_2048_moduli": 60,
+        "total_encryptions": 203,
+        "solved_encryptions": 172,
+        "discovered_links": 98,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 28,
+          "franklin_reiter_affine_2048": 28,
+          "graph_cascade_hop_2048": 14,
+          "hastad_broadcast_crt_2048": 21,
+          "homomorphic_mitm_split_2048": 21,
+          "lehman_ratio_2048": 11,
+          "persistent_batch_gcd_2048": 28,
+          "pollard_pm1_2048": 7,
+          "wiener_cf_2048": 14
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 15,
+        "total_isolated_2048_profiled": 106,
+        "avg_coeff_bits": 356.3,
+        "avg_naive_resonance": -0.934,
+        "avg_rot_resonance": 6.742,
+        "avg_naive_bits_stripped": 7.78,
+        "avg_rot_bits_stripped": 15.47,
+        "cofactor_shrink_factor": 207.3,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.58 + +0.865*alpha_tot +0.186*band1_2_7 +0.155*band2_11_23",
+          "n_samples": 212,
+          "oos_r2": 0.9725,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2350.9655,
+        "franklin_reiter_affine_2048": 105.6861,
+        "vandermonde_crt_rotation_2048": 92.2629,
+        "persistent_batch_gcd_2048": 40.5016,
+        "hastad_broadcast_crt_2048": 8.895,
+        "structural_hunt_2048": 2.4664,
+        "graph_cascade_hop_2048": 2.2839,
+        "homomorphic_mitm_split_2048": 1.8938
+      },
+      "corpus_gen_s": 10.88,
+      "seed": 2077718,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 12480.81,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 4,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 191,
+        "factored_2048_moduli": 68,
+        "total_encryptions": 232,
+        "solved_encryptions": 196,
+        "discovered_links": 112,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 32,
+          "franklin_reiter_affine_2048": 32,
+          "graph_cascade_hop_2048": 16,
+          "hastad_broadcast_crt_2048": 24,
+          "homomorphic_mitm_split_2048": 24,
+          "lehman_ratio_2048": 12,
+          "persistent_batch_gcd_2048": 32,
+          "pollard_pm1_2048": 8,
+          "wiener_cf_2048": 16
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 16,
+        "total_isolated_2048_profiled": 122,
+        "avg_coeff_bits": 356.3,
+        "avg_naive_resonance": -0.95,
+        "avg_rot_resonance": 6.737,
+        "avg_naive_bits_stripped": 7.79,
+        "avg_rot_bits_stripped": 15.46,
+        "cofactor_shrink_factor": 204.2,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.58 + +0.849*alpha_tot +0.222*band1_2_7 +0.142*band2_11_23",
+          "n_samples": 244,
+          "oos_r2": 0.962,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2432.7484,
+        "franklin_reiter_affine_2048": 105.5052,
+        "vandermonde_crt_rotation_2048": 92.1798,
+        "persistent_batch_gcd_2048": 36.3977,
+        "hastad_broadcast_crt_2048": 8.8415,
+        "structural_hunt_2048": 2.3873,
+        "graph_cascade_hop_2048": 1.9184,
+        "homomorphic_mitm_split_2048": 1.8306
+      },
+      "corpus_gen_s": 10.79,
+      "seed": 2077838,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "3/4 (75.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 13398.43,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 4,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 214,
+        "factored_2048_moduli": 76,
+        "total_encryptions": 261,
+        "solved_encryptions": 220,
+        "discovered_links": 126,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 36,
+          "franklin_reiter_affine_2048": 36,
+          "graph_cascade_hop_2048": 18,
+          "hastad_broadcast_crt_2048": 27,
+          "homomorphic_mitm_split_2048": 27,
+          "lehman_ratio_2048": 13,
+          "persistent_batch_gcd_2048": 36,
+          "pollard_pm1_2048": 9,
+          "wiener_cf_2048": 18
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 16,
+        "total_isolated_2048_profiled": 138,
+        "avg_coeff_bits": 356.4,
+        "avg_naive_resonance": -0.923,
+        "avg_rot_resonance": 6.742,
+        "avg_naive_bits_stripped": 7.82,
+        "avg_rot_bits_stripped": 15.43,
+        "cofactor_shrink_factor": 195.9,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.57 + +0.860*alpha_tot +0.204*band1_2_7 +0.144*band2_11_23",
+          "n_samples": 276,
+          "oos_r2": 0.9462,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2385.5935,
+        "franklin_reiter_affine_2048": 105.5001,
+        "vandermonde_crt_rotation_2048": 92.1977,
+        "persistent_batch_gcd_2048": 32.8413,
+        "hastad_broadcast_crt_2048": 8.7967,
+        "structural_hunt_2048": 2.3219,
+        "homomorphic_mitm_split_2048": 1.7843,
+        "graph_cascade_hop_2048": 1.6525
+      },
+      "corpus_gen_s": 10.32,
+      "seed": 2077959,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "3/4 (75.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 14277.57,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 236,
+        "factored_2048_moduli": 85,
+        "total_encryptions": 290,
+        "solved_encryptions": 245,
+        "discovered_links": 140,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 40,
+          "franklin_reiter_affine_2048": 40,
+          "graph_cascade_hop_2048": 20,
+          "hastad_broadcast_crt_2048": 30,
+          "homomorphic_mitm_split_2048": 30,
+          "lehman_ratio_2048": 15,
+          "persistent_batch_gcd_2048": 40,
+          "pollard_pm1_2048": 10,
+          "wiener_cf_2048": 20
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 13,
+        "total_isolated_2048_profiled": 151,
+        "avg_coeff_bits": 356.4,
+        "avg_naive_resonance": -0.956,
+        "avg_rot_resonance": 6.724,
+        "avg_naive_bits_stripped": 7.77,
+        "avg_rot_bits_stripped": 15.43,
+        "cofactor_shrink_factor": 201.7,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.59 + +0.858*alpha_tot +0.180*band1_2_7 +0.165*band2_11_23",
+          "n_samples": 302,
+          "oos_r2": 0.9562,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2244.906,
+        "franklin_reiter_affine_2048": 105.0808,
+        "vandermonde_crt_rotation_2048": 92.1299,
+        "persistent_batch_gcd_2048": 29.1589,
+        "hastad_broadcast_crt_2048": 8.7539,
+        "structural_hunt_2048": 2.3022,
+        "homomorphic_mitm_split_2048": 1.7486,
+        "graph_cascade_hop_2048": 1.4568
+      },
+      "corpus_gen_s": 6.04,
+      "seed": 2078080,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 15617.83,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 260,
+        "factored_2048_moduli": 94,
+        "total_encryptions": 319,
+        "solved_encryptions": 270,
+        "discovered_links": 154,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 44,
+          "franklin_reiter_affine_2048": 44,
+          "graph_cascade_hop_2048": 22,
+          "hastad_broadcast_crt_2048": 33,
+          "homomorphic_mitm_split_2048": 33,
+          "lehman_ratio_2048": 17,
+          "persistent_batch_gcd_2048": 44,
+          "pollard_pm1_2048": 11,
+          "wiener_cf_2048": 22
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 15,
+        "total_isolated_2048_profiled": 166,
+        "avg_coeff_bits": 356.4,
+        "avg_naive_resonance": -0.975,
+        "avg_rot_resonance": 6.715,
+        "avg_naive_bits_stripped": 7.77,
+        "avg_rot_bits_stripped": 15.38,
+        "cofactor_shrink_factor": 196.0,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.63 + +0.881*alpha_tot +0.148*band1_2_7 +0.131*band2_11_23",
+          "n_samples": 332,
+          "oos_r2": 0.9643,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2258.8208,
+        "franklin_reiter_affine_2048": 104.8759,
+        "vandermonde_crt_rotation_2048": 92.047,
+        "persistent_batch_gcd_2048": 26.613,
+        "hastad_broadcast_crt_2048": 8.7172,
+        "structural_hunt_2048": 2.2832,
+        "homomorphic_mitm_split_2048": 1.7172,
+        "graph_cascade_hop_2048": 1.3066
+      },
+      "corpus_gen_s": 12.68,
+      "seed": 2078198,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    },
+    {
+      "elapsed_ms": 17290.69,
+      "newly_solved": {
+        "persistent_batch_gcd_2048": 4,
+        "structural_hunt_2048": 5,
+        "common_modulus_bezout_2048": 4,
+        "hastad_broadcast_crt_2048": 3,
+        "franklin_reiter_affine_2048": 4,
+        "homomorphic_mitm_split_2048": 3,
+        "graph_cascade_hops_2048": 2
+      },
+      "db_totals": {
+        "unique_2048_moduli": 285,
+        "factored_2048_moduli": 103,
+        "total_encryptions": 348,
+        "solved_encryptions": 295,
+        "discovered_links": 168,
+        "methods_breakdown": {
+          "common_modulus_bezout_2048": 48,
+          "franklin_reiter_affine_2048": 48,
+          "graph_cascade_hop_2048": 24,
+          "hastad_broadcast_crt_2048": 36,
+          "homomorphic_mitm_split_2048": 36,
+          "lehman_ratio_2048": 19,
+          "persistent_batch_gcd_2048": 48,
+          "pollard_pm1_2048": 12,
+          "wiener_cf_2048": 24
+        }
+      },
+      "isolated_healthy_research": {
+        "profiled_this_round": 16,
+        "total_isolated_2048_profiled": 182,
+        "avg_coeff_bits": 356.4,
+        "avg_naive_resonance": -0.955,
+        "avg_rot_resonance": 6.709,
+        "avg_naive_bits_stripped": 7.8,
+        "avg_rot_bits_stripped": 15.36,
+        "cofactor_shrink_factor": 188.3,
+        "discovered_law": {
+          "formula": "bits_stripped = 8.63 + +0.874*alpha_tot +0.139*band1_2_7 +0.146*band2_11_23",
+          "n_samples": 364,
+          "oos_r2": 0.9688,
+          "verified": 1
+        }
+      },
+      "bandit_ucb": {
+        "common_modulus_bezout_2048": 2312.2947,
+        "franklin_reiter_affine_2048": 104.2889,
+        "vandermonde_crt_rotation_2048": 92.0809,
+        "persistent_batch_gcd_2048": 24.2855,
+        "hastad_broadcast_crt_2048": 8.6864,
+        "structural_hunt_2048": 2.2652,
+        "homomorphic_mitm_split_2048": 1.686,
+        "graph_cascade_hop_2048": 1.1878
+      },
+      "corpus_gen_s": 11.94,
+      "seed": 2078324,
+      "verified_by_family": {
+        "hunt_shared_prime_gcd": "4/4 (100.0%)",
+        "hunt_wiener_lehman_pm1": "5/5 (100.0%)",
+        "healthy_common_modulus": "4/4 (100.0%)",
+        "healthy_hastad_broadcast": "3/3 (100.0%)",
+        "healthy_affine_franklin_reiter": "4/4 (100.0%)",
+        "healthy_homomorphic_mitm": "3/3 (100.0%)",
+        "healthy_cross_track_cascade": "2/2 (100.0%)",
+        "isolated_healthy_random": "0/4 (0.0%)"
+      }
+    }
+  ]
+}
