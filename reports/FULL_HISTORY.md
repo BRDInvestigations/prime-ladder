@@ -1,4 +1,4 @@
-# Prime Ladder v18.0 — Complete Permanent History (Never Truncated)
+# Prime Ladder v17.0 — Complete Permanent History (Never Truncated)
 - Total Cycles: `260` | Total Decrypt Runs: `17` | Discovery Atlas Keys: `13608` | Lifetime Spend: `£3.5981` / `£15.00`
 
 ## All Interactive Decrypt Runs
