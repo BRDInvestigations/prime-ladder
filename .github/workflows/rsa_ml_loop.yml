@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "Mode: learn_and_evolve | decrypt (to 2048b) | hunt_2048 | link_2048 (Link DB)"
+        description: "Mode: research_2048 (Unified 2048b Brain) | unified_all (Ladder+2048b) | learn_and_evolve | decrypt"
         required: true
-        default: "learn_and_evolve"
+        default: "research_2048"
         type: choice
         options:
+          - research_2048
+          - unified_all
           - learn_and_evolve
           - decrypt
           - hunt_2048
