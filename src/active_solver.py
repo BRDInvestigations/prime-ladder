@@ -542,7 +542,7 @@ def _scale_hyper_siqs(
     tail_rescue_g = max(0.0, min(0.55, float(gmap.get("tail_rescue_gain", 0.240))))
     blind_g = max(0.0, min(0.30, float(gmap.get("blindspot_gain", 0.075))))
     neg_trim = max(0.0, min(0.45, float(gmap.get("neg_trim_scale", 0.14))))
-    m8_n37_b = max(-0.12, min(0.20, float(gmap.get("m8_n37_boost", 0.02))))
+    m8_n37_b = max(0.0, min(0.25, float(gmap.get("m8_n37_boost", 0.06))))
     thresh_bias = max(-8, min(8, int(gmap.get("thresh_bias", 2))))
     para_boost = max(0, min(12, int(gmap.get("para_boost", 3))))
     fb_scale = max(0.60, min(2.25, float(gmap.get("qs_fb_scale", 1.28))))
@@ -712,8 +712,6 @@ def _run_hyper_siqs(
             )
         if 1 < hit < n:
             eng = str(budget.last_siqs_stats.get("engine") or "")
-            if eng == "c192_v18_shrink":
-                return hit, "siqs_c192_v18_2lp" if use_2lp else "siqs_c192_v18"
             if eng == "c192_v17_simd":
                 return hit, "siqs_c192_v17_2lp" if use_2lp else "siqs_c192_v17"
             if eng == "c192_v16_sge":
@@ -739,6 +737,75 @@ def _run_hyper_siqs(
     if 1 < hit < n:
         return hit, "siqs_c128_2lp" if use_2lp else "siqs_entangle_gf2"
     return 0, ""
+
+
+def _wiener_cf_fast(e: int, n: int, budget: ProbeBudget) -> int:
+    """Metered Wiener continued-fraction small-d cracker (0 probes on standard small e)."""
+    n_bits = n.bit_length()
+    if e.bit_length() < max(64, n_bits // 2):
+        return 0
+    a, b = e, n
+    p2, p1, q2, q1 = 0, 1, 1, 0
+    max_iter = min(1400, max(120, n_bits))
+    for _ in range(max_iter):
+        if b == 0 or budget.used + 4 >= budget.limit:
+            break
+        budget.step()
+        q = a // b
+        a, b = b, a - q * b
+        k, d = q * p1 + p2, q * q1 + q2
+        p2, p1, q2, q1 = p1, k, q1, d
+        if k > 0 and d > 1 and (e * d - 1) % k == 0:
+            phi = (e * d - 1) // k
+            s = n - phi + 1
+            disc = s * s - 4 * n
+            if disc >= 0:
+                rt = math.isqrt(disc)
+                if rt * rt == disc:
+                    cand = (s - rt) >> 1
+                    if 1 < cand < n:
+                        g = budget.gcd(cand, n)
+                        if 1 < g < n:
+                            return g
+    return 0
+
+
+def _lehman_close_2048(n: int, budget: ProbeBudget, max_steps: int = 360) -> int:
+    """Metered Fermat + Generalized Lehman ratio zoom for >260-bit keys."""
+    for k_ab in (1, 2, 6, 15, 3, 5):
+        if budget.used + 8 >= budget.limit:
+            break
+        kn4 = 4 * k_ab * n
+        a = math.isqrt(kn4)
+        if a * a < kn4:
+            a += 1
+        for _ in range(max_steps):
+            if budget.used + 3 >= budget.limit:
+                break
+            budget.step()
+            b2 = a * a - kn4
+            b = math.isqrt(b2)
+            if b * b == b2:
+                g = budget.gcd(a - b, n)
+                if 1 < g < n:
+                    return g
+            a += 1
+    return 0
+
+
+def _pollard_pm1_fast_2048(n: int, budget: ProbeBudget) -> int:
+    """Metered Pollard (p - 1) smooth-order sweep for >260-bit keys."""
+    acc = 2
+    for ch in _W1_CHUNKS + _W2_CHUNKS + _W3_CHUNKS:
+        if budget.used + 16 >= budget.limit:
+            break
+        acc = budget.powmod(acc, ch, n)
+        g = budget.gcd((acc - 1) % n, n)
+        if 1 < g < n:
+            return g
+        if g == n:
+            return 0
+    return 0
 
 
 def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: ProbeBudget) -> tuple[int | None, int | None, str]:
@@ -795,7 +862,8 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                     return res
 
     if e <= 7:
-        for k in hints.get("cand_laps", [0])[:2]:
+        lap_list = hints.get("cand_laps") or ([0, 1, 2, 3, 4, 5] if n_bits > 260 else [0])
+        for k in lap_list[:6 if n_bits > 260 else 2]:
             if budget.used >= budget.limit:
                 break
             budget.step()
@@ -804,17 +872,23 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
                 if m_cand is not None and 1 < m_cand < n and pow(m_cand, e, n) == c:
                     return m_cand, None, "ml_cipher_lap_root"
 
-    # Phase 0 (v18.0): Universal 2048-Bit Algebraic & Lattice Shrinker (<2 ms: Wiener, Fermat-k, Batch-GCD, Smooth p-1!)
-    if n_bits >= 64 and hasattr(budget, "algebraic_shrink") and budget.limit - budget.used >= 8:
-        extra_mods = hints.get("batch_gcd_moduli") if isinstance(hints.get("batch_gcd_moduli"), list) else None
-        f_lim = 32 if n_bits >= 256 else 12
-        sh_hit, sh_tag = budget.algebraic_shrink(e, n, c, extra_moduli=extra_mods, max_fermat=f_lim)
-        if sh_hit:
-            res = _solve(sh_hit, sh_tag)
-            if res:
-                return res
+    # Zero-overhead Wiener continued-fraction check (only runs if e >= 2^(n_bits/2))
+    if n_bits >= 48 and e.bit_length() >= max(64, n_bits // 2):
+        res = _solve(_wiener_cf_fast(e, n, budget), "wiener_cf_2048")
+        if res:
+            return res
 
-    # v18.0 Hybrid-i192 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
+    # Fast >260-bit structural cascade (above SIQS i192 cap: close-prime/Lehman + smooth p-1)
+    if n_bits > 260:
+        res = _solve(_lehman_close_2048(n, budget, max_steps=320), "lehman_ratio_2048")
+        if res:
+            return res
+        res = _solve(_pollard_pm1_fast_2048(n, budget), "pollard_pm1_2048")
+        if res:
+            return res
+        return None, None, "unresolved_healthy_large"
+
+    # v16.0 Hybrid-i192 Formula-Driven Hyper-SIQS Autonomous Router (direct fast-path above skip_ecm_above_bits!)
     qs_mode = str(gmap.get("qs_mode") or "siqs_i192")
     qs_min_bits = max(50, min(95, int(gmap.get("qs_min_bits", 72))))
     skip_ecm_bits = max(84, min(140, int(gmap.get("skip_ecm_above_bits", 96))))
@@ -824,7 +898,7 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
     ecm_k_van = max(35, min(140, int(gmap.get("ecm_k_vanguard", 60))))
     v_sigs = _clean_sigmas(gmap.get("vanguard_sigmas"), _DEF_VANGUARD, 4)
 
-    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_v18", "siqs_v17", "siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
+    if n_bits >= skip_ecm_bits and qs_mode in ("siqs_v17", "siqs_i192", "siqs_formula", "siqs_quad", "siqs_bucket", "siqs_turbo", "siqs_hyper", "siqs_adaptive", "siqs_direct", "qs_early"):
         hit, tag = _run_hyper_siqs(n, n_bits, gmap, budget, hints)
         if hit:
             return _solve(hit, tag) or (None, None, "budget_exhausted")
