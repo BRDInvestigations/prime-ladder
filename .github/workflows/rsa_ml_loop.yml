@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "Select mode: learn_and_evolve | decrypt (up to 2048b) | hunt_2048 (corpus audit)"
+        description: "Mode: learn_and_evolve | decrypt (to 2048b) | hunt_2048 | link_2048 (Link DB)"
         required: true
         default: "learn_and_evolve"
         type: choice
@@ -12,6 +12,7 @@ on:
           - learn_and_evolve
           - decrypt
           - hunt_2048
+          - link_2048
       runner:
         description: "Avrea x86_64 CPU (8-vcpu-16gb half-RAM = best speed + 1,000 free min/mo)"
         required: true
