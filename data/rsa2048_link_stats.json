@@ -1,6 +1,6 @@
 {
   "latest": {
-    "elapsed_ms": 4738.83,
+    "elapsed_ms": 5648.5,
     "newly_solved": {
       "common_modulus_bezout_2048": 6,
       "hastad_broadcast_crt_2048": 6,
@@ -9,12 +9,12 @@
       "persistent_batch_gcd_2048": 0
     },
     "db_totals": {
-      "unique_2048_moduli": 507,
-      "total_encryptions": 864,
-      "solved_encryptions": 672,
-      "discovered_links": 352
+      "unique_2048_moduli": 647,
+      "total_encryptions": 1080,
+      "solved_encryptions": 840,
+      "discovered_links": 440
     },
-    "gen_s": 3.37,
+    "gen_s": 2.38,
     "verified_by_family": {
       "healthy_common_modulus": "6/6 (100.0%)",
       "healthy_hastad_broadcast": "6/6 (100.0%)",
@@ -23,258 +23,18 @@
       "isolated_healthy_random": "0/6 (0.0%)"
     },
     "isolated_deg6_shrink": {
-      "count": 140,
+      "count": 182,
       "m_bits": 342,
-      "avg_resonance": 1.272
+      "avg_resonance": 1.28
     },
-    "seed": 2053963
+    "seed": 2054100
   },
-  "total_runs": 32,
-  "unique_2048_moduli": 507,
-  "total_encryptions": 864,
-  "solved_encryptions": 672,
-  "discovered_links": 352,
+  "total_runs": 40,
+  "unique_2048_moduli": 647,
+  "total_encryptions": 1080,
+  "solved_encryptions": 840,
+  "discovered_links": 440,
   "history": [
-    {
-      "elapsed_ms": 2812.71,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 136,
-        "total_encryptions": 216,
-        "solved_encryptions": 168,
-        "discovered_links": 88
-      },
-      "gen_s": 3.21,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 38,
-        "m_bits": 342,
-        "avg_resonance": 1.29
-      },
-      "seed": 2053556
-    },
-    {
-      "elapsed_ms": 2866.33,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 153,
-        "total_encryptions": 243,
-        "solved_encryptions": 189,
-        "discovered_links": 99
-      },
-      "gen_s": 3.1,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 43,
-        "m_bits": 342,
-        "avg_resonance": 1.341
-      },
-      "seed": 2053228
-    },
-    {
-      "elapsed_ms": 3070.8,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 172,
-        "total_encryptions": 270,
-        "solved_encryptions": 210,
-        "discovered_links": 110
-      },
-      "gen_s": 2.61,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 49,
-        "m_bits": 342,
-        "avg_resonance": 1.313
-      },
-      "seed": 2053291
-    },
-    {
-      "elapsed_ms": 3120.53,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 191,
-        "total_encryptions": 297,
-        "solved_encryptions": 231,
-        "discovered_links": 121
-      },
-      "gen_s": 2.43,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 55,
-        "m_bits": 342,
-        "avg_resonance": 1.272
-      },
-      "seed": 2053360
-    },
-    {
-      "elapsed_ms": 3178.41,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 210,
-        "total_encryptions": 324,
-        "solved_encryptions": 252,
-        "discovered_links": 132
-      },
-      "gen_s": 2.46,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 60,
-        "m_bits": 342,
-        "avg_resonance": 1.259
-      },
-      "seed": 2053423
-    },
-    {
-      "elapsed_ms": 3421.41,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 231,
-        "total_encryptions": 351,
-        "solved_encryptions": 273,
-        "discovered_links": 143
-      },
-      "gen_s": 2.68,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 66,
-        "m_bits": 342,
-        "avg_resonance": 1.265
-      },
-      "seed": 2053490
-    },
-    {
-      "elapsed_ms": 3011.95,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 246,
-        "total_encryptions": 378,
-        "solved_encryptions": 294,
-        "discovered_links": 154
-      },
-      "gen_s": 3.45,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 69,
-        "m_bits": 342,
-        "avg_resonance": 1.256
-      },
-      "seed": 2053560
-    },
-    {
-      "elapsed_ms": 3246.97,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 263,
-        "total_encryptions": 405,
-        "solved_encryptions": 315,
-        "discovered_links": 165
-      },
-      "gen_s": 3.3,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 73,
-        "m_bits": 342,
-        "avg_resonance": 1.254
-      },
-      "seed": 2053624
-    },
     {
       "elapsed_ms": 3313.38,
       "newly_solved": {
@@ -784,6 +544,246 @@
         "avg_resonance": 1.272
       },
       "seed": 2053963
+    },
+    {
+      "elapsed_ms": 4941.03,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 526,
+        "total_encryptions": 891,
+        "solved_encryptions": 693,
+        "discovered_links": 363
+      },
+      "gen_s": 3.05,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 146,
+        "m_bits": 342,
+        "avg_resonance": 1.279
+      },
+      "seed": 2053635
+    },
+    {
+      "elapsed_ms": 4917.19,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 543,
+        "total_encryptions": 918,
+        "solved_encryptions": 714,
+        "discovered_links": 374
+      },
+      "gen_s": 2.85,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 151,
+        "m_bits": 342,
+        "avg_resonance": 1.267
+      },
+      "seed": 2053700
+    },
+    {
+      "elapsed_ms": 5222.78,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 562,
+        "total_encryptions": 945,
+        "solved_encryptions": 735,
+        "discovered_links": 385
+      },
+      "gen_s": 2.95,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 156,
+        "m_bits": 342,
+        "avg_resonance": 1.279
+      },
+      "seed": 2053766
+    },
+    {
+      "elapsed_ms": 5555.42,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 583,
+        "total_encryptions": 972,
+        "solved_encryptions": 756,
+        "discovered_links": 396
+      },
+      "gen_s": 2.93,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 162,
+        "m_bits": 342,
+        "avg_resonance": 1.28
+      },
+      "seed": 2053832
+    },
+    {
+      "elapsed_ms": 5213.43,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 598,
+        "total_encryptions": 999,
+        "solved_encryptions": 777,
+        "discovered_links": 407
+      },
+      "gen_s": 2.48,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 168,
+        "m_bits": 342,
+        "avg_resonance": 1.283
+      },
+      "seed": 2053906
+    },
+    {
+      "elapsed_ms": 5517.27,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 615,
+        "total_encryptions": 1026,
+        "solved_encryptions": 798,
+        "discovered_links": 418
+      },
+      "gen_s": 2.59,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 173,
+        "m_bits": 342,
+        "avg_resonance": 1.291
+      },
+      "seed": 2053968
+    },
+    {
+      "elapsed_ms": 5671.41,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 632,
+        "total_encryptions": 1053,
+        "solved_encryptions": 819,
+        "discovered_links": 429
+      },
+      "gen_s": 3.67,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 177,
+        "m_bits": 342,
+        "avg_resonance": 1.295
+      },
+      "seed": 2054035
+    },
+    {
+      "elapsed_ms": 5648.5,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 647,
+        "total_encryptions": 1080,
+        "solved_encryptions": 840,
+        "discovered_links": 440
+      },
+      "gen_s": 2.38,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 182,
+        "m_bits": 342,
+        "avg_resonance": 1.28
+      },
+      "seed": 2054100
     }
   ]
 }
