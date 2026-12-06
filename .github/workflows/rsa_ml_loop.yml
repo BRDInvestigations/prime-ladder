@@ -4,13 +4,25 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "Select mode: learn_and_evolve OR decrypt"
+        description: "Select mode: learn_and_evolve | decrypt (up to 2048b) | hunt_2048 (corpus audit)"
         required: true
         default: "learn_and_evolve"
         type: choice
         options:
           - learn_and_evolve
           - decrypt
+          - hunt_2048
+      runner:
+        description: "Avrea x86_64 CPU (8-vcpu-16gb half-RAM = best speed + 1,000 free min/mo)"
+        required: true
+        default: "avrea-ubuntu-latest-8-vcpu-16gb"
+        type: choice
+        options:
+          - avrea-ubuntu-latest-8-vcpu-16gb
+          - avrea-ubuntu-latest-16-vcpu
+          - avrea-ubuntu-latest-4-vcpu-8gb
+          - avrea-ubuntu-latest-2-vcpu
+          - ubuntu-latest
       ai_mode:
         description: "API spend mode: local_only (£0.00 default) | cheap_scout (<2p) | full_hydrogen | full_neon"
         required: true
@@ -67,8 +79,8 @@ concurrency:
 
 jobs:
   rsa-autonomous-lab:
-    runs-on: avrea-ubuntu-latest-2-vcpu
-    timeout-minutes: 30
+    runs-on: ${{ inputs.runner || 'avrea-ubuntu-latest-8-vcpu-16gb' }}
+    timeout-minutes: 55
 
     steps:
       - name: Checkout repository
@@ -77,28 +89,67 @@ jobs:
           token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
+      - name: Fast CONTROL.txt Check (Before Python Setup)
+        id: control_check
+        run: |
+          if [ "${{ inputs.run_mode || 'learn_and_evolve' }}" = "decrypt" ]; then
+            echo "stop=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -f "STOP" ] || [ -f "STOP.txt" ]; then
+            echo "stop=true" >> "$GITHUB_OUTPUT"
+            echo "[CONTROL] STOP file detected — exiting before setup."
+            exit 0
+          fi
+          if [ -f "CONTROL.txt" ]; then
+            CTRL=$(head -n 1 CONTROL.txt | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')
+            if [[ "$CTRL" == STOP* || "$CTRL" == PAUSE* || "$CTRL" == HALT* ]]; then
+              echo "stop=true" >> "$GITHUB_OUTPUT"
+              echo "[CONTROL] CONTROL.txt=$CTRL — exiting cleanly (0s compute used)."
+              exit 0
+            fi
+          fi
+          echo "stop=false" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Avrea CPU & SIMD Support
+        if: steps.control_check.outputs.stop != 'true'
+        run: |
+          echo "Runner: ${{ inputs.runner || 'avrea-ubuntu-latest-8-vcpu-16gb' }} | vCPUs: $(nproc)"
+          lscpu | grep -E "Model name|CPU\(s\)" | head -n 3 || true
+          if grep -qw "avx512bw" /proc/cpuinfo 2>/dev/null; then
+            echo "[SIMD] AVX-512BW DETECTED (128-byte Zen 5 vector scanner ready!)"
+          elif grep -qw "avx2" /proc/cpuinfo 2>/dev/null; then
+            echo "[SIMD] AVX2 DETECTED (64-byte SIMD vector scanner ready!)"
+          else
+            echo "[SIMD] SSE2 / portable SWAR scanner active"
+          fi
+
       - name: Set up Python 3.11
+        if: steps.control_check.outputs.stop != 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: "pip"
 
       - name: Install dependencies
+        if: steps.control_check.outputs.stop != 'true'
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip -q
           if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
+            pip install -q -r requirements.txt
           else
-            pip install numpy scikit-learn sympy google-genai
+            pip install -q numpy scikit-learn sympy google-genai
           fi
 
       - name: Apply v10.1 Auto-Patch (Remote STOP & Checkpoint Guard)
+        if: steps.control_check.outputs.stop != 'true'
         run: |
           if [ -f patch_run_cycle_v82.py ]; then
             python patch_run_cycle_v82.py
           fi
 
       - name: Run Autonomous AI Lab or Decryptor (15-min Safe Checkpoint)
+        if: steps.control_check.outputs.stop != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODE: ${{ inputs.ai_mode || 'local_only' }}
@@ -107,6 +158,7 @@ jobs:
           INPUT_MESSAGE: ${{ inputs.message }}
           INPUT_EXPECTED_ANSWER: ${{ inputs.expected_answer }}
           MAX_FAIL_STREAK: ${{ inputs.max_fail_streak || '3' }}
+          PYTHONUNBUFFERED: "1"
         run: |
           python src/run_cycle.py \
             --mode "$INPUT_MODE" \
@@ -117,6 +169,7 @@ jobs:
             --expected-answer "$INPUT_EXPECTED_ANSWER"
 
       - name: Commit DB, Evolved Code, History Archive & Report
+        if: always() && steps.control_check.outputs.stop != 'true'
         env:
           HAS_GH_PAT: ${{ secrets.GH_PAT != '' }}
         run: |
@@ -143,9 +196,10 @@ jobs:
           fi
 
       - name: Auto-Continue Next Checkpoint (Unless Stopped or Stalled)
-        if: ${{ success() && inputs.run_mode == 'learn_and_evolve' && inputs.auto_chain }}
+        if: ${{ success() && steps.control_check.outputs.stop != 'true' && inputs.run_mode != 'decrypt' && inputs.auto_chain }}
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          RUNNER_LABEL: ${{ inputs.runner || 'avrea-ubuntu-latest-8-vcpu-16gb' }}
           CHAIN_INDEX: ${{ inputs.chain_index || '1' }}
           MAX_CHAIN_RUNS: ${{ inputs.max_chain_runs || '20' }}
           AI_MODE: ${{ inputs.ai_mode || 'local_only' }}
@@ -182,10 +236,11 @@ jobs:
             exit 0
           fi
 
-          echo "[CHAIN] Dispatching next 15-min checkpoint (#$NEXT_IDX)..."
+          echo "[CHAIN] Dispatching next 15-min checkpoint (#$NEXT_IDX) on $RUNNER_LABEL..."
           gh workflow run rsa_ml_loop.yml \
             --ref main \
-            -f run_mode=learn_and_evolve \
+            -f run_mode="${{ inputs.run_mode || 'learn_and_evolve' }}" \
+            -f runner="$RUNNER_LABEL" \
             -f ai_mode="$AI_MODE" \
             -f auto_chain=true \
             -f max_chain_runs="$MAX_CHAIN_RUNS" \
