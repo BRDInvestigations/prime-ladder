@@ -432,6 +432,99 @@ def _build_decrypt_hints(bits: int, pub_challenge: list[dict]) -> list[dict]:
     return hints
 
 
+RSA2048_AUTO_DB_PATH = Path("data/rsa2048_research_graph.db")
+RSA2048_AUTO_STATS_PATH = Path("data/rsa2048_research_stats.json")
+
+
+def _load_2048_auto_researcher_module():
+    """Dynamically loads src/rsa2048_auto_researcher.py."""
+    import importlib
+    import importlib.util
+    for mod_name in ("rsa2048_auto_researcher", "RSA2048_auto_researcher"):
+        try:
+            return importlib.import_module(mod_name)
+        except Exception:
+            pass
+    for cand in (
+        Path("src/rsa2048_auto_researcher.py"),
+        Path("src/RSA2048_auto_researcher.py"),
+        Path("rsa2048_auto_researcher.py"),
+    ):
+        if cand.exists():
+            spec = importlib.util.spec_from_file_location("rsa2048_auto_researcher", str(cand))
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
+
+
+def execute_research_2048_mode(time_budget_sec: int = 900, max_rounds: int = 8) -> dict:
+    """
+    Runs the Unified Autonomous 2048-Bit Research Brain (`src/rsa2048_auto_researcher.py`):
+      - Combines Hunt + Link + Homomorphic MITM + Multi-Hop Cascade + Vandermonde-CRT 3D Rotation
+      - Self-allocates compute via UCB1 Multi-Armed Bandits
+      - Evolves & verifies out-of-sample mathematical laws on isolated healthy random 2048-bit norms
+    """
+    ar_mod = _load_2048_auto_researcher_module()
+    if ar_mod is None:
+        raise RuntimeError("Missing src/rsa2048_auto_researcher.py!")
+
+    t_start = time.monotonic()
+    rounds_done = 0
+    last_rep: dict = {}
+
+    for rnd in range(max(1, int(max_rounds))):
+        stop_now, stop_why = _remote_stop_requested()
+        if stop_now:
+            print(f"[RESEARCH-2048] Remote STOP detected ({stop_why}) — saving & stopping cleanly.", flush=True)
+            _write_chain_status("STOP_MANUAL")
+            break
+        elapsed = time.monotonic() - t_start
+        if rnd > 0 and time_budget_sec > 0 and elapsed > time_budget_sec * 0.82:
+            print(f"[RESEARCH-2048] Predictive checkpoint reached ({elapsed:.0f}s) after {rnd} round(s).", flush=True)
+            break
+
+        seed_r = 2048500 + int(time.time()) % 100000 + rnd * 97
+        print(f"[RESEARCH-2048] Round #{rnd + 1}: running Unified Hunt+Link+Cascade+Rotation Brain (seed={seed_r})...", flush=True)
+        rep = ar_mod.run_unified_2048_research_round(db_path=RSA2048_AUTO_DB_PATH, seed=seed_r, reset=False)
+        last_rep = rep
+        rounds_done += 1
+
+        RSA2048_AUTO_STATS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        prev = {}
+        if RSA2048_AUTO_STATS_PATH.exists():
+            try:
+                prev = json.loads(RSA2048_AUTO_STATS_PATH.read_text(encoding="utf-8"))
+            except Exception:
+                prev = {}
+        hist = list(prev.get("history") or [])
+        hist.append(rep)
+        dbt = rep.get("db_totals") or {}
+        iso = rep.get("isolated_healthy_research") or {}
+        payload = {
+            "latest": rep,
+            "total_rounds": int(prev.get("total_rounds", 0)) + 1,
+            "unique_2048_moduli": int(dbt.get("unique_2048_moduli", 0)),
+            "factored_2048_moduli": int(dbt.get("factored_2048_moduli", 0)),
+            "total_encryptions": int(dbt.get("total_encryptions", 0)),
+            "solved_encryptions": int(dbt.get("solved_encryptions", 0)),
+            "discovered_links": int(dbt.get("discovered_links", 0)),
+            "cofactor_shrink_factor": float(iso.get("cofactor_shrink_factor", 1.0)),
+            "discovered_law": iso.get("discovered_law"),
+            "history": hist[-25:],
+        }
+        RSA2048_AUTO_STATS_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"[RESEARCH-2048] Round #{rnd + 1} done in {rep.get('elapsed_ms', 0)} ms -> "
+            f"solved={dbt.get('solved_encryptions')}/{dbt.get('total_encryptions')} | "
+            f"shrink={iso.get('cofactor_shrink_factor')}x | law={iso.get('discovered_law')}",
+            flush=True,
+        )
+
+    _write_chain_status("CONTINUE")
+    return {"rounds": rounds_done, "latest": last_rep}
+
 RSA2048_LINK_DB_PATH = Path("data/rsa2048_link_graph.db")
 RSA2048_LINK_STATS_PATH = Path("data/rsa2048_link_stats.json")
 
@@ -723,7 +816,7 @@ def execute_decrypt_request(
 
         if pub_raw and msg_raw:
             hunter_2048 = _load_2048_hunter_module()
-            max_decrypt_bits = 2048 if hunter_2048 is not None else bits
+            max_decrypt_bits = 2048 if (hunter_2048 is not None or _load_2048_auto_researcher_module() is not None) else bits
             e, n = _parse_public_key_pair(pub_raw, max_decrypt_bits)
             c_clean = re.sub(r"[^0-9]", "", msg_raw) if msg_raw.strip().isdigit() else ""
             if not c_clean:
@@ -733,19 +826,15 @@ def execute_decrypt_request(
                 raise ValueError(f"Ciphertext c={c} must satisfy 1 < c < n ({n}).")
 
             pub_challenge = [{"id": 0, "e": e, "n": n, "c": c}]
-            if n.bit_length() > bits and hunter_2048 is not None:
+            ar_2048 = _load_2048_auto_researcher_module()
+            if n.bit_length() > bits and (ar_2048 is not None or hunter_2048 is not None):
                 t_h0 = time.perf_counter()
-                m_h, d_h, tag_h = _crack_2048_single_via_hunter(hunter_2048, e, n, c)
-                if m_h is None:
-                    ldb_mod = _load_2048_link_db_module()
-                    if ldb_mod is not None:
-                        try:
-                            ldb = ldb_mod.RSA2048LinkDB(RSA2048_LINK_DB_PATH)
-                            m_lnk, tag_lnk = ldb.ingest_and_try_link_single(e, n, c, tag="decrypt_2048")
-                            if m_lnk is not None:
-                                m_h, tag_h = m_lnk, tag_lnk
-                        except Exception:
-                            pass
+                m_h, d_h, tag_h = None, None, "unresolved_healthy_2048"
+                if ar_2048 is not None:
+                    eng_u = ar_2048.UnifiedRSA2048Researcher(RSA2048_AUTO_DB_PATH)
+                    m_h, d_h, tag_h = eng_u.ingest_and_try_all_single(e, n, c, tag="decrypt_2048")
+                elif hunter_2048 is not None:
+                    m_h, d_h, tag_h = _crack_2048_single_via_hunter(hunter_2048, e, n, c)
                 hints = [{"crossed_off_pct": 0.0, "hunter_ms": round((time.perf_counter() - t_h0) * 1000.0, 1)}]
                 out = {"m": m_h, "d": d_h, "tag": tag_h, "probes": 1}
             else:
@@ -1459,6 +1548,28 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
             f"`P90={float(al.get('p90', 0.0)):.0f}p / max={float(al.get('max_p', 0.0)):.0f}p` | "
             f"`nt={g_live.get('neg_trim_scale', 0.14):.2f}`, `n37={g_live.get('m8_n37_boost', 0.06):.2f}` -> `{al.get('actions', 'ok')}`"
         )
+    if RSA2048_AUTO_STATS_PATH.exists():
+        try:
+            ar_s = json.loads(RSA2048_AUTO_STATS_PATH.read_text(encoding="utf-8"))
+            lat_ar = ar_s.get("latest") or {}
+            dbt_ar = lat_ar.get("db_totals") or {}
+            iso_ar = lat_ar.get("isolated_healthy_research") or {}
+            law_ar = iso_ar.get("discovered_law") or {}
+            if dbt_ar:
+                lines.append(
+                    f"- **Unified 2048-Bit Deep Research Graph (`data/rsa2048_research_graph.db`):** "
+                    f"`{dbt_ar.get('solved_encryptions', 0)}/{dbt_ar.get('total_encryptions', 0)}` encryptions solved across "
+                    f"`{dbt_ar.get('unique_2048_moduli', 0)}` unique 2048b moduli (`{dbt_ar.get('discovered_links', 0)}` graph links) | "
+                    f"Isolated 2048b Vandermonde-CRT Rotation: **`{iso_ar.get('cofactor_shrink_factor', 1.0)}x`** smaller cofactors "
+                    f"(`{iso_ar.get('avg_naive_bits_stripped', 0):.1f}b -> {iso_ar.get('avg_rot_bits_stripped', 0):.1f}b` stripped)"
+                )
+            if law_ar.get("formula"):
+                lines.append(
+                    f"- **Autonomous 2048-Bit Norm-Shrinkage Law (OOS R²=`{law_ar.get('oos_r2', 0.0):.3f}`, N=`{law_ar.get('n_samples', 0)}`):** "
+                    f"`{law_ar.get('formula')}`"
+                )
+        except Exception:
+            pass
     if RSA2048_LINK_STATS_PATH.exists():
         try:
             lk = json.loads(RSA2048_LINK_STATS_PATH.read_text(encoding="utf-8"))
@@ -1671,7 +1782,7 @@ def _write_chain_status(status: str) -> None:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt", "hunt_2048", "link_2048"], default="learn_and_evolve")
+    parser.add_argument("--mode", choices=["learn_and_evolve", "unified_all", "research_2048", "decrypt", "hunt_2048", "link_2048"], default="learn_and_evolve")
     parser.add_argument("--healthy-2048", type=int, default=10)
     parser.add_argument("--per-weak-2048", type=int, default=6)
     parser.add_argument("--max-cycles", type=int, default=6)
@@ -1690,7 +1801,7 @@ def main():
     run_api_calls = 0
     latest_sim: dict | None = None
 
-    if args.mode == "learn_and_evolve":
+    if args.mode in ("learn_and_evolve", "unified_all"):
         _record_optional_learn_seed(args.public_key, args.message, args.expected_answer, bits)
         t_start = time.monotonic()
         max_fail_streak = max(1, int(os.getenv("MAX_FAIL_STREAK", "3")))
@@ -1706,8 +1817,9 @@ def main():
                 break
             elapsed_s = time.monotonic() - t_start
             avg_cycle_s = elapsed_s / max(1, step)
-            if step > 0 and args.time_budget_sec > 0 and (
-                elapsed_s > args.time_budget_sec or (elapsed_s + avg_cycle_s) > args.time_budget_sec * 1.15
+            eff_siqs_budget = int(args.time_budget_sec * 0.75) if args.mode == 'unified_all' else args.time_budget_sec
+            if step > 0 and eff_siqs_budget > 0 and (
+                elapsed_s > eff_siqs_budget or (elapsed_s + avg_cycle_s) > eff_siqs_budget * 1.15
             ):
                 print(
                     f"[CHECKPOINT] Reached predictive save-checkpoint ({elapsed_s:.0f}s elapsed, est next +{avg_cycle_s:.0f}s) "
@@ -1734,6 +1846,16 @@ def main():
         _write_chain_status(chain_status)
 
     active_bits = int(get_state()["current_bits"])
+    if args.mode == "research_2048":
+        execute_research_2048_mode(
+            time_budget_sec=args.time_budget_sec,
+            max_rounds=min(12, max(1, args.max_cycles)),
+        )
+    if args.mode == "unified_all":
+        execute_research_2048_mode(
+            time_budget_sec=max(120, int(args.time_budget_sec * 0.25)),
+            max_rounds=2,
+        )
     if args.mode == "link_2048":
         execute_link_2048_mode(
             time_budget_sec=args.time_budget_sec,
