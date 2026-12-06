@@ -1,6 +1,6 @@
 {
   "latest": {
-    "elapsed_ms": 5648.5,
+    "elapsed_ms": 5751.21,
     "newly_solved": {
       "common_modulus_bezout_2048": 6,
       "hastad_broadcast_crt_2048": 6,
@@ -9,12 +9,12 @@
       "persistent_batch_gcd_2048": 0
     },
     "db_totals": {
-      "unique_2048_moduli": 647,
-      "total_encryptions": 1080,
-      "solved_encryptions": 840,
-      "discovered_links": 440
+      "unique_2048_moduli": 662,
+      "total_encryptions": 1107,
+      "solved_encryptions": 861,
+      "discovered_links": 451
     },
-    "gen_s": 2.38,
+    "gen_s": 2.66,
     "verified_by_family": {
       "healthy_common_modulus": "6/6 (100.0%)",
       "healthy_hastad_broadcast": "6/6 (100.0%)",
@@ -23,48 +23,18 @@
       "isolated_healthy_random": "0/6 (0.0%)"
     },
     "isolated_deg6_shrink": {
-      "count": 182,
+      "count": 188,
       "m_bits": 342,
-      "avg_resonance": 1.28
+      "avg_resonance": 1.278
     },
-    "seed": 2054100
+    "seed": 2053771
   },
-  "total_runs": 40,
-  "unique_2048_moduli": 647,
-  "total_encryptions": 1080,
-  "solved_encryptions": 840,
-  "discovered_links": 440,
+  "total_runs": 41,
+  "unique_2048_moduli": 662,
+  "total_encryptions": 1107,
+  "solved_encryptions": 861,
+  "discovered_links": 451,
   "history": [
-    {
-      "elapsed_ms": 3313.38,
-      "newly_solved": {
-        "common_modulus_bezout_2048": 6,
-        "hastad_broadcast_crt_2048": 6,
-        "franklin_reiter_link_2048": 6,
-        "known_plaintext_link_2048": 3,
-        "persistent_batch_gcd_2048": 0
-      },
-      "db_totals": {
-        "unique_2048_moduli": 280,
-        "total_encryptions": 432,
-        "solved_encryptions": 336,
-        "discovered_links": 176
-      },
-      "gen_s": 2.89,
-      "verified_by_family": {
-        "healthy_common_modulus": "6/6 (100.0%)",
-        "healthy_hastad_broadcast": "6/6 (100.0%)",
-        "healthy_franklin_reiter": "6/6 (100.0%)",
-        "healthy_known_plaintext": "3/3 (100.0%)",
-        "isolated_healthy_random": "0/6 (0.0%)"
-      },
-      "isolated_deg6_shrink": {
-        "count": 77,
-        "m_bits": 342,
-        "avg_resonance": 1.286
-      },
-      "seed": 2053688
-    },
     {
       "elapsed_ms": 3276.33,
       "newly_solved": {
@@ -784,6 +754,36 @@
         "avg_resonance": 1.28
       },
       "seed": 2054100
+    },
+    {
+      "elapsed_ms": 5751.21,
+      "newly_solved": {
+        "common_modulus_bezout_2048": 6,
+        "hastad_broadcast_crt_2048": 6,
+        "franklin_reiter_link_2048": 6,
+        "known_plaintext_link_2048": 3,
+        "persistent_batch_gcd_2048": 0
+      },
+      "db_totals": {
+        "unique_2048_moduli": 662,
+        "total_encryptions": 1107,
+        "solved_encryptions": 861,
+        "discovered_links": 451
+      },
+      "gen_s": 2.66,
+      "verified_by_family": {
+        "healthy_common_modulus": "6/6 (100.0%)",
+        "healthy_hastad_broadcast": "6/6 (100.0%)",
+        "healthy_franklin_reiter": "6/6 (100.0%)",
+        "healthy_known_plaintext": "3/3 (100.0%)",
+        "isolated_healthy_random": "0/6 (0.0%)"
+      },
+      "isolated_deg6_shrink": {
+        "count": 188,
+        "m_bits": 342,
+        "avg_resonance": 1.278
+      },
+      "seed": 2053771
     }
   ]
 }
