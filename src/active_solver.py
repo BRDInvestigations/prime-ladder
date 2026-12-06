@@ -946,4 +946,4 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
 
     return None, None, "budget_exhausted"
 
-# [v17.2-siqs-2048-structural]
+# [v18.0-unified-research-suite]
