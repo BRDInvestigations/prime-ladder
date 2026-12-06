@@ -945,3 +945,5 @@ def crack_public_key(e: int, n: int, c: int, ml_hints: dict | None, budget: Prob
             return _solve(hit, tag) or (None, None, "budget_exhausted")
 
     return None, None, "budget_exhausted"
+
+# [v17.2-siqs-2048-structural]
