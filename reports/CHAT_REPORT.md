@@ -7,7 +7,7 @@
 - **Autonomous Local ML Genome (`data/solver_genome.json`):** Gen `#22` | mode=`siqs_v18` | `fb=7916*e^(0.04330*db)*1.58` | `M=22000*e^(0.04600*db)*2.32` | `lp=196` | `r2=19` | `tb=2` | `fm=0.36` | `tr=0.42` | `bg=0.11`
 - **Active v17.0 Auto-Ensemble ML Brain (`data/evolved_formula.json`):** `effort=(w_total - (ks_quad * ((w1 /+ m8_ks_gap) max min_band))) + 0.25*(ln_k diff_sq ((ks_quad - d2) + kn_m8_1))` (**OOS R²=`0.800`** [weights sym=0.20/ridge=0.80/stumps=0.00]) | `tail=(d1 min m8_ks_gap)` (`r=0.776`) | `blind=ks_quad` (`r=0.610`)
 - **v17.0 Closed-Loop Self-Optimizer (Latest `228b`):** `r_inv=-0.622` | `n%8 gap=+77.5p` | `P90=1743p / max=2044p` | `nt=0.14`, `n37=0.20` -> `boost-shield(r=-0.62):fm=0.34->0.36,tr=0.40->0.42; runway-up(P90=1743,max=2044):w=2.26->2.32,fb=1.55->1.58,lp=190->196`
-- **2048-Bit Structural Hunter (`data/rsa2048_hunter_stats.json`):** Latest `30/40` cracked in `2.36s` | Cumulative `717/960` across `24` runs | `{'healthy_random': '0/10 (0.0%)', 'shared_prime_gcd': '6/6 (100.0%)', 'wiener_small_d': '6/6 (100.0%)', 'lehman_close_ratio': '6/6 (100.0%)', 'pollard_pm1_smooth': '6/6 (100.0%)', 'low_exp_root': '6/6 (100.0%)'}`
+- **2048-Bit Structural Hunter (`data/rsa2048_hunter_stats.json`):** Latest `30/40` cracked in `2.44s` | Cumulative `1074/1440` across `36` runs | `{'healthy_random': '0/10 (0.0%)', 'shared_prime_gcd': '6/6 (100.0%)', 'wiener_small_d': '6/6 (100.0%)', 'lehman_close_ratio': '6/6 (100.0%)', 'pollard_pm1_smooth': '6/6 (100.0%)', 'low_exp_root': '6/6 (100.0%)'}`
 
 ## 0. Interactive Decrypt Box Results (Latest 15)
 | Test | Mode | User Input | Public Key `(e, n)` & Cipher `c` | Method & Probes | Recovered `m` (Decoded) | Derived `d` | Vault / Status | Verified |
