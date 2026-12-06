@@ -432,6 +432,99 @@ def _build_decrypt_hints(bits: int, pub_challenge: list[dict]) -> list[dict]:
     return hints
 
 
+RSA2048_LINK_DB_PATH = Path("data/rsa2048_link_graph.db")
+RSA2048_LINK_STATS_PATH = Path("data/rsa2048_link_stats.json")
+
+
+def _load_2048_link_db_module():
+    """Dynamically loads src/rsa2048_link_db.py (also accepts RSA_2048_link_db.py)."""
+    import importlib
+    import importlib.util
+    for mod_name in ("rsa2048_link_db", "RSA_2048_link_db"):
+        try:
+            return importlib.import_module(mod_name)
+        except Exception:
+            pass
+    for cand in (
+        Path("src/rsa2048_link_db.py"),
+        Path("src/RSA_2048_link_db.py"),
+        Path("rsa2048_link_db.py"),
+    ):
+        if cand.exists():
+            spec = importlib.util.spec_from_file_location("rsa2048_link_db", str(cand))
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
+
+
+def execute_link_2048_mode(time_budget_sec: int = 900, max_rounds: int = 6) -> dict:
+    """
+    Runs the Persistent 2048-Bit Relational Link Knowledge Graph (data/rsa2048_link_graph.db):
+      - Appends fresh healthy random 2048-bit moduli & linked encryptions across rounds
+      - Executes Common-Modulus Bézout, Håstad Broadcast CRT, Franklin-Reiter,
+        Known-Plaintext, Persistent Cross-Run Batch-GCD, and Degree-6 Base-m cataloging
+      - Persists cumulative stats to data/rsa2048_link_stats.json
+    """
+    ldb_mod = _load_2048_link_db_module()
+    if ldb_mod is None:
+        raise RuntimeError("Missing src/rsa2048_link_db.py!")
+
+    t_start = time.monotonic()
+    last_rep: dict = {}
+    rounds_done = 0
+
+    for rnd in range(max(1, int(max_rounds))):
+        stop_now, stop_why = _remote_stop_requested()
+        if stop_now:
+            print(f"[LINK-2048] Remote STOP detected ({stop_why}) — stopping cleanly.", flush=True)
+            _write_chain_status("STOP_MANUAL")
+            break
+        elapsed = time.monotonic() - t_start
+        if rnd > 0 and time_budget_sec > 0 and elapsed > time_budget_sec * 0.85:
+            print(f"[LINK-2048] Predictive checkpoint reached ({elapsed:.0f}s) after {rnd} round(s).", flush=True)
+            break
+
+        seed_r = 2026000 + int(time.time()) % 100000 + rnd * 53
+        print(f"[LINK-2048] Round #{rnd + 1}: appending healthy random 2048-bit link corpus (seed={seed_r})...", flush=True)
+        try:
+            rep = ldb_mod.run_healthy_2048_link_benchmark(db_path=RSA2048_LINK_DB_PATH, seed=seed_r, reset=False)
+        except TypeError:
+            rep = ldb_mod.run_healthy_2048_link_benchmark(db_path=RSA2048_LINK_DB_PATH, seed=seed_r)
+        rep["seed"] = seed_r
+        last_rep = rep
+        rounds_done += 1
+
+        RSA2048_LINK_STATS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        prev = {}
+        if RSA2048_LINK_STATS_PATH.exists():
+            try:
+                prev = json.loads(RSA2048_LINK_STATS_PATH.read_text(encoding="utf-8"))
+            except Exception:
+                prev = {}
+        hist = list(prev.get("history") or [])
+        hist.append(rep)
+        dbt = rep.get("db_totals") or {}
+        payload = {
+            "latest": rep,
+            "total_runs": int(prev.get("total_runs", 0)) + 1,
+            "unique_2048_moduli": int(dbt.get("unique_2048_moduli", 0)),
+            "total_encryptions": int(dbt.get("total_encryptions", 0)),
+            "solved_encryptions": int(dbt.get("solved_encryptions", 0)),
+            "discovered_links": int(dbt.get("discovered_links", 0)),
+            "history": hist[-25:],
+        }
+        RSA2048_LINK_STATS_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"[LINK-2048] Round #{rnd + 1} done in {rep.get('elapsed_ms', 0)} ms -> "
+            f"{rep.get('verified_by_family')} | totals={dbt}",
+            flush=True,
+        )
+
+    _write_chain_status("CONTINUE")
+    return {"rounds": rounds_done, "latest": last_rep}
+
 RSA2048_STATS_PATH = Path("data/rsa2048_hunter_stats.json")
 
 
@@ -543,6 +636,20 @@ def execute_hunt_2048_mode(
             rep = hunter.run_2048_corpus_audit(corpus)
         rep["corpus_gen_s"] = gen_s
         rep["seed"] = seed_r
+        ldb_mod = _load_2048_link_db_module()
+        if ldb_mod is not None:
+            try:
+                ldb = ldb_mod.RSA2048LinkDB(RSA2048_LINK_DB_PATH)
+                for row_k in corpus:
+                    ldb.ingest_encryption(
+                        int(row_k["e"]), int(row_k["n"]), int(row_k["c"]),
+                        tag=str(row_k.get("family", "hunt_2048")), compute_gnfs_proj=False,
+                    )
+                lrep = ldb.run_all_link_engines()
+                rep["link_db_totals"] = lrep.get("db_totals", {})
+                rep["link_db_new"] = lrep.get("newly_solved", {})
+            except Exception as l_exc:
+                print(f"[LINK-DB SYNC SKIP] {l_exc}", flush=True)
         last_rep = rep
         rounds_done += 1
         total_audited += int(rep.get("total_keys", 0))
@@ -629,6 +736,16 @@ def execute_decrypt_request(
             if n.bit_length() > bits and hunter_2048 is not None:
                 t_h0 = time.perf_counter()
                 m_h, d_h, tag_h = _crack_2048_single_via_hunter(hunter_2048, e, n, c)
+                if m_h is None:
+                    ldb_mod = _load_2048_link_db_module()
+                    if ldb_mod is not None:
+                        try:
+                            ldb = ldb_mod.RSA2048LinkDB(RSA2048_LINK_DB_PATH)
+                            m_lnk, tag_lnk = ldb.ingest_and_try_link_single(e, n, c, tag="decrypt_2048")
+                            if m_lnk is not None:
+                                m_h, tag_h = m_lnk, tag_lnk
+                        except Exception:
+                            pass
                 hints = [{"crossed_off_pct": 0.0, "hunter_ms": round((time.perf_counter() - t_h0) * 1000.0, 1)}]
                 out = {"m": m_h, "d": d_h, "tag": tag_h, "probes": 1}
             else:
@@ -1342,6 +1459,20 @@ def build_reports(run_spent_gbp: float = 0.0, latest_sim: dict | None = None) ->
             f"`P90={float(al.get('p90', 0.0)):.0f}p / max={float(al.get('max_p', 0.0)):.0f}p` | "
             f"`nt={g_live.get('neg_trim_scale', 0.14):.2f}`, `n37={g_live.get('m8_n37_boost', 0.06):.2f}` -> `{al.get('actions', 'ok')}`"
         )
+    if RSA2048_LINK_STATS_PATH.exists():
+        try:
+            lk = json.loads(RSA2048_LINK_STATS_PATH.read_text(encoding="utf-8"))
+            lat_lk = lk.get("latest") or {}
+            dbt = lat_lk.get("db_totals") or {}
+            if dbt:
+                lines.append(
+                    f"- **2048-Bit Relational Link DB (`data/rsa2048_link_graph.db`):** "
+                    f"`{dbt.get('unique_2048_moduli', 0)}` unique 2048b moduli | "
+                    f"`{dbt.get('solved_encryptions', 0)}/{dbt.get('total_encryptions', 0)}` encryptions solved via `{dbt.get('discovered_links', 0)}` links | "
+                    f"`{lat_lk.get('verified_by_family', {})}`"
+                )
+        except Exception:
+            pass
     if RSA2048_STATS_PATH.exists():
         try:
             h2048 = json.loads(RSA2048_STATS_PATH.read_text(encoding="utf-8"))
@@ -1540,7 +1671,7 @@ def _write_chain_status(status: str) -> None:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt", "hunt_2048"], default="learn_and_evolve")
+    parser.add_argument("--mode", choices=["learn_and_evolve", "decrypt", "hunt_2048", "link_2048"], default="learn_and_evolve")
     parser.add_argument("--healthy-2048", type=int, default=10)
     parser.add_argument("--per-weak-2048", type=int, default=6)
     parser.add_argument("--max-cycles", type=int, default=6)
@@ -1603,6 +1734,11 @@ def main():
         _write_chain_status(chain_status)
 
     active_bits = int(get_state()["current_bits"])
+    if args.mode == "link_2048":
+        execute_link_2048_mode(
+            time_budget_sec=args.time_budget_sec,
+            max_rounds=min(8, max(1, args.max_cycles)),
+        )
     if args.mode == "hunt_2048":
         execute_hunt_2048_mode(
             n_healthy=args.healthy_2048,
