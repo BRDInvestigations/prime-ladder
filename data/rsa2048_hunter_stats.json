@@ -2,7 +2,7 @@
   "latest": {
     "total_keys": 40,
     "solved_keys": 30,
-    "elapsed_s": 2.17,
+    "elapsed_s": 2.36,
     "by_family": {
       "healthy_random": "0/10 (0.0%)",
       "shared_prime_gcd": "6/6 (100.0%)",
@@ -11,12 +11,12 @@
       "pollard_pm1_smooth": "6/6 (100.0%)",
       "low_exp_root": "6/6 (100.0%)"
     },
-    "corpus_gen_s": 15.01,
-    "seed": 230838
+    "corpus_gen_s": 16.81,
+    "seed": 231135
   },
-  "total_runs": 12,
-  "total_2048_keys_audited": 480,
-  "total_2048_keys_cracked": 359,
+  "total_runs": 24,
+  "total_2048_keys_audited": 960,
+  "total_2048_keys_cracked": 717,
   "history": [
     {
       "total_keys": 40,
@@ -197,6 +197,186 @@
       },
       "corpus_gen_s": 15.01,
       "seed": 230838
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.44,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 18.98,
+      "seed": 230479
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.23,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 17.5,
+      "seed": 230537
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.43,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 20.19,
+      "seed": 230595
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 29,
+      "elapsed_s": 2.4,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "5/6 (83.3%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 29.26,
+      "seed": 230655
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.61,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 19.85,
+      "seed": 230724
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.62,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 19.19,
+      "seed": 230785
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.31,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 15.81,
+      "seed": 230844
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 29,
+      "elapsed_s": 2.45,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "5/6 (83.3%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 18.8,
+      "seed": 230900
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.56,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 15.7,
+      "seed": 230959
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.34,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 26.68,
+      "seed": 231015
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.45,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 13.12,
+      "seed": 231081
+    },
+    {
+      "total_keys": 40,
+      "solved_keys": 30,
+      "elapsed_s": 2.36,
+      "by_family": {
+        "healthy_random": "0/10 (0.0%)",
+        "shared_prime_gcd": "6/6 (100.0%)",
+        "wiener_small_d": "6/6 (100.0%)",
+        "lehman_close_ratio": "6/6 (100.0%)",
+        "pollard_pm1_smooth": "6/6 (100.0%)",
+        "low_exp_root": "6/6 (100.0%)"
+      },
+      "corpus_gen_s": 16.81,
+      "seed": 231135
     }
   ]
 }
